@@ -1,0 +1,118 @@
+# Rencana kernel X666
+
+[Status](STATUS.md) · [Analisis](ANALYSIS.md) · [Strategi uji](TESTING.md)
+
+**Tujuan awal:** kernel 4.19.191 dari source yang boot di X666 dengan vendor
+Android 12 stock dan fungsi harian setara stock.
+
+**Di luar lingkup awal:** naik versi kernel, custom ROM dan optimasi
+Transsion seperti `TNEK`, `PNPMGR`, `F2FS_TRAN_*` dan `TRAN_RHI`. Fitur ini
+ditinjau lagi hanya bila HAL atau sistem stock terbukti membutuhkannya.
+
+## Papan tahap
+
+| Tahap | Hasil | Butuh HP | Status |
+|---|---|---|---|
+| [M0](#m0--rencana) | Rencana disetujui | Tidak | **Menunggu persetujuan** |
+| [M1](#m1--build-dasar) | Build dasar dan hasil CRC modul stock | Tidak | Belum mulai |
+| [M2](#m2--alat-uji) | Uji banding dan VM berjalan | Tidak | Belum mulai |
+| [M3](#m3--boot-layar-dan-sentuh) | Boot, layar dan sentuh | Ya | Belum mulai |
+| [M4](#m4--konektivitas-dan-audio) | Wi-Fi, Bluetooth, GPS, modem dan audio | Ya | Belum mulai |
+| [M5](#m5--pengisian-daya) | Pengisian aman | Ya | Belum mulai |
+| [M6](#m6--kamera-flash-dan-fingerprint) | Kamera, flash dan fingerprint | Ya | Belum mulai |
+| [M7](#m7--keamanan-dan-rilis) | Patch keamanan dan rilis | Ya | Belum mulai |
+
+M4–M6 dapat bertukar urutan setelah M3 selesai.
+
+## Keputusan terbuka
+
+| Keputusan | Usulan | Diperlukan sebelum |
+|---|---|---|
+| Bootloader HP bisa di-unlock? | Pengguna memeriksa | M3 |
+| Cara memulihkan HP | Cadangkan semua partisi dan uji pemulihan `boot` | M3 |
+| Lokasi source kernel | Repo terpisah berisi commit di atas pin OPPO | M1 |
+| Donor tambahan | Ambil per driver, bukan menggabungkan seluruh tree | M1 |
+| Sasaran akhir | Setara stock dulu, lalu patch keamanan | M7 |
+
+## M0 — Rencana
+
+Selesai bila lingkup, urutan tahap dan keputusan untuk M1 disetujui.
+
+## M1 — Build dasar
+
+1. Buat repo kernel dari [pin OPPO](SOURCES.md#source-kernel).
+2. Siapkan Clang r383902 (11.0.1) seperti kernel stock.
+3. Bangun config stock tanpa opsi yang tidak dikenal basis. Catat setiap
+   opsi yang hilang atau berubah.
+4. Bandingkan CRC simbol dengan 20 modul stock.
+
+**Selesai bila** build berulang memberi hasil konsisten dan daftar CRC yang
+cocok atau berbeda sudah lengkap. LTO dan CFI harus tetap aktif.
+
+**Titik keputusan:** bila CRC modul konektivitas tidak cocok, telusuri
+struktur yang berbeda lebih dulu. Mencari source modul adalah cara kedua.
+Jangan mematikan `MODVERSIONS` untuk melewati ketidakcocokan.
+
+## M2 — Alat uji
+
+1. Buktikan [uji banding](TESTING.md#lapis-2-banding-dengan-stock) dengan
+   AW36514 karena drivernya kecil.
+2. Buat [config VM](TESTING.md#lapis-4-qemu) dari source yang sama.
+
+**Selesai bila** uji banding menemukan kesalahan yang sengaja dimasukkan dan
+VM mencapai PID 1. Bila uji banding tidak layak, revisi strategi sebelum M3.
+
+## M3 — Boot, layar dan sentuh
+
+1. Port panel TD4375, termasuk bias OCP2130 dan backlight 12 bit.
+2. Port touch Omnivision TCM.
+3. Uji boot dengan DTB/DTBO stock. Pengisian cepat nonaktif.
+
+**Syarat sebelum HP dipakai:** bootloader terbuka, cadangan partisi ada,
+pemulihan sudah dicoba dan uji lapis 1–4 lulus.
+
+**Selesai bila** Android boot, layar dan sentuh pulih setelah layar mati
+serta log panic dapat diambil.
+
+## M4 — Konektivitas dan audio
+
+Modul Wi-Fi, Bluetooth, GPS dan FM stock dipakai bila CRC cocok pada M1.
+Port juga kontrol amplifier `tran_audio`.
+
+**Selesai bila** tiap fungsi lulus uji di HP, termasuk setelah suspend.
+
+## M5 — Pengisian daya
+
+1. Mulai dari MT6360 dasar dengan arus rendah dan batas suhu stock.
+2. Port JEITA dan batas suhu `tran,chg_fun`.
+3. Port HVDCP 2.0, TC30 dan RFC TA satu per satu.
+
+**Syarat pengisian cepat:** uji banding lulus, batas stock diterapkan, arus
+dan suhu terukur di HP serta pengisian berhenti pada suhu batas dalam uji host.
+
+## M6 — Kamera, flash dan fingerprint
+
+Urutan kamera: GC08A3, S5KJN1 lalu GC6133. Lanjutkan dengan flash AW36514
+dan `tran_fp`.
+
+**Selesai bila** HAL stock mengenali semua sensor dan fungsinya lulus di HP.
+
+## M7 — Keamanan dan rilis
+
+1. Tinjau patch keamanan 4.19 yang relevan dan aktif di X666.
+2. Uji penggunaan harian dan ulangi seluruh uji regresi.
+3. Periksa [isi terlarang](../../AGENTS.md#isi-yang-dilarang-masuk-repo) di
+   seluruh riwayat git sebelum repo dijadikan publik.
+
+Source kernel yang sesuai wajib tersedia paling lambat saat image pertama
+dibagikan kepada orang lain.
+
+## Risiko utama
+
+| Risiko | Dampak | Penanganan |
+|---|---|---|
+| CRC modul konektivitas berbeda | Wi-Fi, Bluetooth, GPS dan FM tidak jalan | Diputuskan di M1 |
+| Bootloader tidak bisa di-unlock | Kernel tidak dapat diuji | Periksa sebelum investasi M3 |
+| Batas pengisian salah | Baterai rusak atau panas berlebih | Pengisian cepat nonaktif sampai M5 |
+| Struct berbeda dari HAL stock | Kamera atau audio gagal | Bandingkan akses field dengan biner stock |
+| Selisih OPPO yang tidak terlihat dari simbol | Bug di driver bersama | Uji banding pada driver yang dicurigai |

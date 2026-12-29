@@ -1,0 +1,40 @@
+# Sumber dan hash acuan
+
+[Analisis](ANALYSIS.md) · [Isi yang dilarang masuk repo](../../AGENTS.md#isi-yang-dilarang-masuk-repo)
+
+## Source kernel
+
+| Peran | Repo | Commit |
+|---|---|---|
+| Basis | [OPPO MT6833](https://github.com/oppo-source/android_kernel_oppo_mt6833/tree/62a8ebaf87342fd602eba2c0a8442544284e32d3) | `62a8ebaf87342fd602eba2c0a8442544284e32d3` |
+
+## Donor driver
+
+Semua berasal dari [Xiaomi_Kernel_OpenSource](https://github.com/MiCode/Xiaomi_Kernel_OpenSource).
+SHA adalah ujung cabang saat diperiksa pada 29 Desember 2026.
+
+| Cabang | Kernel | Commit | Dipakai untuk |
+|---|---|---|---|
+| `light-u-oss` | 4.19.191 | `a40ceab8943703f33e935cb0b86d0f69aa2044dd` | Touch, S5KJN1, exFAT |
+| `evergo-r-oss` | 4.14.186 | `e5c8a6a68fa0a90a7f4b748c7e6e6d2abf5ce47e` | Pembanding S5KJN1 |
+| `camellian-t-oss` | 4.14.186 | `f4e416aea06c81f1e661d0524c0554f0538d11cb` | GC08A3 |
+| `gold-s-oss` | 5.10.168 | `a926c5e6edf6e51333ee060415f2428a5f92c4d5` | Referensi AW36514 |
+
+## Firmware stock
+
+[Dump X666](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X666_dump/-/tree/0e8fc4f564ee999a83330a8231d6adae35455c65),
+commit `0e8fc4f564ee999a83330a8231d6adae35455c65`:
+
+- Build `X666-P740AEBC-S-GL-240611V1837`, Android 12
+- Patch keamanan 5 Juni 2024
+- Kernel dibuat 11 Juni 2024
+
+| Berkas | SHA-256 |
+|---|---|
+| Kernel terkompresi | `4290c1e3f8fb0583f7a56727ddd49193d28eb4e6e15aff09056ea6e8af7dbf57` |
+| `Image` setelah dekompresi | `ef4973950add18f862c334bee144cc29414e32b1218a6dd2e3f95e03dc8ed4a4` |
+| `dtb.img` | `caa0915a16df6f8dbaeb9ca52a2c870796455e8a1b78d87f6e50f1eb6106959e` |
+| `dtbo.img` | `a3b32359d4103c4c7db0a652b8380daa19f665e343553d19b2fed6c9eaefb2c6` |
+| `ikconfig` | `b4170a9fde1d8b25d519d8f64bec84314a5be4de0c1b9325f8aee89f1f2383f7` |
+
+Pastikan firmware di HP sama dengan dump ini sebelum uji boot.

@@ -1,0 +1,24 @@
+# Jangan pernah menyimpan dump, biner atau hasil dekompilasi di repo.
+*.img
+*.elf
+*.ko
+*.dtb
+*.dtbo
+*.bin
+*.gz
+*.zip
+*.log
+*.i64
+*.idb
+*.gpr
+*.rep/
+Image
+ikconfig
+kallsyms.txt
+/work/
+/out/
+__pycache__/
+*.py[cod]
+*.swp
+*~
+.DS_Store
