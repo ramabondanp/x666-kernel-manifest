@@ -5,6 +5,7 @@
 | Tahap kerja, syarat selesai dan keputusan terbuka | [Rencana](4.19/PLAN.md) |
 | Apa yang sudah dan belum terbukti | [Status](4.19/STATUS.md) |
 | Selisih kernel stock terhadap basis OPPO | [Analisis awal](4.19/ANALYSIS.md) |
+| CRC modul stock dan struct yang berbeda | [CRC dan struct](4.19/ABI.md) |
 | Metode uji dengan dan tanpa HP | [Strategi uji](4.19/TESTING.md) |
 | Pin source, dump dan hash acuan | [Sumber](4.19/SOURCES.md) |
 

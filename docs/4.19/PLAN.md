@@ -13,8 +13,8 @@ ditinjau lagi hanya bila HAL atau sistem stock terbukti membutuhkannya.
 
 | Tahap | Hasil | Butuh HP | Status |
 |---|---|---|---|
-| [M0](#m0--rencana) | Rencana disetujui | Tidak | **Menunggu persetujuan** |
-| [M1](#m1--build-dasar) | Build dasar dan hasil CRC modul stock | Tidak | Belum mulai |
+| [M0](#m0--rencana) | Rencana disetujui | Tidak | Selesai, 29 Desember 2026 |
+| [M1](#m1--build-dasar) | Build dasar dan hasil CRC modul stock | Tidak | **Berjalan** |
 | [M2](#m2--alat-uji) | Uji banding dan VM berjalan | Tidak | Belum mulai |
 | [M3](#m3--boot-layar-dan-sentuh) | Boot, layar dan sentuh | Ya | Belum mulai |
 | [M4](#m4--konektivitas-dan-audio) | Wi-Fi, Bluetooth, GPS, modem dan audio | Ya | Belum mulai |
@@ -30,9 +30,9 @@ M4–M6 dapat bertukar urutan setelah M3 selesai.
 |---|---|---|
 | Bootloader HP bisa di-unlock? | Pengguna memeriksa | M3 |
 | Cara memulihkan HP | Cadangkan semua partisi dan uji pemulihan `boot` | M3 |
-| Lokasi source kernel | Repo terpisah berisi commit di atas pin OPPO | M1 |
-| Donor tambahan | Ambil per driver, bukan menggabungkan seluruh tree | M1 |
-| Sasaran akhir | Setara stock dulu, lalu patch keamanan | M7 |
+
+**Sudah diputuskan:** sasaran pertama setara stock, source kernel di
+[repo terpisah](SOURCES.md#source-kernel) dan donor diambil per driver.
 
 ## M0 — Rencana
 
@@ -50,7 +50,7 @@ Selesai bila lingkup, urutan tahap dan keputusan untuk M1 disetujui.
 cocok atau berbeda sudah lengkap. LTO dan CFI harus tetap aktif.
 
 **Titik keputusan:** bila CRC modul konektivitas tidak cocok, telusuri
-struktur yang berbeda lebih dulu. Mencari source modul adalah cara kedua.
+[struct yang berbeda](ABI.md) lebih dulu. Mencari source modul adalah cara kedua.
 Jangan mematikan `MODVERSIONS` untuk melewati ketidakcocokan.
 
 ## M2 — Alat uji
@@ -111,7 +111,7 @@ dibagikan kepada orang lain.
 
 | Risiko | Dampak | Penanganan |
 |---|---|---|
-| CRC modul konektivitas berbeda | Wi-Fi, Bluetooth, GPS dan FM tidak jalan | Diputuskan di M1 |
+| CRC modul konektivitas berbeda (**sudah terbukti**) | Wi-Fi, Bluetooth, GPS dan FM tidak jalan | [Pulihkan struct stock](ABI.md#langkah-berikutnya) di M1 |
 | Bootloader tidak bisa di-unlock | Kernel tidak dapat diuji | Periksa sebelum investasi M3 |
 | Batas pengisian salah | Baterai rusak atau panas berlebih | Pengisian cepat nonaktif sampai M5 |
 | Struct berbeda dari HAL stock | Kamera atau audio gagal | Bandingkan akses field dengan biner stock |

@@ -7,6 +7,17 @@
 | Peran | Repo | Commit |
 |---|---|---|
 | Basis | [OPPO MT6833](https://github.com/oppo-source/android_kernel_oppo_mt6833/tree/62a8ebaf87342fd602eba2c0a8442544284e32d3) | `62a8ebaf87342fd602eba2c0a8442544284e32d3` |
+| X666 | [x666-kernel](https://github.com/ramabondanp/x666-kernel) (privat) | `8856c1688eb61aadfb9840a14c3d468f19ccfe14` |
+
+Commit X666 mengimpor tree OPPO `9636eadc626b636e6102173c8084e75716285838`
+tanpa perubahan, ditambah `README.md`. Riwayat OPPO tidak disertakan karena
+berisi lebih dari 800.000 commit.
+
+## Toolchain
+
+`clang-r383902` dari [prebuilt AOSP](https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/),
+commit `252aba16f513a857bc923172f67b0e55e23de35f`. Commit LLVM dan LLD-nya
+`b397f81060ce6d701042b782172ed13bee898b79`, sama dengan kernel stock.
 
 ## Donor driver
 

@@ -10,12 +10,12 @@ berasal dari analisis statis, kecuali [percobaan QEMU](#percobaan-qemu).
 | Aspek | Stock X666 | Hasil terhadap basis |
 |---|---|---|
 | Versi | 4.19.191, MT6833 | Sama |
-| Config | 1.828 opsi terisi | 86 opsi tidak dikenal. Sisanya diterima `olddefconfig`, kecuali opsi yang bergantung toolchain |
+| Config | 1.828 opsi terisi | 86 opsi tidak dikenal. Sisanya tidak berubah |
 | DTB dasar | 799 node | Basis 794 node. Selisih terutama baterai, charger, flash, backlight dan tuning USB |
-| Compiler | Clang 11.0.1 (r383902), LTO dan CFI | Harus disamakan |
+| Compiler | Clang 11.0.1 (r383902), LTO dan CFI | Toolchain yang sama tersedia |
 
-`olddefconfig` dijalankan dengan Clang 18, sehingga LTO, CFI dan opsi
-toolchain lain belum dinilai.
+Config diuji dengan `olddefconfig` dan Clang r383902. Versi 4.19.191 yang
+sama tidak berarti struct internalnya sama. Lihat [CRC dan struct](ABI.md).
 
 ## Perangkat keras dan sumber driver
 
