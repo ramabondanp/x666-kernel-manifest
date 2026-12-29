@@ -13,8 +13,8 @@ ditinjau lagi hanya bila HAL atau sistem stock terbukti membutuhkannya.
 
 | Tahap | Hasil | Butuh HP | Status |
 |---|---|---|---|
-| [M0](#m0--rencana) | Rencana disetujui | Tidak | Selesai, 29 Desember 2026 |
-| [M1](#m1--build-dasar) | Build dasar dan hasil CRC modul stock | Tidak | **Berjalan** |
+| [M0](#m0--rencana) | Rencana disetujui | Tidak | Selesai |
+| [M1](#m1--build-dasar) | Build dasar dan hasil CRC modul stock | Tidak | Selesai |
 | [M2](#m2--alat-uji) | Uji banding dan VM berjalan | Tidak | Belum mulai |
 | [M3](#m3--boot-layar-dan-sentuh) | Boot, layar dan sentuh | Ya | Belum mulai |
 | [M4](#m4--konektivitas-dan-audio) | Wi-Fi, Bluetooth, GPS, modem dan audio | Ya | Belum mulai |
@@ -119,7 +119,7 @@ dibagikan kepada orang lain.
 
 | Risiko | Dampak | Penanganan |
 |---|---|---|
-| CRC modul konektivitas berbeda (**sudah terbukti**) | Wi-Fi, Bluetooth, GPS dan FM tidak jalan | [Pulihkan struct stock](ABI.md#langkah-berikutnya) di M1 |
+| CRC cocok tetapi isi struct berbeda | Modul stock merusak memori kernel | Offset [dibuktikan dari biner](ABI.md#batas-pembuktian), lalu uji muat modul sebelum fungsi |
 | Batas pengisian salah | Baterai rusak atau panas berlebih | Pengisian cepat nonaktif sampai M5 |
 | Struct berbeda dari HAL stock | Kamera atau audio gagal | Bandingkan akses field dengan biner stock |
 | Selisih OPPO yang tidak terlihat dari simbol | Bug di driver bersama | Uji banding pada driver yang dicurigai |

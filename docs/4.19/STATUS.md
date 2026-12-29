@@ -2,7 +2,7 @@
 
 [Rencana](PLAN.md) · [Analisis](ANALYSIS.md)
 
-**Tahap M1, build dasar berjalan.** Diperbarui 29 Desember 2026.
+**M1 selesai. Berikutnya M2.** Diperbarui 29 Desember 2026.
 
 | Pemeriksaan | Status |
 |---|---|
@@ -10,8 +10,10 @@
 | Simbol kernel stock dipulihkan | Selesai, alamat diperiksa |
 | `Image` stock di QEMU | Boot sebagian, tidak mencapai PID 1 |
 | Config stock dengan Clang r383902 | Hanya 86 opsi yang tidak dikenal hilang. LTO dan CFI aktif |
-| Build dari source | Lulus dengan LTO dan CFI pada commit `abafe1bc1`. Sensor kamera dan panel X666 belum disertakan |
-| CRC terhadap modul stock | 4.474 cocok, 7.683 [berbeda](ABI.md#hasil-build-dasar) |
+| Build dari source | Lulus dengan LTO dan CFI pada commit `dff40a917`. Sensor kamera dan panel X666 belum disertakan |
+| Dua build dari nol (`abafe1bc1`) | Config dan semua CRC identik. Isi `Image` berbeda pada nama internal ThinLTO, penyebabnya belum dipastikan |
+| CRC terhadap modul stock | Semua modul konektivitas cocok. [404 simbol driver](ABI.md#hasil) masih berbeda |
+| Memuat modul stock | **NOT RUN** |
 | Uji banding fungsi dengan stock | **NOT RUN** |
 | VM dengan config khusus | **NOT RUN** |
 | Boot dan fungsi di HP | **NOT RUN** |

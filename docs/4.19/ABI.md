@@ -2,21 +2,18 @@
 
 [Rencana M1](PLAN.md#m1--build-dasar) · [Status](STATUS.md) · [Pin](SOURCES.md)
 
-**Modul stock belum bisa dipakai.** Beberapa struct inti stock berbeda dari
-basis OPPO, sehingga CRC simbol yang mengacu kepadanya ikut berubah.
+**CRC semua modul konektivitas stock sudah cocok** pada commit `dff40a917`.
+Memuat modulnya di kernel ini belum diuji.
 
-## Hasil build dasar
+## Hasil
 
-Diukur dari `Module.symvers` build commit `abafe1bc1`.
+| Pemeriksaan | Build dasar `abafe1bc1` | Setelah penyesuaian `dff40a917` |
+|---|---|---|
+| Ekspor stock yang ada di build | 12.157 dari 12.434 | 12.157 dari 12.434 |
+| CRC cocok | 4.474 | **11.753** |
+| CRC berbeda | 7.683 | 404 |
 
-| Pemeriksaan | Hasil |
-|---|---|
-| Ekspor kernel stock | 12.434 |
-| Validasi CRC stock terhadap kebutuhan 20 modul | 1.528 dari 1.528 cocok |
-| Ekspor stock yang ada di build | 12.157 |
-| CRC cocok / berbeda | 4.474 / 7.683 |
-
-| Modul stock | Simbol kernel | CRC berbeda | Belum ada |
+| Modul stock | Simbol kernel | Beda sebelumnya | Beda sekarang |
 |---|---|---|---|
 | `wlan_drv_gen4m.ko` | 295 | 122 | 0 |
 | `wmt_drv.ko` | 255 | 90 | 0 |
@@ -26,64 +23,60 @@ Diukur dari `Module.symvers` build commit `abafe1bc1`.
 | `connfem.ko` | 51 | 24 | 0 |
 | `wmt_chrdev_wifi.ko` | 38 | 12 | 0 |
 
-Semua simbol kernel yang dibutuhkan modul konektivitas tersedia. Penghalang
-yang diketahui tinggal CRC. Sembilan modul fitur Transsion masih kekurangan
+Sisa 404 simbol berada di driver, terutama Mali, charger, MMC, UFS, LED dan
+ION. Hanya dua modul stock yang terkena: `dev_gc.ko` (UFS) dan
+`tran_rhi_ko.ko` (MMC). Sembilan modul fitur Transsion masih kekurangan
 simbol.
 
-Dalam sampel 22 objek, semua 606 simbol yang berbeda mengacu ke
-`task_struct`. Tidak ada simbol berbeda yang bebas dari struct itu. CRC
-mencakup isi struct secara berantai, jadi satu field baru mengubah ribuan
-simbol, termasuk fungsi yang tidak memakai field tersebut.
+## Definisi yang berbeda
 
-## Struct yang berbeda
+| Struct | Tambahan di stock | Sumber nama |
+|---|---|---|
+| `anon_vma` | `num_children` dan `num_active_vmas` menggantikan `degree` | Asli, dari upstream `2555283eb40d` |
+| `task_struct` | 36 byte milik FRE di 0xaa8 | Pengganti |
+| `vm_area_struct` | Dua nilai 64 bit di 0xe0 | Pengganti |
+| `hd_struct` | 8 byte setelah `partno` | Pengganti |
+| `swap_info_struct` | Tujuh penghitung 32 bit di 0x70 | Pengganti |
+| `lruvec` | Nilai 64 bit sebelum `pgdat` | Pengganti |
+| `zone` | Set kedua `free_area` (1.144 byte) | Pengganti |
+| `super_block` | Satu field di padding setelah `s_pins` | Pengganti |
 
-Offset stock dibaca dari instruksi mesin.
+Offset dibandingkan dengan instruksi stock pada fungsi yang memakai struct
+tersebut. Setelah penyesuaian, tidak ada selisih offset pada 28 fungsi
+yang diperiksa.
 
-| Struct | Basis OPPO | Stock | Bukti |
-|---|---|---|---|
-| `task_struct` | Berakhir di `inherit_types` (2724), lalu `thread` | Field milik FRE di 2728 sampai 2763, lalu `thread` | `copy_process`, `cpu_switch_to` dan `tran_fre.ko` |
+## Batas pembuktian
 
-FRE adalah fitur Transsion (`CONFIG_TRAN_FRE`). Field lain yang diperiksa
-berada pada offset yang sama. `contig_page_data` belum disimpulkan.
+- **CRC yang cocok untuk struct di atas tidak membuktikan isinya sama.**
+  Nama pengganti sengaja dipilih agar CRC sama dengan stock. Buktinya adalah
+  offset dari biner. Jangan mengganti nama atau tipe field tersebut.
+- Field pengganti hanya menyediakan tempat. Fitur Transsion yang memakainya
+  belum ada.
+- Susunan `free_area` stock berselang-seling per order. Pengganti memakai
+  set kedua di belakang set pertama, dengan ukuran total yang sama.
+- Tipe pasti di `hd_struct` dan offset pasti di `super_block` belum
+  diketahui. Offset field asli keduanya tetap sama dengan stock.
 
-**Koreksi:** `mm_struct` sebelumnya ditulis memiliki field tambahan di 904.
-Nilai itu adalah `cpu_bitmap[]` dari kernel asli, jadi bukan perbedaan.
+## Cara lokasi ditemukan
 
-## Panjang teks yang hilang
+CRC dihitung dari teks definisi dan bersifat linear. Panjang tambahan teks
+dari 269 pasangan simbol hanya cocok dengan tujuh kelompok definisi. Titik
+sisipnya diuji dengan sistem persamaan pada 394 simbol. Semuanya terpenuhi.
 
-CRC dihitung dari teks definisi dan bersifat linear. Dua simbol dengan
-akhir teks yang sama mengungkap berapa byte teks yang ditambahkan stock.
-Model ini menghitung ulang 129 dari 129 CRC basis dengan benar.
+| Definisi | Teks tambahan | Sidik jari CRC |
+|---|---|---|
+| `task_struct` | 269 byte | `0x18e3e680` |
+| `vm_area_struct` | 69 byte | `0x14523d79` |
+| `super_block` setelah `s_stack_depth` | 51 byte | `0xb95c3528` |
+| `lruvec` | 33 byte | `0xa0c45274` |
+| `zone` | 87 byte | `0x1f951eb7` |
+| `hd_struct` | 23 byte | `0xee3a237d` |
+| `swap_info_struct` | 210 byte | `0x036e8d5c` |
 
-| Simbol yang memakai | Tambahan teks |
-|---|---|
-| `rw_semaphore` | 269 byte |
-| `mutex`, `irqaction` | 338 byte |
-| `cred` | 389 byte |
-| `device`, `gendisk` | 412 byte |
-| `sk_buff`, `net_device` | 509 byte |
-| `regulator`, `wakeup_source` | 719 byte |
-| `inode`, `page` | 742 byte |
-| `task_struct`, `mm_struct` di `kernel/fork.c` | 785 byte |
-| `kobject`, `kset` | 0 byte |
-
-Hasilnya sama untuk setiap pasangan dalam satu kelompok. Selisih antar
-kelompok menunjukkan ada definisi lain yang berbeda selain field FRE.
-Letaknya belum diketahui.
-
-## Pencarian nama field
-
-| Sumber | Hasil |
-|---|---|
-| Rilis TECNO 6.1 dan 6.6, serta modul Transsion 6.1 | Tidak ada field FRE di `sched.h` atau driver FRE |
-| `infinix_x666_kernel` di GitHub | Port dari source OPPO, bukan source Infinix. Tidak ada FRE |
-| `tran_fre.ko` TECNO LH8n dan CK8n (5.10) | Keluarga driver yang sama, versi lebih baru, tanpa BTF atau info debug |
-
-## Langkah berikutnya
-
-1. Temukan definisi lain yang berbeda dan pastikan layoutnya dari biner.
-2. Putuskan cara menyamakan CRC bila nama asli tetap tidak ditemukan.
-   Jangan mematikan `MODVERSIONS`.
+Nama asli harus menghasilkan panjang dan sidik jari yang sama. Gunakan tabel
+ini untuk menguji nama bila source Transsion ditemukan. Rilis TECNO 6.1 dan
+6.6, repo `infinix_x666_kernel` dan `tran_fre.ko` dari LH8n serta CK8n sudah
+diperiksa dan tidak memuat nama tersebut.
 
 ## Mengulang pemeriksaan
 
