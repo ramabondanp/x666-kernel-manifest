@@ -16,7 +16,7 @@ ditinjau lagi hanya bila HAL atau sistem stock terbukti membutuhkannya.
 | [M0](#m0--rencana) | Rencana disetujui | Tidak | Selesai |
 | [M1](#m1--build-dasar) | Build dasar dan hasil CRC modul stock | Tidak | Selesai |
 | [M2](#m2--alat-uji) | Uji banding dan VM berjalan | Tidak | Selesai |
-| [M3](#m3--boot-layar-dan-sentuh) | Boot, layar dan sentuh | Ya | Driver panel selesai, sentuh berikutnya |
+| [M3](#m3--boot-layar-dan-sentuh) | Boot, layar dan sentuh | Ya | Driver selesai di source, menunggu persiapan HP |
 | [M4](#m4--konektivitas-dan-audio) | Wi-Fi, Bluetooth, GPS, modem dan audio | Ya | Belum mulai |
 | [M5](#m5--pengisian-daya) | Pengisian aman | Ya | Belum mulai |
 | [M6](#m6--kamera-flash-dan-fingerprint) | Kamera, flash dan fingerprint | Ya | Belum mulai |
@@ -74,8 +74,8 @@ VM mencapai PID 1. Bila uji banding tidak layak, revisi strategi sebelum M3.
 
 1. ~~Port panel TD4375, termasuk bias OCP2130 dan backlight 12 bit.~~ Selesai
    di source, belum diuji di HP.
-2. Port touch Omnivision TCM dari [donor UMS9230](SOURCES.md). Panel harus
-   tetap menyala saat fitur ketuk untuk bangun aktif, seperti stock.
+2. ~~Port touch Omnivision TCM dari [donor UMS9230](SOURCES.md), termasuk
+   gesture saat layar mati.~~ Selesai di source, belum diuji di HP.
 3. Uji boot dengan DTB/DTBO stock. Pengisian cepat nonaktif.
 
 **Syarat sebelum HP dipakai:** bootloader terbuka, cadangan partisi ada,

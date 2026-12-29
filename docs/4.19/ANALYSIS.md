@@ -24,7 +24,7 @@ Nama donor merujuk ke [daftar sumber](SOURCES.md#donor-driver).
 | Bagian | Titik awal | Bukti | Kesulitan |
 |---|---|---|---|
 | Panel TD4375 120 Hz, 1080x2408, lewat jembatan MT6382 | Sudah diport | [Uji banding](TESTING.md#lapis-2-banding-dengan-stock) sama dengan stock | — |
-| Touch Omnivision TCM | `omnivision_tcm` di UMS9230 | Fungsi SPI, zeroflash, reflash, recovery dan diag stock ada semua. Beda di perekat MTK dan uji pabrik. Firmware `hdl_firmware.img` dibaca dari partisi vendor | Sedang |
+| Touch Omnivision TCM | Sudah diport | [Uji banding](TESTING.md#lapis-2-banding-dengan-stock) sama dengan stock. Uji pabrik dan [beberapa bagian lain](TESTING.md#sentuh) tidak diport | — |
 | GC08A3 (depan) | `camellian` | 253 dari 254 pasangan register init sama | Rendah |
 | S5KJN1 (utama) | `light`, `evergo` | Tabel register belum dibandingkan | Sedang |
 | GC6133 (kedua) | Tidak ditemukan pada cabang yang diperiksa | Perlu RE | Sedang |

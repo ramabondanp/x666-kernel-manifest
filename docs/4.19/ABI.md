@@ -23,7 +23,10 @@ Memuat modulnya di kernel ini belum diuji.
 | `connfem.ko` | 51 | 24 | 0 |
 | `wmt_chrdev_wifi.ko` | 38 | 12 | 0 |
 
-Sisa 404 simbol berada di driver, terutama Mali, charger, MMC, UFS, LED dan
+Pada `3259e2a37` dua simbol lagi cocok dan satu lagi berbeda, yaitu
+`ovt_tcm_add_module`. Tidak ada modul stock yang memakainya.
+
+Sisa simbol yang berbeda berada di driver, terutama Mali, charger, MMC, UFS, LED dan
 ION. Hanya dua modul stock yang terkena: `dev_gc.ko` (UFS) dan
 `tran_rhi_ko.ko` (MMC). Sembilan modul fitur Transsion masih kekurangan
 simbol.

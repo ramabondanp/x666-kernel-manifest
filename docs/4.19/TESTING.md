@@ -42,7 +42,9 @@ python3 tools/stock-diff/aw36514.py Image stock.nm \
 ```
 
 Panel memakai `tools/stock-diff/td4375.py` dengan argumen yang sama dan
-source `panel-tianma-td4375-vdo-120hz.c`.
+source `panel-tianma-td4375-vdo-120hz.c`. Sentuh memakai
+`tools/stock-diff/ovt_tcm.py` dengan direktori `omnivision_tcm`. Tambahkan
+`--firmware hdl_firmware.img` untuk memakai firmware asli dari dump.
 
 `out/` adalah direktori build yang sudah mengompilasi driver tersebut. Skrip
 membutuhkan paket Python `unicorn` serta Clang r383902 di `PATH`.
@@ -50,7 +52,9 @@ membutuhkan paket Python `unicorn` serta Clang r383902 di `PATH`.
 | Driver | Skenario | Akses hardware dibandingkan | Mutasi terdeteksi | Beda disengaja |
 |---|---|---|---|---|
 | AW36514 / OCP81373 | 68 | 2.568 | 9 dari 9 | 5 |
-| Panel TD4375 dan bias OCP2130 | 55 | 7.626 | 14 dari 14 | 4 |
+| Panel TD4375 dan bias OCP2130 | 57 | 7.910 | 15 dari 15 | 4 |
+| Sentuh Omnivision TCM, firmware buatan | 45 | 8.811 | 23 dari 23 | 2 |
+| Sentuh Omnivision TCM, firmware asli | 22 | 3.552 | 23 dari 23 | 2 |
 
 Pada driver flash, perbedaan yang disengaja memperbaiki kesalahan stock:
 
@@ -71,6 +75,32 @@ refresh dan semua parameter pengendali layar. Yang sengaja berbeda:
 - jeda sleep dilewati bila perintah mati tidak terkirim;
 - regulator dimatikan lagi bila panel gagal menyala.
 
+### Sentuh
+
+Kernel tiruan menjalankan driver sentuh dengan thread, IRQ, workqueue, mutex
+dan waktu tiruan. Chip tiruan menerima unduhan firmware dan mengirim laporan
+sentuhan sesuai format yang diminta driver.
+
+- **Diuji:** boot, sampai 10 jari, suspend, resume, gesture, sysfs, firmware
+  rusak atau tidak ada, dan chip yang diam. Pelepasan driver diuji pada port saja.
+- Firmware asli X666 memakai **bootloader ROM**. Jalur bootloader F35 juga
+  sama dengan stock.
+- Isi model chip berasal dari kode driver, bukan dari pengukuran chip nyata.
+
+Yang sengaja berbeda dari stock:
+
+| Bagian | Port |
+|---|---|
+| `/proc/gesture_function` | Kode yang tidak dikirim chip ditolak dengan `-EINVAL`. Isi yang dibaca hanya gesture nyata, bukan yang baru diatur |
+| `/proc/gesture_state` | Hanya baca |
+| Berkas versi firmware dan vendor | Hanya baca. Panel selain TD4375 terbaca `unknow` |
+| Perangkat input | Hanya mendaftarkan `KEY_F13`. Stock juga mendaftarkan tombol dan perangkat input yang tidak dipakai |
+| Pelepasan driver dan jalur gagal | Pekerjaan tertunda dihentikan dulu dan sumber daya dilepas |
+| Debounce GPIO | Hanya diatur bila ada di DT |
+
+Tidak diport: uji pabrik, dukungan NT36xxx, `lcm_hbm_state` dan log tiap
+sentuhan. Dampaknya hanya diperkirakan dari kode dan perlu dicek di HP.
+
 ### Banding instruksi
 
 Untuk kode yang juga ada di donor, instruksi tiap fungsi dibandingkan dengan
@@ -84,7 +114,7 @@ diabaikan. Hasil pada jalur layar:
 | Backlight PWM | Sama, ditambah batas 95% dan level awal 808 |
 
 Uji ini tidak membuktikan reaksi chip, isi log atau penguncian. Sasaran
-berikutnya adalah touch dan charger dengan `emu.py` yang sama.
+berikutnya adalah charger dengan `emu.py` yang sama.
 
 ## Lapis 3: uji host
 
