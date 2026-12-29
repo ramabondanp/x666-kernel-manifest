@@ -63,6 +63,8 @@ MUTANTS = {
     "tinggi slice DSC": (".slice_height = 8", ".slice_height = 20"),
     "nilai ESD": ("{ 0x1c }", "{ 0x9c }"),
     "mode burst": (" | MIPI_DSI_MODE_VIDEO_BURST", ""),
+    "gesture tidak menahan daya": ("if (tran_gesture_fun_enable)",
+                                   "if (tran_gesture_fun_enable < 0)"),
     "regulator tetap menyala": ("usleep_range(5000, 5100);\n"
                                 "\tregulator_disable(ctx->vddi);",
                                 "usleep_range(5000, 5100);"),
@@ -72,7 +74,7 @@ MUTANTS = {
 class Board(emu.Kernel):
     """Pin, regulator, bus I2C dan DSI milik panel."""
 
-    EXTERN = ("disp_vddi",)
+    EXTERN = ("disp_vddi", "tran_gesture_fun_enable")
 
     def __init__(self, program, has_bias=True, has_backlight=False, fail=None):
         super().__init__(program)
@@ -288,6 +290,10 @@ class Board(emu.Kernel):
             # Callback terakhir di struct masing-masing.
             offset = 176 if isinstance(self.program, emu.Stock) else 160
             return self.call(self.u64(funcs + offset), self.panel, *args)
+        if kind == "gesture":
+            flag = self.program.addr["tran_gesture_fun_enable"]
+            self.uc.mem_write(flag, struct.pack("<i", *args))
+            return 0
         if kind == "param":
             # Stock punya satu callback tambahan sebelum ata_check.
             offset = 48 if isinstance(self.program, emu.Stock) else 40
@@ -344,6 +350,9 @@ def scenarios(seed, count):
         for backlight in (True, False):
             yield checks + CYCLE * 2, {"has_bias": bias,
                                        "has_backlight": backlight}
+    yield [("gesture", 1)] + CYCLE * 2 + [("gesture", 0)] + CYCLE * 2, {}
+    yield CYCLE[:2] + [("gesture", 1), ("power", 0), ("gesture", 0),
+                       ("power", 0)] + CYCLE[3:], {}
     yield [], {"has_backlight": True, "fail": {"backlight": {1}}}
     yield [], {"fail": {"regulator": {1}}}
     yield [], {"fail": {"tegangan": {1}}}

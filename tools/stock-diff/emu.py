@@ -85,7 +85,9 @@ class Port:
         args = []
         for i, name in enumerate(undefined):
             addr = STUB_BASE + 16 * i
-            if name in Kernel.EXTERN_DATA:
+            if name.startswith("__crc_"):
+                addr = 0  # CRC ekspor hanya muat 32 bit
+            elif name in Kernel.EXTERN_DATA:
                 addr = EXTERN_DATA + 8 * i
             else:
                 self.names[addr] = name
