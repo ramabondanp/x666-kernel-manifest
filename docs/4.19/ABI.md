@@ -23,26 +23,53 @@ simbol, termasuk fungsi yang tidak memakai field tersebut.
 
 ## Struct yang berbeda
 
-Offset stock dibaca dari instruksi mesin. Nama field belum diketahui.
+Offset stock dibaca dari instruksi mesin.
 
 | Struct | Basis OPPO | Stock | Bukti |
 |---|---|---|---|
-| `task_struct` | `thread.cpu_context` di 2736 | 2768 | `cpu_switch_to` |
-| `task_struct` | `inherit_types` di 2724, lalu `thread` | Tiga nilai 64 bit di 2728, 2736 dan 2744, lalu satu 32 bit di 2752 | `copy_process` mengosongkannya |
-| `mm_struct` | Ukuran 904 | Nilai 64 bit di 904 | `mm_init` mengosongkannya |
+| `task_struct` | Berakhir di `inherit_types` (2724), lalu `thread` | Field milik FRE di 2728 sampai 2763, lalu `thread` | `copy_process`, `cpu_switch_to` dan `tran_fre.ko` |
 
-Field `task_struct` lain yang diperiksa sampai `inherit_types` berada pada
-offset yang sama. `contig_page_data` belum disimpulkan. Jarak ke simbol
-berikutnya di stock 9.024 byte, sedangkan struct basis 5.760 byte.
+FRE adalah fitur Transsion (`CONFIG_TRAN_FRE`). Field lain yang diperiksa
+berada pada offset yang sama. `contig_page_data` belum disimpulkan.
+
+**Koreksi:** `mm_struct` sebelumnya ditulis memiliki field tambahan di 904.
+Nilai itu adalah `cpu_bitmap[]` dari kernel asli, jadi bukan perbedaan.
+
+## Panjang teks yang hilang
+
+CRC dihitung dari teks definisi dan bersifat linear. Dua simbol dengan
+akhir teks yang sama mengungkap berapa byte teks yang ditambahkan stock.
+Model ini menghitung ulang 129 dari 129 CRC basis dengan benar.
+
+| Simbol yang memakai | Tambahan teks |
+|---|---|
+| `rw_semaphore` | 269 byte |
+| `mutex`, `irqaction` | 338 byte |
+| `cred` | 389 byte |
+| `device`, `gendisk` | 412 byte |
+| `sk_buff`, `net_device` | 509 byte |
+| `regulator`, `wakeup_source` | 719 byte |
+| `inode`, `page` | 742 byte |
+| `task_struct`, `mm_struct` di `kernel/fork.c` | 785 byte |
+| `kobject`, `kset` | 0 byte |
+
+Hasilnya sama untuk setiap pasangan dalam satu kelompok. Selisih antar
+kelompok menunjukkan ada definisi lain yang berbeda selain field FRE.
+Letaknya belum diketahui.
+
+## Pencarian nama field
+
+| Sumber | Hasil |
+|---|---|
+| Rilis TECNO 6.1 dan 6.6, serta modul Transsion 6.1 | Tidak ada field FRE di `sched.h` atau driver FRE |
+| `infinix_x666_kernel` di GitHub | Port dari source OPPO, bukan source Infinix. Tidak ada FRE |
+| `tran_fre.ko` TECNO LH8n dan CK8n (5.10) | Keluarga driver yang sama, versi lebih baru, tanpa BTF atau info debug |
 
 ## Langkah berikutnya
 
-1. Cari fungsi stock yang memakai field baru untuk mengetahui kegunaannya.
-2. Periksa `pglist_data`, `zone` dan struct jaringan yang dipakai Wi-Fi.
-3. Coba nama dan tipe field sampai CRC sama. CRC stock menjadi pemeriksa
-   jawabannya karena nama field ikut dihitung.
-4. Bila nama asli tidak ditemukan, laporkan pilihan yang tersisa kepada
-   pengguna. Jangan mematikan `MODVERSIONS`.
+1. Temukan definisi lain yang berbeda dan pastikan layoutnya dari biner.
+2. Putuskan cara menyamakan CRC bila nama asli tetap tidak ditemukan.
+   Jangan mematikan `MODVERSIONS`.
 
 ## Mengulang pemeriksaan
 

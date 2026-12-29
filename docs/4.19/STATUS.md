@@ -10,7 +10,7 @@
 | Simbol kernel stock dipulihkan | Selesai, alamat diperiksa |
 | `Image` stock di QEMU | Boot sebagian, tidak mencapai PID 1 |
 | Config stock dengan Clang r383902 | Hanya 86 opsi yang tidak dikenal hilang. LTO dan CFI aktif |
-| Build dari source | Berjalan. Lima berkas charger dan LED gagal dikompilasi sejauh ini |
+| Build dari source | Berjalan. Lima berkas charger dan LED yang gagal sudah diperbaiki, build ulang belum selesai |
 | CRC terhadap modul stock | [Hasil sementara](ABI.md#hasil-sementara): banyak yang berbeda |
 | Uji banding fungsi dengan stock | **NOT RUN** |
 | VM dengan config khusus | **NOT RUN** |
