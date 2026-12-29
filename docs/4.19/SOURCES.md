@@ -7,7 +7,7 @@
 | Peran | Repo | Commit |
 |---|---|---|
 | Basis | [OPPO MT6833](https://github.com/oppo-source/android_kernel_oppo_mt6833/tree/62a8ebaf87342fd602eba2c0a8442544284e32d3) | `62a8ebaf87342fd602eba2c0a8442544284e32d3` |
-| X666 | [x666-kernel](https://github.com/ramabondanp/x666-kernel) (privat) | `dff40a917888fbbc96409094e485a026fc71f77e` |
+| X666 | [x666-kernel](https://github.com/ramabondanp/x666-kernel) (privat) | `b1a8adc4c03c4d607d4e81cd10ed29ab756ccf6c` |
 
 Commit `8856c1688eb6` mengimpor tree OPPO `9636eadc626b636e6102173c8084e75716285838`
 tanpa perubahan, ditambah `README.md`. Riwayat OPPO tidak disertakan karena

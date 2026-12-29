@@ -15,7 +15,7 @@ ditinjau lagi hanya bila HAL atau sistem stock terbukti membutuhkannya.
 |---|---|---|---|
 | [M0](#m0--rencana) | Rencana disetujui | Tidak | Selesai |
 | [M1](#m1--build-dasar) | Build dasar dan hasil CRC modul stock | Tidak | Selesai |
-| [M2](#m2--alat-uji) | Uji banding dan VM berjalan | Tidak | Belum mulai |
+| [M2](#m2--alat-uji) | Uji banding dan VM berjalan | Tidak | Selesai |
 | [M3](#m3--boot-layar-dan-sentuh) | Boot, layar dan sentuh | Ya | Belum mulai |
 | [M4](#m4--konektivitas-dan-audio) | Wi-Fi, Bluetooth, GPS, modem dan audio | Ya | Belum mulai |
 | [M5](#m5--pengisian-daya) | Pengisian aman | Ya | Belum mulai |

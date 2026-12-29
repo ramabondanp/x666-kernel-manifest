@@ -23,17 +23,44 @@ Dijalankan pada setiap build:
 
 ## Lapis 2: banding dengan stock
 
-**Metode utama untuk hasil RE, belum dicoba.** Fungsi stock dan hasil port
-dijalankan di emulator CPU, misalnya Unicorn, dengan input yang sama.
-Panggilan I2C, SPI, DCS, GPIO dan delay diganti pencatat, lalu urutannya
-dibandingkan.
+**Metode utama untuk hasil RE, terbukti pada AW36514.** Kode stock dan hasil
+port dijalankan di Unicorn dengan kernel tiruan yang sama. Urutan I2C, pin,
+jeda, timer dan nilai balik harus sama.
 
+- Driver dipanggil lewat callback yang ia daftarkan sendiri, jadi nama
+  fungsi internal boleh berbeda.
+- Panggilan kernel tanpa pengganti menghentikan uji.
 - Uji nilai normal, batas dan kegagalan bus.
-- Masukkan satu kesalahan sengaja untuk membuktikan uji dapat gagal.
-- Perbedaan yang disengaja wajib dicatat beserta alasannya.
+- Mutasi yang sengaja salah wajib terdeteksi. Mutasi hanya dinilai bila
+  driver aslinya sudah sama dengan stock.
+- Perbedaan yang disengaja wajib dicatat beserta alasannya di skrip.
 - Dump tetap di luar repo. Repo hanya menyimpan skrip.
 
-Sasaran pertama AW36514, lalu panel, charger dan touch.
+```bash
+python3 tools/stock-diff/aw36514.py Image stock.nm \
+  KERNEL/drivers/misc/mediatek/flashlight/flashlights-aw36514.c out/
+```
+
+`out/` adalah direktori build yang sudah mengompilasi driver tersebut. Skrip
+membutuhkan paket Python `unicorn` serta Clang r383902 di `PATH`.
+
+| Driver | Skenario | Akses hardware dibandingkan | Mutasi terdeteksi | Beda disengaja |
+|---|---|---|---|---|
+| AW36514 / OCP81373 | 68 | 2.568 | 9 dari 9 | 5 |
+
+Perbedaan yang disengaja memperbaiki kesalahan stock:
+
+- Bila ID chip gagal dibaca atau tidak dikenal, stock menulis nilai acak ke
+  register arus. Port tidak menulis apa pun.
+- Stock menambah hitungan pemakaian saat driver dimatikan, sehingga chip
+  tetap menyala setelah proteksi baterai aktif atau setelah uji strobe.
+- Bila register boost gagal dibaca saat probe, port tidak menulisnya.
+
+Stock menulis register sebelum pin aktif dinaikkan. Urutan ini dipertahankan
+dan perlu dicek di HP.
+
+Uji ini tidak membuktikan reaksi chip, isi log atau penguncian. Sasaran
+berikutnya adalah panel, charger dan touch dengan `emu.py` yang sama.
 
 ## Lapis 3: uji host
 
@@ -43,15 +70,27 @@ Source ini tidak memiliki KUnit.
 
 ## Lapis 4: QEMU
 
-Bangun kernel kedua dari commit yang sama dengan config khusus VM:
+Kernel kedua dibangun dari commit yang sama dengan [config VM](../../tools/vm/vm.config),
+tanpa driver MediaTek. **Image ini tidak boleh dipasang di HP.**
 
-- PL011, virtio dan devtmpfs aktif;
-- driver MTK yang wajib hardware nonaktif;
-- KASAN dan lockdep aktif pada varian debug.
+```bash
+tools/vm/build.sh KERNEL out-vm
+python3 tools/vm/run.py out-vm/arch/arm64/boot/Image
+```
 
-Uji PID 1, tekanan memori, Binder C, filesystem dan patch keamanan. Pengelola
-VM dan pembaca log dari proyek X6871 dapat diadaptasi. Uji Rust Binder, GKI
-dan pemuat Single Boot tidak berlaku.
+Tambahkan `debug` di akhir perintah build untuk KASAN dan lockdep. Mesin
+membutuhkan `qemu-system-aarch64`, `f2fs-tools`, `cpio` dan
+`aarch64-linux-gnu-gcc`. Varian debug berjalan sekitar 5 menit.
+
+| Uji di PID 1 | Yang diperiksa |
+|---|---|
+| `anon_vma` | `fork` bertingkat, pemecahan vma dan isi memori setelahnya |
+| `binder` | Satu transaksi dan balasan lewat binderfs |
+| `swap zram` | 192 MB di cgroup 64 MB, isi dibaca kembali |
+| `ext4`, `f2fs` | Tulis, lepas, pasang lagi dan baca |
+
+Peringatan kernel di log konsol juga dianggap gagal. Uji Rust Binder, GKI
+dan pemuat Single Boot dari proyek X6871 tidak berlaku.
 
 ## Lapis 5: HP
 
