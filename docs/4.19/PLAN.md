@@ -28,10 +28,9 @@ M4–M6 dapat bertukar urutan setelah M3 selesai.
 
 | Keputusan | Usulan | Diperlukan sebelum |
 |---|---|---|
-| Bootloader HP bisa di-unlock? | Pengguna memeriksa | M3 |
 | Cara memulihkan HP | Cadangkan semua partisi dan uji pemulihan `boot` | M3 |
 
-**Sudah diputuskan:** sasaran pertama setara stock, source kernel di
+**Sudah terjawab:** bootloader HP sudah terbuka menurut pengguna. Sasaran pertama setara stock, source kernel di
 [repo terpisah](SOURCES.md#source-kernel) dan donor diambil per driver.
 
 ## M0 — Rencana
@@ -63,6 +62,15 @@ Jangan mematikan `MODVERSIONS` untuk melewati ketidakcocokan.
 VM mencapai PID 1. Bila uji banding tidak layak, revisi strategi sebelum M3.
 
 ## M3 — Boot, layar dan sentuh
+
+**Persiapan HP:**
+
+1. Cocokkan `/proc/version` dan hash `boot` dengan [dump acuan](SOURCES.md#firmware-stock).
+2. Cadangkan semua partisi kecuali `userdata`. Simpan salinan di luar HP
+   dan di luar repo karena berisi data unik perangkat.
+3. Coba pulihkan `boot` stock dan pastikan HP kembali normal.
+
+**Pekerjaan:**
 
 1. Port panel TD4375, termasuk bias OCP2130 dan backlight 12 bit.
 2. Port touch Omnivision TCM.
@@ -112,7 +120,6 @@ dibagikan kepada orang lain.
 | Risiko | Dampak | Penanganan |
 |---|---|---|
 | CRC modul konektivitas berbeda (**sudah terbukti**) | Wi-Fi, Bluetooth, GPS dan FM tidak jalan | [Pulihkan struct stock](ABI.md#langkah-berikutnya) di M1 |
-| Bootloader tidak bisa di-unlock | Kernel tidak dapat diuji | Periksa sebelum investasi M3 |
 | Batas pengisian salah | Baterai rusak atau panas berlebih | Pengisian cepat nonaktif sampai M5 |
 | Struct berbeda dari HAL stock | Kamera atau audio gagal | Bandingkan akses field dengan biner stock |
 | Selisih OPPO yang tidak terlihat dari simbol | Bug di driver bersama | Uji banding pada driver yang dicurigai |

@@ -10,9 +10,11 @@
 | Simbol kernel stock dipulihkan | Selesai, alamat diperiksa |
 | `Image` stock di QEMU | Boot sebagian, tidak mencapai PID 1 |
 | Config stock dengan Clang r383902 | Hanya 86 opsi yang tidak dikenal hilang. LTO dan CFI aktif |
-| Build dari source | Berjalan, belum selesai |
+| Build dari source | Berjalan. Lima berkas charger dan LED gagal dikompilasi sejauh ini |
 | CRC terhadap modul stock | [Hasil sementara](ABI.md#hasil-sementara): banyak yang berbeda |
 | Uji banding fungsi dengan stock | **NOT RUN** |
 | VM dengan config khusus | **NOT RUN** |
 | Boot dan fungsi di HP | **NOT RUN** |
-| Status bootloader | Belum diketahui |
+| Status bootloader | Terbuka, dilaporkan pengguna |
+| Kecocokan firmware HP dengan dump | **NOT RUN** |
+| Cadangan dan uji pemulihan HP | **NOT RUN** |

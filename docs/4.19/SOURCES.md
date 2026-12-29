@@ -42,6 +42,7 @@ commit `0e8fc4f564ee999a83330a8231d6adae35455c65`:
 
 | Berkas | SHA-256 |
 |---|---|
+| `boot.img`, 40 MiB | `bc82706fcf48e5f4f0587b69cecf2111bf7d67e4a435d1dcbf5e837c11b479c7` |
 | Kernel terkompresi | `4290c1e3f8fb0583f7a56727ddd49193d28eb4e6e15aff09056ea6e8af7dbf57` |
 | `Image` setelah dekompresi | `ef4973950add18f862c334bee144cc29414e32b1218a6dd2e3f95e03dc8ed4a4` |
 | `dtb.img` | `caa0915a16df6f8dbaeb9ca52a2c870796455e8a1b78d87f6e50f1eb6106959e` |
