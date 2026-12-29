@@ -46,15 +46,21 @@ class Stock:
             part = line.split()
             if len(part) == 3:
                 table.append((int(part[0], 16), part[2]))
-        self.own = re.compile(driver)
+        # Pola dicocokkan dengan nama lengkap. Akhiran $<hash> membedakan
+        # fungsi static bernama sama dari berkas yang berbeda.
+        own = re.compile(driver)
+        self.own = set()
         self.names = {}
         self.addr = {}
         for addr, name in table:
-            if name.endswith(".cfi_jt"):
+            if name.endswith(".cfi_jt") or name.startswith("__typeid__"):
                 self.names.setdefault(addr, None)
                 continue
             if self.names.get(addr) is None:
                 self.names[addr] = base_name(name)
+            if own.search(name):
+                self.own.add(addr)
+                self.addr[base_name(name)] = addr
             self.addr.setdefault(base_name(name), addr)
         self.starts = sorted(self.names)
 
@@ -64,8 +70,7 @@ class Stock:
 
     def outside(self, pc):
         """Nama fungsi luar bila pc berada di awal fungsi itu."""
-        name = self.names.get(pc)
-        return name if name and not self.own.search(name) else None
+        return None if pc in self.own else self.names.get(pc)
 
 
 class Port:
