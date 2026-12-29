@@ -5,16 +5,30 @@
 **Modul stock belum bisa dipakai.** Beberapa struct inti stock berbeda dari
 basis OPPO, sehingga CRC simbol yang mengacu kepadanya ikut berubah.
 
-## Hasil sementara
+## Hasil build dasar
 
-Diukur saat build pertama belum selesai. **Ulangi dengan `Module.symvers`.**
+Diukur dari `Module.symvers` build commit `abafe1bc1`.
 
 | Pemeriksaan | Hasil |
 |---|---|
 | Ekspor kernel stock | 12.434 |
 | Validasi CRC stock terhadap kebutuhan 20 modul | 1.528 dari 1.528 cocok |
-| Ekspor yang sudah dibangun | 9.599 |
-| CRC cocok / berbeda | 3.435 / 6.164 |
+| Ekspor stock yang ada di build | 12.157 |
+| CRC cocok / berbeda | 4.474 / 7.683 |
+
+| Modul stock | Simbol kernel | CRC berbeda | Belum ada |
+|---|---|---|---|
+| `wlan_drv_gen4m.ko` | 295 | 122 | 0 |
+| `wmt_drv.ko` | 255 | 90 | 0 |
+| `fmradio_drv_mt6631.ko` | 88 | 33 | 0 |
+| `bt_drv_connac1x.ko` | 86 | 25 | 0 |
+| `gps_drv.ko` | 60 | 24 | 0 |
+| `connfem.ko` | 51 | 24 | 0 |
+| `wmt_chrdev_wifi.ko` | 38 | 12 | 0 |
+
+Semua simbol kernel yang dibutuhkan modul konektivitas tersedia. Penghalang
+yang diketahui tinggal CRC. Sembilan modul fitur Transsion masih kekurangan
+simbol.
 
 Dalam sampel 22 objek, semua 606 simbol yang berbeda mengacu ke
 `task_struct`. Tidak ada simbol berbeda yang bebas dari struct itu. CRC

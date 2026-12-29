@@ -10,8 +10,8 @@
 | Simbol kernel stock dipulihkan | Selesai, alamat diperiksa |
 | `Image` stock di QEMU | Boot sebagian, tidak mencapai PID 1 |
 | Config stock dengan Clang r383902 | Hanya 86 opsi yang tidak dikenal hilang. LTO dan CFI aktif |
-| Build dari source | Berjalan. Lima berkas charger dan LED yang gagal sudah diperbaiki, build ulang belum selesai |
-| CRC terhadap modul stock | [Hasil sementara](ABI.md#hasil-sementara): banyak yang berbeda |
+| Build dari source | Lulus dengan LTO dan CFI pada commit `abafe1bc1`. Sensor kamera dan panel X666 belum disertakan |
+| CRC terhadap modul stock | 4.474 cocok, 7.683 [berbeda](ABI.md#hasil-build-dasar) |
 | Uji banding fungsi dengan stock | **NOT RUN** |
 | VM dengan config khusus | **NOT RUN** |
 | Boot dan fungsi di HP | **NOT RUN** |
