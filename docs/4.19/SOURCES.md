@@ -21,15 +21,19 @@ commit `252aba16f513a857bc923172f67b0e55e23de35f`. Commit LLVM dan LLD-nya
 
 ## Donor driver
 
-Semua berasal dari [Xiaomi_Kernel_OpenSource](https://github.com/MiCode/Xiaomi_Kernel_OpenSource).
+Donor pada tabel berasal dari [Xiaomi_Kernel_OpenSource](https://github.com/MiCode/Xiaomi_Kernel_OpenSource).
 SHA adalah ujung cabang saat diperiksa pada 29 Desember 2026.
 
 | Cabang | Kernel | Commit | Dipakai untuk |
 |---|---|---|---|
-| `light-u-oss` | 4.19.191 | `a40ceab8943703f33e935cb0b86d0f69aa2044dd` | Touch, S5KJN1, exFAT |
+| `light-u-oss` | 4.19.191 | `a40ceab8943703f33e935cb0b86d0f69aa2044dd` | S5KJN1, exFAT |
 | `evergo-r-oss` | 4.14.186 | `e5c8a6a68fa0a90a7f4b748c7e6e6d2abf5ce47e` | Pembanding S5KJN1 |
 | `camellian-t-oss` | 4.14.186 | `f4e416aea06c81f1e661d0524c0554f0538d11cb` | GC08A3 |
 | `gold-s-oss` | 5.10.168 | `a926c5e6edf6e51333ee060415f2428a5f92c4d5` | Referensi AW36514 |
+
+Donor touch Omnivision TCM (GPL-2.0-or-later) berasal dari source kernel
+Transsion untuk UMS9230, [kernel_transsion_ums9230](https://github.com/Bocchi-The-Dev/kernel_transsion_ums9230/tree/2b98f10754b25788fc241d266cd5c9e416d7a05c/drivers/input/touchscreen/omnivision_tcm),
+commit `2b98f10754b25788fc241d266cd5c9e416d7a05c`.
 
 ## Firmware stock
 

@@ -23,7 +23,7 @@ Dijalankan pada setiap build:
 
 ## Lapis 2: banding dengan stock
 
-**Metode utama untuk hasil RE, terbukti pada AW36514.** Kode stock dan hasil
+**Metode utama untuk hasil RE, terbukti pada flash dan panel.** Kode stock dan hasil
 port dijalankan di Unicorn dengan kernel tiruan yang sama. Urutan I2C, pin,
 jeda, timer dan nilai balik harus sama.
 
@@ -41,14 +41,18 @@ python3 tools/stock-diff/aw36514.py Image stock.nm \
   KERNEL/drivers/misc/mediatek/flashlight/flashlights-aw36514.c out/
 ```
 
+Panel memakai `tools/stock-diff/td4375.py` dengan argumen yang sama dan
+source `panel-tianma-td4375-vdo-120hz.c`.
+
 `out/` adalah direktori build yang sudah mengompilasi driver tersebut. Skrip
 membutuhkan paket Python `unicorn` serta Clang r383902 di `PATH`.
 
 | Driver | Skenario | Akses hardware dibandingkan | Mutasi terdeteksi | Beda disengaja |
 |---|---|---|---|---|
 | AW36514 / OCP81373 | 68 | 2.568 | 9 dari 9 | 5 |
+| Panel TD4375 dan bias OCP2130 | 55 | 7.626 | 14 dari 14 | 4 |
 
-Perbedaan yang disengaja memperbaiki kesalahan stock:
+Pada driver flash, perbedaan yang disengaja memperbaiki kesalahan stock:
 
 - Bila ID chip gagal dibaca atau tidak dikenal, stock menulis nilai acak ke
   register arus. Port tidak menulis apa pun.
@@ -59,8 +63,28 @@ Perbedaan yang disengaja memperbaiki kesalahan stock:
 Stock menulis register sebelum pin aktif dinaikkan. Urutan ini dipertahankan
 dan perlu dicek di HP.
 
+Pada panel, uji mencakup perintah DSI, level pin, tegangan, jeda, tiga mode
+refresh dan semua parameter pengendali layar. Yang sengaja berbeda:
+
+- pin langsung diturunkan tanpa pulsa tinggi sesaat;
+- panel tidak dianggap siap bila perintah init gagal, jadi bisa dicoba lagi;
+- jeda sleep dilewati bila perintah mati tidak terkirim;
+- regulator dimatikan lagi bila panel gagal menyala.
+
+### Banding instruksi
+
+Untuk kode yang juga ada di donor, instruksi tiap fungsi dibandingkan dengan
+stock karena compiler dan flag-nya sama. Offset struct dan nomor baris
+diabaikan. Hasil pada jalur layar:
+
+| Bagian | Hasil terhadap stock |
+|---|---|
+| Jembatan MT6382, PLL MIPI dan DSC | Setelah dua perbaikan, `bdg_common_init` identik |
+| DSI | Stock punya satu callback panel tambahan yang tidak dipakai TD4375, jadi tidak diport |
+| Backlight PWM | Sama, ditambah batas 95% dan level awal 808 |
+
 Uji ini tidak membuktikan reaksi chip, isi log atau penguncian. Sasaran
-berikutnya adalah panel, charger dan touch dengan `emu.py` yang sama.
+berikutnya adalah touch dan charger dengan `emu.py` yang sama.
 
 ## Lapis 3: uji host
 
