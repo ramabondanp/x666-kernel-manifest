@@ -118,9 +118,23 @@ berikutnya adalah charger dengan `emu.py` yang sama.
 
 ## Lapis 3: uji host
 
-Kompilasi kode C asli dengan bus tiruan, ASan dan UBSan. Prioritasnya JEITA,
-batas arus, parser firmware touch dan pelepasan sumber daya saat gagal.
-Source ini tidak memiliki KUnit.
+Fungsi C diambil utuh dari source kernel, lalu dijalankan dengan ASan dan
+UBSan. Source ini tidak memiliki KUnit.
+
+```bash
+python3 tools/host/ovt_firmware.py KERNEL/drivers/input/touchscreen/omnivision_tcm/omnivision_tcm_zeroflash.c
+python3 tools/host/charge_limit.py KERNEL/drivers/power/supply/mediatek/charger/mtk_switch_charging.c --low
+python3 tools/host/jeita.py KERNEL/drivers/power/supply/mediatek/charger/mtk_charger.c
+```
+
+| Uji | Hasil |
+|---|---|
+| Parser firmware sentuh | 5.102 image lulus, termasuk firmware asli. Versi sebelum perbaikan crash pada image rusak |
+| Batas arus | Paling tinggi 1 A pada 5.376.000 keadaan. Tanpa mode arus rendah bisa mencapai 3 A |
+| Batas suhu | 49.686 perubahan suhu benar. Pengisian berhenti di bawah 0 °C dan mulai 55 °C, seperti DT stock |
+
+Belum diuji di sini: pembacaan suhu dari NTC, reaksi chip charger dan
+pelepasan sumber daya saat probe gagal.
 
 ## Lapis 4: QEMU
 
