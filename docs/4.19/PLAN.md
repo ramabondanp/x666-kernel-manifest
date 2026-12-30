@@ -97,13 +97,13 @@ Kontrol amplifier `tran_audio` sudah diport dan bekerja di HP.
 2. ✅ Terapkan batas arus per suhu dari DT stock. Lulus di host. Di HP baru
    suhu normal yang teruji.
 3. ✅ Naikkan arus charger 5 V biasa ke batas stock. Lulus 15 menit di HP. Jalur PD tetap nonaktif.
-4. 🧪 Port HVDCP 2.0 dan TC30. Lulus uji banding dan uji host, tetapi masih
-   nonaktif di image HP. RFC TA tidak diport karena chip `richtek,rfc_ta` tidak
+4. 🧪 Port HVDCP 2.0 dan TC30. Lulus uji banding dan uji host. RFC TA tidak diport karena chip `richtek,rfc_ta` tidak
    ada di DT X666.
 5. 🧪 Port pengisian USB PD. Stock hanya memakai 5 V, dengan arus baterai
    sampai 3 A. Lulus uji banding dan uji host, belum diuji di HP.
-6. Aktifkan TC30 dan HVDCP 2.0 di image uji dengan arus baterai tetap paling
-   tinggi 2 A, lalu ukur tegangan, arus dan suhu di HP.
+6. 🧪 Aktifkan TC30 dan HVDCP 2.0 dengan arus baterai tetap paling tinggi 2 A.
+   Aktif sejak `57970586a` atas keputusan pemilik HP, sebelum diukur di HP.
+   Tegangan, arus dan suhu masih harus diukur.
 7. Naikkan arus baterai ke 3,15 A bila langkah 6 lolos.
 
 Batas pengisian cepat dari stock. Deteksi memakai arus baterai 1 A dan hanya
@@ -114,7 +114,8 @@ berjalan di bawah kapasitas 90%:
 | TC30 | GPIO `mt6360,tc30_dm_gpio` | 7,5 V | 2,4 A | 3,15 A |
 | HVDCP 2.0 | Register D+/D- MT6360 | 9 V | 2,0 A | 3,15 A |
 
-Langkah 6 menunggu charger yang sesuai. Charger yang tersedia hanya USB PD.
+Pengukuran langkah 6 menunggu charger yang sesuai. Charger yang tersedia hanya
+USB PD, dan kedua cara ini tidak dipakai setelah kontrak PD ada.
 
 Untuk USB PD, `pd_vbus_low_bound` dan `pd_vbus_upper_bound` di DT sama-sama
 5 V. PPS tidak dipakai karena `enable_pe_4` dan `enable_pe_5` tidak ada. Input

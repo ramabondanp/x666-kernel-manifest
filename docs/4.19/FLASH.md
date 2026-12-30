@@ -107,9 +107,11 @@ masuk akal atau tetap mengisi di atas 50 °C.
 
 ## Batas image pertama
 
-- Pengisian paling tinggi 5 V. Arus baterai sampai 3 A dengan charger USB PD
-  dan 2 A dengan charger lain. TC30 dan HVDCP nonaktif sampai
-  [M5](PLAN.md#m5--pengisian-daya).
+- Arus baterai sampai 3 A dengan charger USB PD, tetap 5 V, dan 2 A dengan
+  charger lain.
+- **Charger Quick Charge menaikkan tegangan ke 9 V dan charger TC30 ke 7,5 V.**
+  Keduanya belum pernah diuji di HP. Pantau suhu saat pertama kali memakainya,
+  lihat [M5](PLAN.md#m5--pengisian-daya).
 - Uji suara dengan volume kecil lebih dulu.
 
 ## Membuat image
