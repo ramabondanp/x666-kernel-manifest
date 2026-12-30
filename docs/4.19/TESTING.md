@@ -306,6 +306,10 @@ bawah satu menit.
 
 - **Diperiksa:** nilai balik tiap langkah sama dengan modul stock, dan log
   bebas dari peringatan, Oops dan CFI.
+- **Probe:** driver yang gagal probe membuat uji gagal, karena galat ini tidak
+  mencetak `WARNING`.
+- **Scheduler:** batas uclamp grup `schedtune` diubah sekitar 4.000 kali selagi
+  dua tugas berjalan di CPU yang sama.
 - **Tidak dibuktikan:** radio, firmware dan register, karena chip tidak ada.
 - CRC pada salinan modul stock disamakan bila versi dump berbeda dari kernel.
 

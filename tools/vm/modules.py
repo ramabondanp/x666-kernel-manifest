@@ -4,7 +4,8 @@
 
 Kernel HP tidak bisa berjalan utuh di mesin virt. Skrip ini membuat salinan
 Image yang melewati initcall driver MediaTek, lalu memuat modul, menjalankan
-ioctl inisialisasi Android dan membuka semua perangkatnya. Chip tidak ada,
+ioctl inisialisasi Android dan membuka semua perangkatnya. Setelah itu batas
+uclamp diubah selagi tugas berjalan. Chip tidak ada,
 jadi hasilnya hanya membuktikan pemuatan dan jalur gagal.
 
 Bila driver ditanam di kernel (CONFIG_MTK_COMBO_DRV=y), modul stock harus
@@ -38,6 +39,8 @@ SKIP_NAMES = {"BTIF_init", "dvfsrc_opp_init"}
 TROUBLE = re.compile(r"\b(WARNING: CPU|BUG:|kernel BUG|Oops|Kernel panic"
                      r"|Unable to handle|list_(add|del) corruption"
                      r"|CFI failure|refcount_t:).*")
+# Driver yang gagal probe tidak mencetak WARNING
+PROBE = re.compile(r"probe of \S+ failed with error .*")
 MODULES = 7
 EPERM, EEXIST = 1, 17
 
@@ -235,6 +238,9 @@ def results(log):
 
 def judge(log, builtin):
     problems = [m[0] for m in TROUBLE.finditer(log)]
+    problems += [m[0] for m in PROBE.finditer(log)]
+    if "VMU UCLAMP selesai" not in log:
+        problems.append("uji uclamp tidak selesai")
     refused = f"-1 errno {EPERM}"
     first = refused if builtin else "0 errno 0"
     again = refused if builtin else f"-1 errno {EEXIST}"

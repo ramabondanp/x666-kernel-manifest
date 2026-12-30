@@ -4,6 +4,8 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <sched.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -12,6 +14,8 @@
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/sysmacros.h>
+#include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 
 #define ARRAY_SIZE(x) (sizeof(x) / sizeof((x)[0]))
@@ -143,6 +147,87 @@ static void toggle_wifi(void)
 	close(fd);
 }
 
+/* Tulis nilai ke berkas cgroup. */
+static int put(const char *dir, const char *file, const char *value)
+{
+	char path[96];
+	int fd, ret;
+
+	snprintf(path, sizeof(path), "%s/%s", dir, file);
+	fd = open(path, O_WRONLY);
+	if (fd < 0)
+		return -1;
+	ret = write(fd, value, strlen(value));
+	close(fd);
+	return ret < 0 ? -1 : 0;
+}
+
+static long long now_ms(void)
+{
+	struct timespec ts;
+
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return ts.tv_sec * 1000LL + ts.tv_nsec / 1000000;
+}
+
+/* Tugas di CPU 1 yang bergantian sibuk dan tidur. */
+static pid_t worker(const char *group, int busy_ms, int sleep_us)
+{
+	pid_t pid = fork();
+	cpu_set_t cpus;
+
+	if (pid)
+		return pid;
+	CPU_ZERO(&cpus);
+	CPU_SET(1, &cpus);
+	if (sched_setaffinity(0, sizeof(cpus), &cpus) ||
+	    put(group, "tasks", "0"))
+		_exit(1);
+	for (;;) {
+		long long end = now_ms() + busy_ms;
+
+		while (now_ms() < end)
+			;
+		usleep(sleep_us);
+	}
+}
+
+/*
+ * Ubah batas clock grup selagi tugasnya berjalan, seperti pengatur daya
+ * Android. Hitungan uclamp yang rusak memicu WARNING dari scheduler.
+ */
+static void change_uclamp(void)
+{
+	static const char *const high = "/stune/high", *const low = "/stune/low";
+	long long end;
+	pid_t pids[2];
+	int i, writes = 0, failed = 0, status;
+
+	mkdir("/stune", 0755);
+	failed |= mount("stune", "/stune", "cgroup", 0, "schedtune");
+	failed |= mkdir(high, 0755);
+	failed |= mkdir(low, 0755);
+	failed |= put(low, "schedtune.uclamp.max", "20");
+	failed |= put(high, "schedtune.uclamp.max", "60");
+	if (failed) {
+		say("UCLAMP gagal disiapkan errno %d", errno);
+		return;
+	}
+	pids[0] = worker(high, 5, 1000);
+	pids[1] = worker(low, 1, 2000);
+	for (end = now_ms() + 5000; now_ms() < end; writes++) {
+		failed |= put(high, "schedtune.uclamp.max",
+			      writes % 2 ? "60" : "65");
+		usleep(500);
+	}
+	for (i = 0; i < 2; i++) {
+		failed |= waitpid(pids[i], &status, WNOHANG) != 0;
+		kill(pids[i], SIGKILL);
+		waitpid(pids[i], &status, 0);
+	}
+	say("UCLAMP %s, %d kali", failed ? "gagal" : "selesai", writes);
+}
+
 int main(void)
 {
 	size_t i;
@@ -165,6 +250,7 @@ int main(void)
 	make_nodes();
 	open_devices();
 	toggle_wifi();
+	change_uclamp();
 	sleep(3);
 	say("SELESAI");
 	for (;;)
