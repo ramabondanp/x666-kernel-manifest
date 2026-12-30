@@ -63,9 +63,16 @@ cadangan yang sudah [diuji di HP](#uji-di-hp), dengan batas baterai 2 A.
 
 | Image | Commit kernel | Port KernelSU | SHA-256 |
 |---|---|---|---|
+| `boot-x666-4.19.191-20261230-1705-basisB-ksu.img` | `9927b00e9` | `761cd89fa` | `6ebacd19a2717b17687d4b1781b892d3f6fede3eb3b9d4a22078608eb9c7eb62` |
 | `boot-x666-4.19.191-20261230-1449-basisB-ksu.img` | `57970586a` | `761cd89fa` | `4ab786afb9a6859bb0131a5a997e241d22d577c387ec2843a2a485c7a68c114e` |
 | `boot-x666-4.19.191-20261230-1411-basisB-ksu.img` | `93d4f2560` | `761cd89fa` | `9925dec0dc098ea888089142d5868b05346dbdd6a7d9f6a615c03cb75cf7eea9` |
 | `boot-x666-4.19.191-20261230-1304-basisB-ksu.img` | `a64894c37` | `761cd89fa` | `cdb3dedf9a4792a7fcec1ae9e09c092e3355fe1a4c09e9b98fa2b5558083f7a0` |
+
+Image `1705` menanam [tujuh driver konektivitas](CONNECTIVITY.md#driver-bawaan-di-kernel)
+dan menolak modul stock. Semua uji VM lulus, juga dengan KASAN dan lockdep.
+Isinya 1 MB lebih besar daripada image stock, sehingga metadata AVB digeser.
+Boot dan semua fungsinya di HP **NOT RUN**. MD5
+`4501817022dd96883dd76a005797c754`. Cadangannya `1449` dengan modul stock.
 
 ## Uji di HP
 

@@ -2,8 +2,8 @@
 
 [Rencana M8](PLAN.md#m8--konektivitas-built-in-dan-419325) · [CRC dan struct](ABI.md) · [Pin](SOURCES.md#konektivitas)
 
-**Berjalan.** Ketujuh driver sudah diimpor dan terbangun sebagai modul. Opsi
-`CONFIG_MTK_COMBO_DRV` mati secara bawaan, jadi HP masih memakai modul stock.
+**Berjalan.** Ketujuh driver bisa ditanam di kernel dan lulus uji VM, tetapi
+belum diuji di HP. Tanpa `CONFIG_MTK_COMBO_DRV=y`, HP memakai modul stock.
 
 Tujuannya mengganti tujuh modul stock dengan driver dari source, supaya kernel
 tidak lagi terikat pada CRC stock.
@@ -15,7 +15,7 @@ tidak lagi terikat pada CRC stock.
 | 1. Impor source | Source donor ada di repo kernel pada commit tersendiri | ✅ |
 | 2. Build sebagai modul | Tujuh modul terbangun dengan LTO dan CFI tanpa peringatan baru | ✅ |
 | 3. Banding dengan stock | Selisih fungsi dan config dijelaskan, selisih Transsion diport | 🔄 Tabel dan nama fungsi |
-| 4. Built-in | Kernel tertaut, `insmod` dari init vendor gagal dengan bersih | ⬜ |
+| 4. Built-in | Kernel tertaut, `insmod` dari init vendor gagal dengan bersih | ✅ [Lulus di VM](#driver-bawaan-di-kernel) |
 | 5. Uji di HP | Semua baris di [uji fungsi](#uji-di-hp) lulus | ⬜ |
 | 6. Merge 4.19.325 | Konflik selesai, semua uji banding dan VM lulus | ⬜ |
 | 7. Uji ulang di HP | Uji fungsi lulus pada 4.19.325 | ⬜ |
@@ -31,13 +31,13 @@ menjadi cadangan.
 
 | Driver | Modul stock | Impor | Build | Banding | Built-in | HP |
 |---|---|---|---|---|---|---|
-| Inti konektivitas | `wmt_drv.ko` | ✅ | ✅ | [Kurang 10](#selisih-dengan-stock) | ⬜ | ⬜ |
-| Penguat antena | `connfem.ko` | ✅ | ✅ | Fungsi sama | ⬜ | ⬜ |
-| Penghubung Wi-Fi | `wmt_chrdev_wifi.ko` | ✅ | ✅ | Fungsi sama | ⬜ | ⬜ |
-| Wi-Fi | `wlan_drv_gen4m.ko` | ✅ | ✅ | [Kurang 17](#selisih-dengan-stock) | ⬜ | ⬜ |
-| Bluetooth | `bt_drv_connac1x.ko` | ✅ | ✅ | Fungsi sama | ⬜ | ⬜ |
-| GPS | `gps_drv.ko` | ✅ | ✅ | Fungsi sama | ⬜ | ⬜ |
-| Radio FM | `fmradio_drv_mt6631.ko` | ✅ | ✅ | [GPIO FM diport](#gpio-radio-fm) | ⬜ | ⬜ |
+| Inti konektivitas | `wmt_drv.ko` | ✅ | ✅ | [Kurang 10](#selisih-dengan-stock) | ✅ | ⬜ |
+| Penguat antena | `connfem.ko` | ✅ | ✅ | Fungsi sama | ✅ | ⬜ |
+| Penghubung Wi-Fi | `wmt_chrdev_wifi.ko` | ✅ | ✅ | Fungsi sama | ✅ | ⬜ |
+| Wi-Fi | `wlan_drv_gen4m.ko` | ✅ | ✅ | [Kurang 17](#selisih-dengan-stock) | ✅ | ⬜ |
+| Bluetooth | `bt_drv_connac1x.ko` | ✅ | ✅ | Fungsi sama | ✅ | ⬜ |
+| GPS | `gps_drv.ko` | ✅ | ✅ | Fungsi sama | ✅ | ⬜ |
+| Radio FM | `fmradio_drv_mt6631.ko` | ✅ | ✅ | [GPIO FM diport](#gpio-radio-fm) | ✅ | ⬜ |
 
 Ketujuh driver ada di `drivers/misc/mediatek/connectivity/drv`, satu commit per
 driver. Kode untuk chip lain, alat bantu dan kode uji tidak ikut diimpor.
@@ -60,6 +60,33 @@ putaran lulus. Wi-Fi gagal menyala dengan bersih karena chip tidak ada.
 | Tanpa node `consys` di DT, `mtk_wcn_consys_hw_init()` jatuh | Ya | Dibiarkan, node itu selalu ada di HP |
 | Melepas `gps_drv` memunculkan peringatan. Setelah semua modul dimuat ulang, membaca perangkatnya bisa menjatuhkan kernel | Ya | Dibiarkan, modul tidak dilepas di Android |
 
+## Driver bawaan di kernel
+
+`CONFIG_MTK_COMBO_DRV=y` menanam ketujuh driver. Android tidak perlu diubah.
+
+| Tahap boot | Yang terjadi |
+|---|---|
+| Kernel mulai | Hanya `/dev/wmtdetect` dan `/dev/connfem` yang terdaftar |
+| Init vendor memuat modul stock | Ditolak dengan `EPERM` sebelum kode modul dipakai |
+| `wmt_loader` memanggil `ioctl` inisialisasi | Inti, Bluetooth, GPS, FM lalu Wi-Fi mulai berurutan |
+
+Daftar modul yang ditolak ada di `CONFIG_MODULE_BLOCKLIST`. Efeknya sama dengan
+parameter boot `module_blacklist=`, tetapi tidak bergantung pada cmdline dari
+bootloader. Bila driver tidak ditanam, daftarnya kosong.
+
+Mode bawaan MediaTek memerlukan tiga perbaikan:
+
+| Masalah | Perbaikan |
+|---|---|
+| Bluetooth dilewati karena `CONFIG_MTK_COMBO_BT` mati | Opsi itu ikut dipilih |
+| GPS terdaftar dua kali | Initcall GPS dilepas, perangkat EMI dan log ikut disiapkan |
+| Klien SDIO selalu gagal mendaftar dan menghentikan semua driver | Galatnya diabaikan seperti pada mode modul, karena MT6833 memakai BTIF |
+
+**Hasil VM:** 10 dari 10 putaran lulus pada kernel HP dengan LTO, CFI dan
+KernelSU. Modul stock ditolak sebelum dan sesudah driver mulai. Nilai balik 13
+perangkat sama dengan modul stock. CRC simbol lama tidak berubah.
+**NOT RUN:** radio dan semua [uji fungsi](#uji-di-hp) di HP.
+
 ## Selisih dengan stock
 
 Dibandingkan dari nama fungsi, ekspor dan impor simbol. Isi fungsi belum
@@ -69,7 +96,8 @@ dibandingkan.
 |---|---|---|
 | `wmt_drv` | `fm_gpio_func_init`, `FM_GPIO_FUNC_ENABLE`, `FM_GPIO_FUNC_DISABLE` dan tiga `fm_exclusion_lna_*` | Dilewati, di stock hanya mencetak log |
 | `wmt_drv`, `fmradio_drv_mt6631` | `mark_nfbd_module_errorcode` | Dilewati, di stock kosong |
-| `wmt_drv` | `connsys_pm_notifier_callback`, `mtk_wcn_consys_wakeup_btif_irq_pull_low`, `_mt_combo_plt_do_deep_idle` | Belum dibandingkan dengan jalur suspend donor |
+| `wmt_drv` | `connsys_pm_notifier_callback` | Dilewati. Donor mengurus statistik tidur dan log firmware yang sama lewat callback suspend lain |
+| `wmt_drv` | `mtk_wcn_consys_wakeup_btif_irq_pull_low` | Dilewati, operasinya kosong untuk MT6833 di stock |
 | `wlan_drv_gen4m` | 17 fungsi, di antaranya perintah `AP_SET_BW`, penanganan IE Wi-Fi Direct dan catatan debug | Ditunda, tidak ada yang tampak wajib untuk Wi-Fi dasar |
 
 ### GPIO radio FM
@@ -145,12 +173,10 @@ mesin 103 objek sama persis dengan kedua header.
 
 ## Yang harus dijaga
 
-- Mode built-in memakai `MTK_WCN_REMOVE_KERNEL_MODULE` milik MediaTek di
-  `wmt_drv`. Driver lain belum diperiksa.
-- Pada donor, Bluetooth dan GPS dimuat setelah properti
-  `vendor.connsys.driver.ready` dibuat. Pastikan properti itu tetap ada.
-- Firmware dibaca dari vendor. Driver built-in tidak boleh memintanya sebelum
-  partisi itu terpasang.
+- `wmt_loader` hanya membuat properti `vendor.connsys.driver.ready` setelah
+  `ioctl` inisialisasi berhasil. Satu driver yang gagal bisa menahan semuanya.
+- Firmware dibaca dari vendor. Driver bawaan tidak boleh memintanya sebelum
+  `wmt_loader` berjalan.
 - Kecocokan driver donor dengan firmware Wi-Fi di HP belum terbukti.
 
 ## CRC di 4.19.325

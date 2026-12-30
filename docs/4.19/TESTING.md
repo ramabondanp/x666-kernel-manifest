@@ -286,7 +286,9 @@ python3 tools/vm/modules.py out/ --firmware DUMP/vendor/firmware \
   --stock DUMP/vendor/lib/modules
 ```
 
-`out/` adalah build HP dengan `CONFIG_MTK_COMBO_DRV=m`. Dibutuhkan juga `dtc`,
+`out/` adalah build HP dengan `CONFIG_MTK_COMBO_DRV=m`. Dengan nilai `y`, modul
+stock harus ditolak dan hasilnya dibandingkan dengan log putaran stock dari
+build modul lewat `--reference`. Dibutuhkan juga `dtc`,
 `cpio` dan Clang r383902 di `PATH`. Dua putaran dengan pembanding selesai di
 bawah satu menit.
 
