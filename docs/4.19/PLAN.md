@@ -16,8 +16,8 @@ ditinjau lagi hanya bila HAL atau sistem stock terbukti membutuhkannya.
 | [M0](#m0--rencana) | Rencana disetujui | Tidak | Selesai |
 | [M1](#m1--build-dasar) | Build dasar dan hasil CRC modul stock | Tidak | Selesai |
 | [M2](#m2--alat-uji) | Uji banding dan VM berjalan | Tidak | Selesai |
-| [M3](#m3--boot-layar-dan-sentuh) | Boot, layar dan sentuh | Ya | Driver selesai di source, menunggu persiapan HP |
-| [M4](#m4--konektivitas-dan-audio) | Wi-Fi, Bluetooth, GPS, modem dan audio | Ya | Belum mulai |
+| [M3](#m3--boot-layar-dan-sentuh) | Boot, layar dan sentuh | Ya | Bekerja di HP, uji lama belum selesai |
+| [M4](#m4--konektivitas-dan-audio) | Wi-Fi, Bluetooth, GPS, modem dan audio | Ya | Berjalan, CRC modul diperbaiki |
 | [M5](#m5--pengisian-daya) | Pengisian aman | Ya | Belum mulai |
 | [M6](#m6--kamera-flash-dan-fingerprint) | Kamera, flash dan fingerprint | Ya | Belum mulai |
 | [M7](#m7--keamanan-dan-rilis) | Patch keamanan dan rilis | Ya | Belum mulai |
