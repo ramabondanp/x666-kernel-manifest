@@ -94,7 +94,8 @@ Kontrol amplifier `tran_audio` sudah diport dan bekerja di HP.
 ## M5 — Pengisian daya
 
 1. ✅ Uji charger dinding dengan batas 5 V 1 A. Lulus di HP.
-2. ✅ Terapkan batas arus per suhu dari DT stock. Lulus di host, belum di HP.
+2. ✅ Terapkan batas arus per suhu dari DT stock. Lulus di host. Di HP baru
+   suhu normal yang teruji.
 3. Naikkan arus charger 5 V biasa ke batas stock. Jalur PD tetap nonaktif.
 4. Port HVDCP 2.0, TC30 dan RFC TA satu per satu.
 

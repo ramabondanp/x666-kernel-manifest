@@ -31,7 +31,7 @@ MT6833. Vendor belum terlihat merilis source kernel perangkat ini.
 | Lampu flash dan senter | ✅ | Flash untuk kamera depan belum diuji |
 | Sensor | 🧪 | |
 | Suspend tanpa USB | ✅ | 5 menit, belum diuji dengan Wi-Fi aktif |
-| Pengisian 5 V 1 A | 🧪 | Arus dan suhu belum diukur lengkap |
+| Pengisian 5 V 1 A | ✅ | Lewat charger dinding, sekitar 34 °C |
 | Pengisian cepat | ❌ | Sengaja dimatikan demi keamanan |
 | Kamera depan dan belakang | ✅ | Foto dan video 1080p 30 fps |
 | Autofokus | 🧪 | Lensa bergerak, fokus di tempat redup masih buram |
