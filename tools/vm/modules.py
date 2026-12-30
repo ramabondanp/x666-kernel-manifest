@@ -7,6 +7,9 @@ Image yang melewati initcall driver MediaTek, lalu memuat modul, menjalankan
 ioctl inisialisasi Android dan membuka semua perangkatnya. Chip tidak ada,
 jadi hasilnya hanya membuktikan pemuatan dan jalur gagal.
 
+Bila driver ditanam di kernel (CONFIG_MTK_COMBO_DRV=y), modul stock harus
+ditolak dan perangkatnya tetap harus sama dengan log pembanding.
+
 Salinan Image hanya untuk VM. Jangan dipasang di HP.
 """
 import argparse
@@ -27,7 +30,8 @@ HERE = Path(__file__).parent
 # Alamat link kernel dan tempat QEMU menaruhnya di RAM
 LINK, LOAD = 0xffffff8008080000, 0x40080000
 RET0 = bytes.fromhex("00008052c0035fd6")  # mov w0, #0; ret
-SKIP = re.compile(r"mediatek/|drivers/(misc|gpu|input|mmc|usb|media)/|sound/")
+SKIP = re.compile(r"mediatek/|drivers/(misc|gpu|input|mmc/host|usb|media)/"
+                  r"|sound/")
 KEEP = re.compile(r"mediatek/(btif|connectivity|conn_md|pm_qos|aee|qos)")
 # Berhenti atau jatuh tanpa hardware walau masuk KEEP atau di luar SKIP
 SKIP_NAMES = {"BTIF_init", "dvfsrc_opp_init"}
@@ -35,6 +39,7 @@ TROUBLE = re.compile(r"\b(WARNING: CPU|BUG:|kernel BUG|Oops|Kernel panic"
                      r"|Unable to handle|list_(add|del) corruption"
                      r"|CFI failure|refcount_t:).*")
 MODULES = 7
+EPERM, EEXIST = 1, 17
 
 
 def base_name(symbol):
@@ -223,14 +228,20 @@ def boot(tmp, name, image, initrd, dtb, log_buf, timeout):
 
 
 def results(log):
-    return [m[1] for m in re.finditer(r"VMU HASIL (.*)", log)]
+    """Hasil selain pemuatan modul, yang dinilai sendiri oleh judge()."""
+    return [m[1] for m in re.finditer(r"VMU HASIL (.*)", log)
+            if not re.match("muat |ulang ", m[1])]
 
 
-def judge(log):
+def judge(log, builtin):
     problems = [m[0] for m in TROUBLE.finditer(log)]
-    loaded = {m[1] for m in re.finditer(r"VMU HASIL muat (\S+) = 0 ", log)}
-    if len(loaded) != MODULES:
-        problems.append(f"hanya {len(loaded)} dari {MODULES} modul termuat")
+    refused = f"-1 errno {EPERM}"
+    first = refused if builtin else "0 errno 0"
+    again = refused if builtin else f"-1 errno {EEXIST}"
+    for what, want in ("muat", first), ("ulang", again):
+        got = re.findall(rf"VMU HASIL {what} \S+ = (.*)", log)
+        if got != [want] * MODULES:
+            problems.append(f"{what} modul: {got}")
     if "VMU SELESAI" not in log:
         problems.append("VM tidak selesai")
     return problems
@@ -243,10 +254,16 @@ def main():
                         help="vendor/firmware dari dump")
     parser.add_argument("--stock", type=Path,
                         help="modul stock dari dump sebagai pembanding")
+    parser.add_argument("--reference", type=Path,
+                        help="log putaran stock pada kernel tanpa driver")
     parser.add_argument("--runs", type=int, default=2)
     parser.add_argument("--log", type=Path, help="simpan log di luar repo")
     parser.add_argument("--timeout", type=int, default=90)
     args = parser.parse_args()
+    config = (args.out / ".config").read_text()
+    builtin = "\nCONFIG_MTK_COMBO_DRV=y\n" in config
+    if builtin and not (args.stock and args.reference):
+        parser.error("driver ditanam: butuh --stock dan --reference")
 
     kernel = Kernel(args.out)
     log_buf = kernel.symbols["__log_buf"][0][0]
@@ -255,9 +272,11 @@ def main():
         tmp = Path(name)
         image, dtb = tmp / "Image", make_dtb(tmp)
         kernel.image(image)
-        sets = {"port": make_initrd(tmp, "port", args.out, args.firmware,
-                                    kernel, False)}
-        if args.stock:
+        # Driver yang ditanam diuji dengan modul stock di sampingnya
+        sets = {"port": make_initrd(tmp, "port",
+                                    args.stock if builtin else args.out,
+                                    args.firmware, kernel, builtin)}
+        if args.stock and not builtin:
             sets["stock"] = make_initrd(tmp, "stock", args.stock,
                                         args.firmware, kernel, True)
         # Paling banyak dua VM sekaligus
@@ -268,14 +287,17 @@ def main():
                 for kind, initrd in sets.items()]
             logs = {job: future.result() for job, future in jobs}
 
-    want = results(logs.get("stock-0", logs["port-0"]))
+    want = results(args.reference.read_text() if args.reference else
+                   logs.get("stock-0", logs["port-0"]))
     for line in results(logs["port-0"]):
         print("HASIL", line)
     for job, log in logs.items():
-        problems = judge(log)
+        problems = judge(log, builtin)
         if results(log) != want:
             problems.append("hasil berbeda dari " +
                             ("stock" if args.stock else "putaran pertama"))
+        if not want:
+            problems.append("tidak ada hasil pembanding")
         for problem in problems:
             print(f"MASALAH {job}: {problem[:160]}")
         print(f"{job}: {'GAGAL' if problems else 'LULUS'}")

@@ -53,7 +53,7 @@ static void say(const char *format, ...)
 		_exit(1);
 }
 
-static void load(const char *name)
+static void load(const char *what, const char *name)
 {
 	char path[64];
 	int fd, ret;
@@ -62,7 +62,7 @@ static void load(const char *name)
 	fd = open(path, O_RDONLY);
 	errno = 0;
 	ret = syscall(SYS_finit_module, fd, "", 0);
-	say("HASIL muat %s = %d errno %d", name, ret, errno);
+	say("HASIL %s %s = %d errno %d", what, name, ret, errno);
 	close(fd);
 }
 
@@ -156,9 +156,12 @@ int main(void)
 	mount("sys", "/sys", "sysfs", 0, NULL);
 
 	for (i = 0; i < ARRAY_SIZE(modules); i++)
-		load(modules[i]);
+		load("muat", modules[i]);
 	make_nodes();
 	init_like_android();
+	/* init Android memuat sebagian modul setelah wmt_loader selesai. */
+	for (i = 0; i < ARRAY_SIZE(modules); i++)
+		load("ulang", modules[i]);
 	make_nodes();
 	open_devices();
 	toggle_wifi();
