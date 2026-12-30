@@ -5,7 +5,8 @@
 Fungsi swchg_select_charging_current_limit() diambil utuh dari source
 kernel, lalu dicoba dengan semua jenis charger dan sumber batas arus.
 Batas arus dari suhu baterai hanya boleh menurunkan arus. Dengan --basic,
-arus baterai tidak boleh melewati 2 A dan input 3 A pada keadaan apa pun.
+input tidak boleh melewati 3 A dan arus baterai 2 A pada keadaan apa pun.
+Hanya charger USB PD yang boleh mengisi baterai dengan 3 A.
 Input HVDCP 2.0 dan TC30 paling tinggi 2 A dan 2,4 A. Tanpa --basic arus
 baterainya paling tinggi 3,15 A.
 """
@@ -130,7 +131,7 @@ int main(void)
 	static const int limits[] = { -1, 0, 400000, 700000, 5000000 };
 	static const int forces[] = { 0, 400000, 9000000 };
 	static const int ccs[] = { 0, 1000000, 2500000 };
-	int max_in = 0, max_chg = 0, over = 0, fast = 0, lost = 0, wrong = 0, base = 0;
+	int pd_max = 0, max_in = 0, max_chg = 0, over = 0, fast = 0, lost = 0, wrong = 0, base = 0;
 	unsigned long n = 0;
 
 	for (int type = 0; type < TYPES; type++)
@@ -175,7 +176,10 @@ int main(void)
 		if (chg.charge > max_chg)
 			max_chg = chg.charge;
 		fast += dpdm && (chg.input > dpdm || chg.charge > 3150000);
-		over += chg.input > 3000000 || chg.charge > 2000000;
+		over += chg.input > 3000000 ||
+			chg.charge > (pdc ? 3000000 : 2000000);
+		pd_max += pdc && chg.input == 3000000 &&
+			chg.charge == 3000000;
 		lost += type == STANDARD_CHARGER && !pd && !a && !ti && !tc &&
 			!f && !flags && sm > 1 && !dpdm &&
 			!c && !(chg.on && chg.input == 3000000 &&
@@ -188,7 +192,10 @@ int main(void)
 	if (BASIC && lost)
 		printf("Charger biasa tidak mencapai batas stock: %d\n", lost);
 	printf("Batas HVDCP atau TC30 terlewati: %d\n", fast);
-	return wrong || fast || (BASIC && (over || lost));
+	if (BASIC)
+		printf("Batas dilewati: %d, PD mencapai 3 A: %s\n", over,
+		       pd_max ? "ya" : "tidak");
+	return wrong || fast || (BASIC && !pd_max) || (BASIC && (over || lost));
 }
 """
 

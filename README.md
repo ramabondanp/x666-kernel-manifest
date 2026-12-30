@@ -34,7 +34,8 @@ MT6833. Vendor belum terlihat merilis source kernel perangkat ini.
 | Suspend tanpa USB | ✅ | 5 menit, belum diuji dengan Wi-Fi aktif |
 | Pengisian 5 V 1 A | ✅ | Lewat charger dinding, sekitar 34 °C |
 | Pengisian 5 V 2 A | ✅ | 15 menit dengan layar mati, puncak 38,4 °C |
-| Pengisian cepat | ❌ | Sengaja dimatikan demi keamanan |
+| Pengisian USB PD 5 V 3 A | 🧪 | Seperti stock. Lulus uji host |
+| Pengisian TC30 dan HVDCP 2.0 | ❌ | Sudah diport, dimatikan sampai ada charger untuk uji |
 | Kamera depan dan belakang | ✅ | Foto dan video 1080p 30 fps |
 | Autofokus | 🧪 | Lensa bergerak, fokus di tempat redup masih buram |
 | Fingerprint | ✅ | Bisa membuka HP saat layar mati |

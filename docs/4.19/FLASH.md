@@ -108,7 +108,8 @@ masuk akal atau tetap mengisi di atas 50 °C.
 
 ## Batas image pertama
 
-- Pengisian paling tinggi 5 V dengan 2 A ke baterai. Pengisian cepat nonaktif sampai
+- Pengisian paling tinggi 5 V. Arus baterai sampai 3 A dengan charger USB PD
+  dan 2 A dengan charger lain. TC30 dan HVDCP nonaktif sampai
   [M5](PLAN.md#m5--pengisian-daya).
 - Uji suara dengan volume kecil lebih dulu.
 

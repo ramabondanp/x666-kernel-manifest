@@ -70,6 +70,7 @@ membutuhkan paket Python `unicorn` serta Clang r383902 di `PATH`.
 | Lensa AW8601W, `aw8601w.py` | 203 | 4.820 kejadian | 10 dari 10 | 3 |
 | Sidik jari FocalTech, `tran_fp.py` | 210 | 11.218 kejadian | 17 dari 17 | 4 |
 | Pengisian TC30 dan HVDCP 2.0 | 426 | 13.469 kejadian | 22 dari 22 | [Ada](#pengisian-cepat) |
+| Pengisian USB PD, `pdc.py` | 428 | 14.191 kejadian | 10 dari 10 | [Ada](#pengisian-cepat) |
 
 Uji amplifier, kamera dan sidik jari memakai kernel April 2023 dari HP, bukan dari dump.
 
@@ -160,6 +161,12 @@ MIVR, jeda dan status dibandingkan pada setiap putaran. Yang sengaja berbeda:
 | Kabel dicabut | Status TC30 dan HVDCP direset sebelum mencari charger. Stock membiarkan status lama HVDCP bila TC30 ditemukan |
 | Batas akhir | Arus diperiksa lagi setelah semua jalan pintas |
 
+`pdc.py` membandingkan tegangan dan arus yang diminta ke charger USB PD, MIVR
+dan status. Tambahkan `--basic` untuk `out/` dengan `MTK_CHARGER_BASIC_CURRENT`
+seperti di HP. Port kembali ke 5 V dalam dua keadaan yang di stock bisa
+melewati batas DT: kontrak awal di atas 5 V, dan charger yang mengubah daftar
+dayanya tanpa dicabut.
+
 Uji ini tidak membuktikan reaksi charger dan MT6360 nyata. Batas akhir diuji di
 [host](#lapis-3-uji-host), bukan oleh skrip ini.
 
@@ -195,7 +202,7 @@ python3 tools/host/jeita.py KERNEL/drivers/power/supply/mediatek/charger/mtk_cha
 |---|---|
 | Parser firmware sentuh | 5.102 image lulus, termasuk firmware asli. Versi sebelum perbaikan crash pada image rusak |
 | Batas HVDCP 2.0 dan TC30 | Input paling tinggi 2 A dan 2,4 A, baterai 3,15 A pada 1.152.000 keadaan. Dengan `MTK_CHARGER_BASIC_CURRENT` baterai tetap paling tinggi 2 A. Uji ini menemukan bahwa arus paksa dari debug dan `usb_unlimited` melewati batas itu. Batasnya kini diperiksa lagi di akhir |
-| Batas arus | Baterai paling tinggi 2 A dan input 3 A pada 17.280.000 keadaan. Tanpa `MTK_CHARGER_BASIC_CURRENT` arus baterai bisa mencapai 3 A. Batas suhu selalu menurunkan arus, tidak pernah menaikkan |
+| Batas arus | Baterai paling tinggi 2 A, atau 3 A dari USB PD, dan input 3 A pada 17.280.000 keadaan. Tanpa `MTK_CHARGER_BASIC_CURRENT` arus baterai bisa mencapai 3 A. Batas suhu selalu menurunkan arus, tidak pernah menaikkan |
 | Batas suhu | 49.686 perubahan suhu benar. Pengisian berhenti di 0 °C ke bawah dan mulai 55 °C, seperti kernel stock |
 | Batas suhu dibanding stock | 454 langkah sama: keadaan, izin mengisi, tegangan dan arus. Empat dari empat kesalahan buatan tertangkap. Setelah panas berlebih, stock mengisi lagi tepat di 50 °C, port baru di bawahnya |
 
