@@ -72,8 +72,10 @@ cadangan yang sudah [diuji di HP](#uji-di-hp), dengan batas baterai 2 A.
 Image `1705` menanam [tujuh driver konektivitas](CONNECTIVITY.md#driver-bawaan-di-kernel)
 dan menolak modul stock. Semua uji VM lulus, juga dengan KASAN dan lockdep.
 Isinya 1 MB lebih besar daripada image stock, sehingga metadata AVB digeser.
-Boot dan semua fungsinya di HP **NOT RUN**. MD5
-`4501817022dd96883dd76a005797c754`. Cadangan yang sudah diuji di HP tetap `1304`.
+Boot di HP lulus menurut pengguna. Log dan hasil tiap fungsi, termasuk
+[radio](CONNECTIVITY.md#uji-di-hp), belum dilaporkan. MD5
+`4501817022dd96883dd76a005797c754`. Cadangan yang fungsinya sudah diuji di HP
+tetap `1304`.
 
 ## Uji di HP
 
