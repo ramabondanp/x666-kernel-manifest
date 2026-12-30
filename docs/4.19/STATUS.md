@@ -20,6 +20,8 @@ Diperbarui 30 Desember 2026.
 | Memuat modul stock | **NOT RUN** |
 | Uji banding fungsi dengan stock | Lulus untuk [flash, panel, sentuh, amplifier speaker, kamera dan sidik jari](TESTING.md#lapis-2-banding-dengan-stock). Driver lain **NOT RUN** |
 | VM dengan config khusus | Semua [uji VM](TESTING.md#lapis-4-qemu) lulus pada `bf60568fe`. Tidak diulang untuk kamera dan sidik jari karena config VM tidak memuat drivernya. Varian KASAN dan lockdep terakhir lulus pada `b1a8adc4c` |
+| KernelSU di VM | Semua [uji KernelSU](TESTING.md#kernelsu-di-vm) lulus dengan LTO dan CFI, juga dengan KASAN dan lockdep, pada `a64894c37` ditambah port `761cd89fa`. Uji kernel biasa pada build yang sama lulus. CRC image `-ksu` identik dengan image tanpa akhiran |
+| KernelSU di HP | **NOT RUN**. Manager, `ksud` dan modul KernelSU belum diuji |
 | Swap zram di VM saat RAM penuh | Gagal menulis. Terjadi juga pada `abafe1bc1`, jadi bukan akibat perubahan struct. Belum ditangani |
 | Uji host parser firmware, batas arus dan suhu | Lulus, lihat [lapis 3](TESTING.md#lapis-3-uji-host) |
 | Kernel HP kandidat di QEMU | Berhenti di titik yang sama dengan stock karena hardware MediaTek tidak ada. Tidak ada galat sebelum itu |
@@ -48,6 +50,15 @@ eMMC, jangan dipakai. MD5 image pertama
 | `boot-x666-4.19.191-20261230-0314.img` | `165e14299` | GL 240611 | `66e846abaca13a0491e73600e4a77775de55addea4f2f778a147f5a02d3fde89` |
 | `boot-x666-4.19.191-20261230-0736-basisB.img` | `165e14299` | B-OP 230421 | `417094ba3fc24fe02f3e9de86a3e19e73f2155f78d3d3fc4b9a16969f3bdbeb0` |
 | `boot-x666-4.19.191-20261230-0746-basisB.img` | `99fbf8008` | B-OP 230421 | `ea5c5e1f92b254a4a8875b011c44771903a89914e9e31d709761a059b2034fa9` |
+
+### Dengan KernelSU
+
+Hanya untuk yang membutuhkan [root](FLASH.md#varian-kernelsu). Belum dites di HP.
+MD5 `def3c332d283439e7cf54b91cc1dba04`.
+
+| Image | Commit kernel | Port KernelSU | SHA-256 |
+|---|---|---|---|
+| `boot-x666-4.19.191-20261230-1304-basisB-ksu.img` | `a64894c37` | `761cd89fa` | `cdb3dedf9a4792a7fcec1ae9e09c092e3355fe1a4c09e9b98fa2b5558083f7a0` |
 
 ## Uji di HP
 
