@@ -68,6 +68,42 @@ Offset dibandingkan dengan instruksi stock pada fungsi yang memakai struct
 tersebut. Setelah penyesuaian, tidak ada selisih offset pada 28 fungsi
 yang diperiksa.
 
+## Modul stock yang tidak terkait konektivitas
+
+CRC hanya diperiksa saat memuat `.ko`. Driver built-in tidak terpengaruh.
+`fpsgo.ko`, `met.ko` dan `trace_mmstat.ko` juga cocok. Sepuluh modul fitur
+Transsion tidak bisa dimuat, terutama karena fungsi khusus Transsion tidak ada.
+
+## Merge ke 4.19.325
+
+Diukur antara merge 4.19.191 di `android-4.19-stable` (`011b73c995f3`) dan tag
+`ASB-2025-01-05_4.19-stable` (`a8bf86a0e0fa`), dengan config HP.
+
+**Merge apa adanya mengubah CRC, sehingga modul konektivitas stock ditolak.**
+Dari 315 simbol konektivitas yang tipenya terukur, seluruh perubahan berasal
+dari definisi berikut:
+
+| Definisi | Perubahan di 4.19.325 |
+|---|---|
+| `module` | `using_gplonly_symbols` dihapus |
+| `packet_type` | `af_packet_net` disisipkan |
+| `pernet_operations` | `pre_exit` disisipkan |
+| `block_device_operations` | `media_changed` dihapus, `set_read_only` ditambah |
+| `hrtimer_cpu_base` | Bit `online` ditambah |
+| `dst_ops`, `bpf_map_ops` | Tanda tangan callback berubah |
+| `pneigh_entry` | `flags` melebar dari `u8` ke `u32` |
+| `psched_ratecfg` | `mpu` ditambah |
+| `pcpu_lstats` | Definisinya kini terlihat |
+| `get_random_bytes` | Hanya kata `extern` yang dihapus |
+
+Untuk mempertahankan modul stock, kembalikan susunan lama atau letakkan field
+baru di akhir dan sembunyikan dari genksyms setelah offsetnya diperiksa.
+`anon_vma` di AOSP sudah memakai cara yang sama dengan kernel ini.
+
+Merge percobaan ke commit `57970586a` konflik di 41 berkas. Hasilnya belum
+dikompilasi. **Belum terukur:** 150 simbol lain, terutama milik MediaTek,
+assembly dan makro.
+
 ## Batas pembuktian
 
 - **CRC yang cocok untuk struct di atas tidak membuktikan isinya sama.**

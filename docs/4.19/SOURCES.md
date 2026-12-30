@@ -70,6 +70,27 @@ tidak dipakai. Kode charger di `drivers/power/supply/mediatek/charger` menjadi
 referensi untuk [M5](PLAN.md#m5--pengisian-daya), tetapi sebagian kodenya hasil
 rekonstruksi komunitas sehingga tetap perlu dibandingkan dengan stock.
 
+## Konektivitas
+
+Calon source untuk [M8](PLAN.md#m8--konektivitas-built-in-dan-419325), dari
+[modul OPPO MT6833](https://github.com/oppo-source/android_kernel_modules_oppo_mt6833).
+
+| Cabang | Commit | Baris cocok dengan `wlan_drv_gen4m.ko` |
+|---|---|---|
+| `oppo/mt6833_s_12.1_oppo_k10_5g` | `5e269ef92d9c0d56f3c7331bcf9933a0ad8667a4` | 52 dari 136 |
+| `oppo/mt6833_s_12.1_a56` | `35425552014cd5e07e1b567f2b5d41965a3cc9bc` | 51 dari 136 |
+
+Enam pohon source lain yang dibandingkan mencapai paling tinggi 34. Nama fungsi
+modul stock yang tidak ada di source K10:
+
+| Modul | Fungsi stock | Tidak ada di K10 |
+|---|---|---|
+| `wlan_drv_gen4m` | 3.722 | 25 |
+| `wmt_drv` | 1.265 | 14, sebagian besar GPIO FM |
+| `fmradio_drv_mt6631`, `gps_drv`, `wmt_chrdev_wifi`, `connfem`, `bt_drv_connac1x` | 509 | Tidak ada selain fungsi buatan kernel |
+
+Angka ini hanya membandingkan nama. Isi fungsi belum dibandingkan.
+
 ## Firmware stock
 
 [Dump X666](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X666_dump/-/tree/0e8fc4f564ee999a83330a8231d6adae35455c65),

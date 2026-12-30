@@ -18,9 +18,11 @@ ditinjau lagi hanya bila HAL atau sistem stock terbukti membutuhkannya.
 | [M2](#m2--alat-uji) | Uji banding dan VM berjalan | Tidak | Selesai |
 | [M3](#m3--boot-layar-dan-sentuh) | Boot, layar dan sentuh | Ya | Bekerja di HP, uji lama belum selesai |
 | [M4](#m4--konektivitas-dan-audio) | Wi-Fi, Bluetooth, GPS, modem dan audio | Ya | Berjalan, tersisa Bluetooth, earpiece dan headset |
-| [M5](#m5--pengisian-daya) | Pengisian aman | Ya | Belum mulai |
+| [M5](#m5--pengisian-daya) | Pengisian aman | Ya | Berjalan, menunggu [uji di HP](TESTING.md#pengisian-pd-hvdcp-dan-tc30-di-hp) |
 | [M6](#m6--kamera-flash-dan-fingerprint) | Kamera, flash dan fingerprint | Ya | Berjalan, kamera, flash dan fingerprint bekerja di HP |
 | [M7](#m7--keamanan-dan-rilis) | Patch keamanan dan rilis | Ya | Belum mulai |
+
+| [M8](#m8--konektivitas-built-in-dan-419325) | Konektivitas built-in dan 4.19.325 | Ya | Usulan |
 
 M4–M6 dapat bertukar urutan setelah M3 selesai.
 
@@ -161,6 +163,25 @@ bekerja di HP. Pendaftaran sidik jari baru belum diuji.
 
 Source kernel yang sesuai wajib tersedia paling lambat saat image pertama
 dibagikan kepada orang lain.
+
+## M8 — Konektivitas built-in dan 4.19.325
+
+**Usulan, belum mulai.** Driver konektivitas dari source menggantikan tujuh
+modul stock, supaya kernel tidak lagi terikat pada
+[CRC stock](ABI.md#merge-ke-419325).
+
+1. Impor source [OPPO K10](SOURCES.md#konektivitas) ke repo kernel dan bangun
+   sebagai modul. Bandingkan fungsinya dengan modul stock.
+2. Port selisih Transsion yang ditemukan, misalnya GPIO penguat FM.
+3. Jadikan built-in lewat mode `MTK_WCN_REMOVE_KERNEL_MODULE` milik MediaTek.
+   Pastikan `insmod` dari init vendor gagal dengan bersih dan properti
+   `vendor.connsys.driver.ready` tetap dibuat.
+4. Uji Wi-Fi, hotspot, Bluetooth, GPS dan FM di HP. Image dengan modul stock
+   tetap menjadi cadangan.
+5. Merge tag AOSP 4.19.325, lalu ulangi semua uji banding dan VM.
+
+Langkah 5 tidak bergantung pada langkah 1 sampai 4, karena CRC juga bisa
+dipertahankan. Jangan gabungkan keduanya dalam satu image uji.
 
 ## Risiko utama
 
