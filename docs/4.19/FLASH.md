@@ -45,6 +45,11 @@ akhiran terbukti boot.
 - Filter seccomp dilepas untuk manager dan aplikasi yang diberi root, karena
   4.19 belum punya cara mengizinkan satu syscall saja.
 - Aksi `preinit` milik modul tidak dijalankan.
+- Modul lama di `/data/adb/modules`, misalnya sisa APatch, ikut diproses saat
+  boot: skrip, `sepolicy.rule` dan `system.prop`. Berkas di `system` atau
+  `vendor` milik modul baru terpasang bila ada metamodule. Skrip di
+  `/data/adb/post-fs-data.d` dan `/data/adb/service.d` juga dijalankan. Matikan
+  modul yang tidak dikenal di manager sebelum HP dinyalakan ulang.
 
 Untuk melepas root, flash kembali image tanpa akhiran.
 

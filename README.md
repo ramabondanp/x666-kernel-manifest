@@ -37,7 +37,7 @@ MT6833. Vendor belum terlihat merilis source kernel perangkat ini.
 | Kamera depan dan belakang | ✅ | Foto dan video 1080p 30 fps |
 | Autofokus | 🧪 | Lensa bergerak, fokus di tempat redup masih buram |
 | Fingerprint | ✅ | Bisa membuka HP saat layar mati |
-| Root dengan KernelSU | ✅ | Hanya pada image `-ksu`. Manager bekerja, aplikasi lain dan modul belum dicek |
+| Root dengan KernelSU | ✅ | Hanya pada image `-ksu`. Manager dan aplikasi yang diizinkan bekerja, modul belum dicek |
 | Fitur tambahan Transsion | ❌ | GC, memfusion dan sejenisnya |
 
 Image dan bukti uji ada di [status](docs/4.19/STATUS.md). NFC hanya ada di
