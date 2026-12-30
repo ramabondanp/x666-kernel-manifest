@@ -73,8 +73,8 @@ cadangan yang sudah [diuji di HP](#uji-di-hp), dengan batas baterai 2 A.
 | `boot-x666-4.19.191-20261230-1304-basisB-ksu.img` | `b6998c7b0` | `761cd89fa` | `cdb3dedf9a4792a7fcec1ae9e09c092e3355fe1a4c09e9b98fa2b5558083f7a0` |
 
 Image `2028` memperbaiki Wi-Fi dan uclamp dari image `1958`, serta mematikan
-[ESS](#kecerahan-mengikuti-isi-layar) sejak boot. Wi-Fi [bekerja di HP](#uji-di-hp),
-tetapi ping kehilangan paket dan penyebabnya belum diketahui. MD5 `1e83fe71d3b06fef90add2f2af0abb4d`.
+[ESS](#kecerahan-mengikuti-isi-layar) sejak boot. Wi-Fi [bekerja di HP](#uji-di-hp).
+MD5 `1e83fe71d3b06fef90add2f2af0abb4d`.
 
 Image `1958` berasal dari [merge Linux CIP](CONNECTIVITY.md#merge-linux-cip) dan
 belum masuk `main`. **Wi-Fi tidak bisa dinyalakan**, fungsi lain yang dicoba
@@ -122,7 +122,7 @@ Matikan umount modul untuk aplikasi itu di manager.
 | `b6998c7b0` | Pengisian 5 V 2 A lolos 15 menit lewat charger USB PD dengan layar mati: `setting:3000 2000`, baterai maksimum 1,905 A, input 2,625 A, suhu 34,5 naik ke puncak 38,4 °C, kapasitas 62 sampai 71%. Batas arus dari `mtk-cooler-bcct` sampai ke charger, tetapi nilainya 2 A sehingga penurunan arus karena panas belum terbukti. Tidak restart, 0 timeout eMMC, tidak ada WARNING atau Oops. Arus turun bertahap ke 1,3 A, penyebabnya belum dipastikan. Layar menyala, pengisian sampai penuh dan charger bawaan belum diuji |
 | `b6998c7b0` dengan KernelSU | Boot selesai, manager v3.3.2 (32767) dikenali dan diberi root: `KernelSU: allow root for: 10204`. Aplikasi yang diizinkan mendapat shell `uid 0` dengan konteks `u:r:ksu:s0`, sedangkan proses utamanya tetap `untrusted_app`. SELinux tetap enforcing. 9 modul termuat, Wi-Fi tersambung, dua kamera terdeteksi, sidik jari 2 diterima dan 0 ditolak. 0 timeout eMMC, tidak ada WARNING, Oops atau CFI. Uptime baru sekitar 3 menit dan awal boot tidak terekam. Suspend lama, pengisian 2 A dan foto belum diuji pada varian ini |
 | `b6d1fa451` dengan KernelSU | Boot selesai dan `/data` terpasang. Wi-Fi gagal: `wlan: probe of 18000000.wifi failed with error -16`. Kedua SIM aktif di LTE. Kamera dan suara aman menurut pengguna. Sidik jari 4 diterima dan 0 ditolak. Layar mati 3 menit tanpa USB dengan suspend 30,8 detik, bangun normal. 0 timeout eMMC dan 0 galat I/O, satu `WARNING` dari uclamp. ESS dimatikan lewat `/proc/mtkfb`, kecerahan tidak lagi mengikuti isi layar menurut pengguna. Panggilan, data seluler, pengisian, Bluetooth, GPS dan suspend lama **NOT RUN** |
-| `3fca1cb20` dengan KernelSU | Wi-Fi menyala dan tersambung di 5200 MHz, 390 sampai 433 Mbps, RSSI -34. Galat probe dan `WARNING` uclamp tidak muncul selama 2 menit. Ping ke router kehilangan 6 sampai 8% dari 80 dan 120 paket dengan Bluetooth menyala, sedangkan PC pada jaringan yang sama 0% ke internet. `TxFail` dan `TxTimeOut` 0. Belum ada pembanding dari image lama. 0 timeout eMMC. ESS sejak boot dan fungsi lain **NOT RUN** |
+| `3fca1cb20` dengan KernelSU | Wi-Fi menyala dan tersambung di 5200 MHz, 390 sampai 433 Mbps, RSSI -34. Galat probe dan `WARNING` uclamp tidak muncul selama 2 menit. Ping ke router kehilangan 6 sampai 8% dari 80 dan 120 paket dengan Bluetooth menyala, sedangkan PC pada jaringan yang sama 0% ke internet. `TxFail` dan `TxTimeOut` 0. Pada uji ulang pengguna, 0% hilang dengan Bluetooth menyala maupun mati. Penyebab hasil pertama tidak diketahui. 0 timeout eMMC. ESS sejak boot dan fungsi lain **NOT RUN** |
 
 ### Modul Wi-Fi dan Bluetooth ditolak
 
