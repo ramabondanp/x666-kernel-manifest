@@ -118,14 +118,21 @@ masuk akal atau tetap mengisi di atas 50 °C.
 ## Membuat image
 
 ```bash
-tools/build.sh KERNEL ikconfig out
+tools/build.sh KERNEL out
 python3 tools/repack-boot.py boot.img out/arch/arm64/boot/Image.gz boot-x666.img
 ```
 
 Untuk varian KernelSU, jalankan `tools/kernelsu/apply.sh KERNEL KERNELSU salinan`,
-lalu `tools/build.sh salinan ikconfig out ksu`.
+lalu `tools/build.sh salinan out ksu`.
 
-`ikconfig` dan `boot.img` berasal dari [dump acuan](SOURCES.md#firmware-stock).
+Config ada di `arch/arm64/configs/x666_defconfig` pada repo kernel. Isinya
+config stock dengan panel DRM, batas pengisian daya dan konektivitas bawaan.
+KernelSU tidak termasuk dan ditambahkan oleh `ksu`.
+
+Untuk mengubah config, jalankan `make ARCH=arm64 x666_defconfig`, `menuconfig`
+dan `savedefconfig`, lalu salin `defconfig` hasilnya ke berkas itu.
+
+`boot.img` berasal dari [dump acuan](SOURCES.md#firmware-stock).
 Alat pengemas menolak kernel dengan LTO, CFI, sentuh atau panel mati, serta
 kernel dengan pengisian cepat aktif.
 

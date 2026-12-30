@@ -7,7 +7,7 @@
 | Peran | Repo | Commit |
 |---|---|---|
 | Basis | [OPPO MT6833](https://github.com/oppo-source/android_kernel_oppo_mt6833/tree/62a8ebaf87342fd602eba2c0a8442544284e32d3) | `62a8ebaf87342fd602eba2c0a8442544284e32d3` |
-| X666 | [x666-kernel](https://github.com/ramabondanp/x666-kernel) (privat) | `d93524707b0b923c4e436a3e640effda922ca004` |
+| X666 | [x666-kernel](https://github.com/ramabondanp/x666-kernel) (privat) | `35ef6bc121b8d2c40f7ae14b0ec995b57631accb` |
 
 Cabang `oppo/mt6833` di repo itu menyimpan basis OPPO beserta seluruh
 riwayatnya, 811.775 commit. Commit X666 di `main` berdiri langsung di atasnya.
