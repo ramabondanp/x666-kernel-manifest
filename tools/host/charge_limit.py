@@ -4,7 +4,8 @@
 
 Fungsi swchg_select_charging_current_limit() diambil utuh dari source
 kernel, lalu dicoba dengan semua jenis charger dan sumber batas arus.
-Dengan --low, arus tidak boleh melewati 1 A pada keadaan apa pun.
+Batas arus dari suhu baterai hanya boleh menurunkan arus. Dengan --low,
+arus tidak boleh melewati 1 A pada keadaan apa pun.
 """
 import argparse
 import re
@@ -56,7 +57,7 @@ struct charger_manager {
 	struct { bool online; } pe5;
 	struct { int pe4_input_current_limit, input_current_limit,
 		 pe4_input_current_limit_setting; } pe4;
-	struct { int sm; } sw_jeita;
+	struct { int sm, cc; } sw_jeita;
 	bool enable_dynamic_mivr, usb_unlimited, water_detected, atm_enabled,
 	     is_pdc_run, enable_sw_jeita, can_charging;
 	int chr_type, usb_state, pd_type;
@@ -121,7 +122,8 @@ int main(void)
 	static const int rps[] = { 0, 500, 1500, 3000 };
 	static const int limits[] = { -1, 0, 400000, 700000, 5000000 };
 	static const int forces[] = { 0, 400000, 9000000 };
-	int max_in = 0, max_chg = 0, over = 0, lost = 0;
+	static const int ccs[] = { 0, 1000000, 2500000 };
+	int max_in = 0, max_chg = 0, over = 0, lost = 0, wrong = 0, base = 0;
 	unsigned long n = 0;
 
 	for (int type = 0; type < TYPES; type++)
@@ -132,13 +134,14 @@ int main(void)
 	for (int tc = 0; tc < 5; tc++)
 	for (int f = 0; f < 3; f++)
 	for (int sm = 1; sm < 5; sm++)
-	for (int flags = 0; flags < 32; flags++) {
+	for (int flags = 0; flags < 32; flags++)
+	for (int c = 0; c < 3; c++) {
 		struct charger_manager m = {
 			.algorithm_data = &alg, .pdev = &pdev,
 			.chg1_dev = &chg, .pd_adapter = &chg,
 			.chg1_data = { forces[f], limits[ti], limits[tc],
 				       0, 0, -1 },
-			.pe4 = { -1, 0, -1 }, .sw_jeita = { sm },
+			.pe4 = { -1, 0, -1 }, .sw_jeita = { sm, ccs[c] },
 			.chr_type = type, .usb_unlimited = flags & 1,
 			.water_detected = flags & 2, .atm_enabled = flags & 4,
 			.enable_dynamic_mivr = flags & 8,
@@ -156,6 +159,9 @@ int main(void)
 		mode.bootmode = flags & 16 ? META_BOOT : 0;
 		chg = (struct charger_device) { 0 };
 		swchg_select_charging_current_limit(&m);
+		if (!c)
+			base = chg.charge;
+		wrong += chg.charge != (c ? min(base, ccs[c]) : base);
 		if (chg.input > max_in)
 			max_in = chg.input;
 		if (chg.charge > max_chg)
@@ -169,9 +175,10 @@ int main(void)
 	}
 	printf("%lu keadaan, masukan maksimum %d mA, pengisian maksimum %d mA\n",
 	       n, max_in / 1000, max_chg / 1000);
+	printf("Batas suhu salah diterapkan: %d\n", wrong);
 	if (LOW && lost)
 		printf("Charger biasa tidak mengisi 1 A: %d\n", lost);
-	return LOW && (over || lost);
+	return wrong || (LOW && (over || lost));
 }
 """
 
