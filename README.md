@@ -24,15 +24,17 @@ MT6833. Vendor belum terlihat merilis source kernel perangkat ini.
 | Bluetooth | 🧪 | Menyala, belum dipasangkan |
 | Radio FM | 🧪 | Modul termuat |
 | Speaker | ✅ | |
-| Earpiece, mikrofon dan headset | 🧪 | Belum dicek satu per satu |
+| Mikrofon | ✅ | Merekam saat video, kualitas belum didengar |
+| Earpiece dan headset | 🧪 | Belum dicek satu per satu |
 | Internet di GSI Android 12 ke atas | 🧪 | Perbaikan BPF MediaTek sudah masuk |
 | Gestur saat layar mati | 🧪 | |
-| Lampu flash | 🧪 | Tombol senter membutuhkan kamera |
+| Lampu flash dan senter | ✅ | Flash untuk kamera depan belum diuji |
 | Sensor | 🧪 | |
 | Suspend tanpa USB | ✅ | 5 menit, belum diuji dengan Wi-Fi aktif |
 | Pengisian 5 V 1 A | 🧪 | Arus dan suhu belum diukur lengkap |
 | Pengisian cepat | ❌ | Sengaja dimatikan demi keamanan |
-| Kamera | 🧪 | Driver sensor dan autofokus sudah masuk |
+| Kamera depan dan belakang | ✅ | Foto dan video 1080p 30 fps |
+| Autofokus | 🧪 | Lensa bergerak, fokus di tempat redup masih buram |
 | Fingerprint | ❌ | Driver belum diport |
 | Fitur tambahan Transsion | ❌ | GC, memfusion dan sejenisnya |
 

@@ -17,9 +17,9 @@ ditinjau lagi hanya bila HAL atau sistem stock terbukti membutuhkannya.
 | [M1](#m1--build-dasar) | Build dasar dan hasil CRC modul stock | Tidak | Selesai |
 | [M2](#m2--alat-uji) | Uji banding dan VM berjalan | Tidak | Selesai |
 | [M3](#m3--boot-layar-dan-sentuh) | Boot, layar dan sentuh | Ya | Bekerja di HP, uji lama belum selesai |
-| [M4](#m4--konektivitas-dan-audio) | Wi-Fi, Bluetooth, GPS, modem dan audio | Ya | Berjalan, tersisa Bluetooth, earpiece dan mikrofon |
+| [M4](#m4--konektivitas-dan-audio) | Wi-Fi, Bluetooth, GPS, modem dan audio | Ya | Berjalan, tersisa Bluetooth, earpiece dan headset |
 | [M5](#m5--pengisian-daya) | Pengisian aman | Ya | Belum mulai |
-| [M6](#m6--kamera-flash-dan-fingerprint) | Kamera, flash dan fingerprint | Ya | Berjalan, kamera menunggu dites |
+| [M6](#m6--kamera-flash-dan-fingerprint) | Kamera, flash dan fingerprint | Ya | Berjalan, kamera dan flash bekerja di HP |
 | [M7](#m7--keamanan-dan-rilis) | Patch keamanan dan rilis | Ya | Belum mulai |
 
 M4–M6 dapat bertukar urutan setelah M3 selesai.
@@ -102,8 +102,8 @@ dan suhu terukur di HP serta pengisian berhenti pada suhu batas dalam uji host.
 
 ## M6 — Kamera, flash dan fingerprint
 
-Ketiga sensor, lensa AW8601W dan flash AW36514 sudah diport dan menunggu dites
-di HP. Lanjutkan dengan `tran_fp`.
+Ketiga sensor, lensa AW8601W dan flash AW36514 sudah diport dan bekerja di
+HP. Autofokus masih perlu dibandingkan dengan stock. Lanjutkan dengan `tran_fp`.
 
 **Selesai bila** HAL stock mengenali semua sensor dan fungsinya lulus di HP.
 

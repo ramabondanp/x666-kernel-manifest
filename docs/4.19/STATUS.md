@@ -4,7 +4,8 @@
 
 **M3 berjalan. Android, layar, sentuh dan eMMC bekerja di HP pada `5c9a430d7`.
 Wi-Fi, telepon, data seluler dan GPS bekerja pada `a9f03577d`, speaker pada
-`cebdc0f19`. Kamera di `035d2dad5` dan internet di GSI menunggu dites.**
+`cebdc0f19`, kamera, flash dan video pada `035d2dad5`. Internet di GSI menunggu
+dites.**
 Diperbarui 30 Desember 2026.
 
 | Pemeriksaan | Status |
@@ -54,6 +55,7 @@ eMMC, jangan dipakai. MD5 image pertama
 | `5c9a430d7` | 0 timeout eMMC dan 0 galat I/O selama 8 menit, layar mati 6 menit lalu menyala. Sentuh aman menurut pengguna. 3 dari 19 modul termuat. Suspend tanpa USB sekitar 288 dan 45 detik, bangun normal |
 | `a9f03577d` | 9 modul termuat. Wi-Fi 5 GHz tersambung, telepon, data seluler dan GPS bekerja, Bluetooth menyala. 0 timeout eMMC selama 6 menit. Speaker bisu dan flash tidak menyala |
 | `cebdc0f19` | Speaker bersuara, panggilan dan internet normal pada firmware stock. 9 modul termuat. 0 timeout eMMC dan 0 galat I/O selama 5 menit, tidak ada Oops atau CFI. GSI, mikrofon, headset dan pasangan Bluetooth belum diuji |
+| `035d2dad5` | Dua kamera terdeteksi. Foto depan dan belakang, flash, senter serta video 1080p 29,9 fps dengan suara bekerja di aplikasi Aperture. 0 timeout eMMC, tidak ada WARNING atau Oops selama 3 menit. Autofokus belum pasti |
 
 ### Modul Wi-Fi dan Bluetooth ditolak
 
@@ -89,7 +91,20 @@ senter bila HAL menemukan kamera.
 Pustaka kamera vendor memasangkan S5KJN1 dengan lensa **AW8601WAF**. Driver ini
 juga tidak ada di kernel OPPO dan ditambahkan di `035d2dad5`.
 
-[Uji banding](TESTING.md#kamera) dengan kernel HP lulus. **Hasil di HP: NOT RUN.**
+[Uji banding](TESTING.md#kamera) dengan kernel HP lulus, dan kedua kamera
+bekerja di HP. Yang masih terbuka:
+
+- **Autofokus:** lensa bergerak, tetapi ketuk-fokus pada objek dekat di tempat
+  redup (ISO 14245) memberi gambar lebih buram. Belum dibandingkan dengan stock.
+- **Satu galat I2C lensa** di alamat `0xc` saat kamera dibuka kedua kali. Driver
+  mengulang perintahnya, jadi kamera tetap jalan.
+- `ISP_WaitIrq Timeout(400)` dan `polling halt, 1ms timeout` saat buka dan tutup
+  kamera. Belum ada log pembanding dari stock.
+- **Belum diuji:** GC6133, fokus jauh, flash depan, aplikasi kamera bawaan dan
+  rekaman lama.
+
+`fail to request ccu irq!` muncul sekali karena kode MediaTek meminta IRQ CCU di
+`ccu_init_hw()` lalu lagi di `ccu_run()`. Permintaan pertama tetap berlaku.
 
 ### Internet mati di GSI
 
