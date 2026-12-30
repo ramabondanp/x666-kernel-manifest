@@ -1,6 +1,8 @@
 # Uji image di HP
 
-**Hentikan pemasangan image untuk sementara.** Lihat [antrean eMMC macet](STATUS.md#antrean-emmc-macet).
+**Pakai hanya image teratas di [daftar kandidat](STATUS.md#image-kandidat) dan
+cadangkan data penting lebih dulu.** Image lama membuat
+[eMMC macet](STATUS.md#antrean-emmc-macet).
 
 [Status](STATUS.md) · [Cara uji](TESTING.md) · [Rencana M3](PLAN.md#m3--boot-layar-dan-sentuh)
 
@@ -70,7 +72,10 @@ adb pull /cache/recovery
 1. Boot sampai Android, lalu layar dan sentuh.
 2. Matikan dan nyalakan layar 10 kali.
 3. Suhu baterai masuk akal dan pengisian tidak melewati 1 A.
-4. Ambil log sebelum HP dimatikan. Jangan commit log ini.
+4. Tidak ada `cqhci: timeout` selama 15 menit pemakaian. Bila muncul, kembalikan
+   `boot` stock.
+5. Ambil log pada menit pertama setelah boot untuk melihat modul yang gagal,
+   lalu sekali lagi sebelum HP dimatikan. Jangan commit log ini.
 
    ```bash
    adb shell su -c dmesg > dmesg.txt
