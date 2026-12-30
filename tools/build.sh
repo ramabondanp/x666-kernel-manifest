@@ -19,8 +19,8 @@ if [ -n "$(git -C "$kernel" status --porcelain)" ]; then
 	exit 1
 fi
 
-export KBUILD_BUILD_USER=x666 KBUILD_BUILD_HOST=x666
-KBUILD_BUILD_TIMESTAMP=$(git -C "$kernel" log -1 --format=%cd --date=iso-local)
+export KBUILD_BUILD_USER=ramabondanp KBUILD_BUILD_HOST=build-host
+KBUILD_BUILD_TIMESTAMP=$(TZ=Asia/Jakarta git -C "$kernel" log -1 --format=%cd --date=iso-local)
 export KBUILD_BUILD_TIMESTAMP
 
 # LOCALVERSION kosong mencegah tambahan "+" pada nama rilis.
