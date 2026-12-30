@@ -6,6 +6,7 @@
 | Apa yang sudah dan belum terbukti | [Status](4.19/STATUS.md) |
 | Selisih kernel stock terhadap basis OPPO | [Analisis awal](4.19/ANALYSIS.md) |
 | CRC modul stock dan struct yang berbeda | [CRC dan struct](4.19/ABI.md) |
+| Progres konektivitas built-in dan merge 4.19.325 | [Konektivitas](4.19/CONNECTIVITY.md) |
 | Metode uji dengan dan tanpa HP | [Strategi uji](4.19/TESTING.md) |
 | Memasang, memulihkan dan memeriksa image di HP | [Uji image](4.19/FLASH.md) |
 | Pin source, dump dan hash acuan | [Sumber](4.19/SOURCES.md) |

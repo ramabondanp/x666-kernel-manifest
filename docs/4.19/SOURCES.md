@@ -72,24 +72,10 @@ rekonstruksi komunitas sehingga tetap perlu dibandingkan dengan stock.
 
 ## Konektivitas
 
-Calon source untuk [M8](PLAN.md#m8--konektivitas-built-in-dan-419325), dari
-[modul OPPO MT6833](https://github.com/oppo-source/android_kernel_modules_oppo_mt6833).
-
-| Cabang | Commit | Baris cocok dengan `wlan_drv_gen4m.ko` |
-|---|---|---|
-| `oppo/mt6833_s_12.1_oppo_k10_5g` | `5e269ef92d9c0d56f3c7331bcf9933a0ad8667a4` | 52 dari 136 |
-| `oppo/mt6833_s_12.1_a56` | `35425552014cd5e07e1b567f2b5d41965a3cc9bc` | 51 dari 136 |
-
-Enam pohon source lain yang dibandingkan mencapai paling tinggi 34. Nama fungsi
-modul stock yang tidak ada di source K10:
-
-| Modul | Fungsi stock | Tidak ada di K10 |
-|---|---|---|
-| `wlan_drv_gen4m` | 3.722 | 25 |
-| `wmt_drv` | 1.265 | 14, sebagian besar GPIO FM |
-| `fmradio_drv_mt6631`, `gps_drv`, `wmt_chrdev_wifi`, `connfem`, `bt_drv_connac1x` | 509 | Tidak ada selain fungsi buatan kernel |
-
-Angka ini hanya membandingkan nama. Isi fungsi belum dibandingkan.
+Calon source dari [modul OPPO MT6833](https://github.com/oppo-source/android_kernel_modules_oppo_mt6833),
+cabang `oppo/mt6833_s_12.1_oppo_k10_5g` pada
+`5e269ef92d9c0d56f3c7331bcf9933a0ad8667a4`. Alasan pemilihannya ada di
+[progres konektivitas](CONNECTIVITY.md#donor).
 
 ## Firmware stock
 

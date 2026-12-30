@@ -167,21 +167,8 @@ dibagikan kepada orang lain.
 ## M8 — Konektivitas built-in dan 4.19.325
 
 **Usulan, belum mulai.** Driver konektivitas dari source menggantikan tujuh
-modul stock, supaya kernel tidak lagi terikat pada
-[CRC stock](ABI.md#merge-ke-419325).
-
-1. Impor source [OPPO K10](SOURCES.md#konektivitas) ke repo kernel dan bangun
-   sebagai modul. Bandingkan fungsinya dengan modul stock.
-2. Port selisih Transsion yang ditemukan, misalnya GPIO penguat FM.
-3. Jadikan built-in lewat mode `MTK_WCN_REMOVE_KERNEL_MODULE` milik MediaTek.
-   Pastikan `insmod` dari init vendor gagal dengan bersih dan properti
-   `vendor.connsys.driver.ready` tetap dibuat.
-4. Uji Wi-Fi, hotspot, Bluetooth, GPS dan FM di HP. Image dengan modul stock
-   tetap menjadi cadangan.
-5. Merge tag AOSP 4.19.325, lalu ulangi semua uji banding dan VM.
-
-Langkah 5 tidak bergantung pada langkah 1 sampai 4, karena CRC juga bisa
-dipertahankan. Jangan gabungkan keduanya dalam satu image uji.
+modul stock, lalu kernel dinaikkan ke 4.19.325. Langkah dan hasilnya dicatat di
+[progres konektivitas](CONNECTIVITY.md).
 
 ## Risiko utama
 
