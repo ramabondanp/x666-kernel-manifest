@@ -41,5 +41,5 @@ mkdir -p "$out"
 sed -E 's/^(CONFIG_CUSTOM_KERNEL_LCM)=.*/\1=""/' \
 	"$stock" > "$out/.config"
 run -s olddefconfig
-run -s low_current_charging.config
+run -s basic_charging.config
 run -j"$(nproc)" Image.gz modules

@@ -4,11 +4,10 @@
 
 Fungsi swchg_select_charging_current_limit() diambil utuh dari source
 kernel, lalu dicoba dengan semua jenis charger dan sumber batas arus.
-Batas arus dari suhu baterai hanya boleh menurunkan arus. Dengan --low,
-arus tidak boleh melewati 1 A pada keadaan apa pun.
+Batas arus dari suhu baterai hanya boleh menurunkan arus. Dengan --basic,
+arus baterai tidak boleh melewati 2 A dan input 3 A pada keadaan apa pun.
 """
 import argparse
-import re
 import subprocess
 import sys
 import tempfile
@@ -166,19 +165,19 @@ int main(void)
 			max_in = chg.input;
 		if (chg.charge > max_chg)
 			max_chg = chg.charge;
-		over += chg.input > 1000000 || chg.charge > 1000000;
+		over += chg.input > 3000000 || chg.charge > 2000000;
 		lost += type == STANDARD_CHARGER && !pd && !a && !ti && !tc &&
 			!f && !flags && sm > 1 &&
-			!(chg.on && chg.input == chg.charge &&
-			  chg.charge == 1000000);
+			!c && !(chg.on && chg.input == 3000000 &&
+				chg.charge == 2000000);
 		n++;
 	}
 	printf("%lu keadaan, masukan maksimum %d mA, pengisian maksimum %d mA\n",
 	       n, max_in / 1000, max_chg / 1000);
 	printf("Batas suhu salah diterapkan: %d\n", wrong);
-	if (LOW && lost)
-		printf("Charger biasa tidak mengisi 1 A: %d\n", lost);
-	return wrong || (LOW && (over || lost));
+	if (BASIC && lost)
+		printf("Charger biasa tidak mencapai batas stock: %d\n", lost);
+	return wrong || (BASIC && (over || lost));
 }
 """
 
@@ -186,17 +185,16 @@ int main(void)
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", help="mtk_switch_charging.c")
-    parser.add_argument("--low", action="store_true",
-                        help="CONFIG_MTK_CHARGER_LOW_CURRENT aktif")
+    parser.add_argument("--basic", action="store_true",
+                        help="CONFIG_MTK_CHARGER_BASIC_CURRENT aktif")
     parser.add_argument("--cc", default="gcc")
     args = parser.parse_args()
     text = Path(args.source).read_text()
     start = text.index(
         "static void swchg_select_charging_current_limit(")
-    limit = re.findall(r"^#define LOW_CURRENT_LIMIT.*$", text, re.M)
     code = "\n".join([
-        PRELUDE, *limit, f"#define LOW {int(args.low)}",
-        "#define CONFIG_MTK_CHARGER_LOW_CURRENT LOW",
+        PRELUDE, f"#define BASIC {int(args.basic)}",
+        "#define CONFIG_MTK_CHARGER_BASIC_CURRENT BASIC",
         text[start:text.index("\n}", start) + 2], MAIN])
     with tempfile.TemporaryDirectory() as tmp:
         path, exe = Path(tmp) / "uji.c", Path(tmp) / "uji"
