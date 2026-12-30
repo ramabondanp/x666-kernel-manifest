@@ -37,8 +37,8 @@ run() {
 }
 
 mkdir -p "$out"
-# Sensor kamera belum diport. Panel memakai driver DRM, bukan daftar LCM.
-sed -E 's/^(CONFIG_CUSTOM_KERNEL_(IMGSENSOR|LCM))=.*/\1=""/' \
+# Panel memakai driver DRM, bukan daftar LCM.
+sed -E 's/^(CONFIG_CUSTOM_KERNEL_LCM)=.*/\1=""/' \
 	"$stock" > "$out/.config"
 run -s olddefconfig
 run -s low_current_charging.config
