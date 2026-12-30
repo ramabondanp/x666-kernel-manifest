@@ -7,11 +7,18 @@
 | Peran | Repo | Commit |
 |---|---|---|
 | Basis | [OPPO MT6833](https://github.com/oppo-source/android_kernel_oppo_mt6833/tree/62a8ebaf87342fd602eba2c0a8442544284e32d3) | `62a8ebaf87342fd602eba2c0a8442544284e32d3` |
-| X666 | [x666-kernel](https://github.com/ramabondanp/x666-kernel) (privat) | `b1a8adc4c03c4d607d4e81cd10ed29ab756ccf6c` |
+| X666 | [x666-kernel](https://github.com/ramabondanp/x666-kernel) (privat) | `d93524707b0b923c4e436a3e640effda922ca004` |
 
-Commit `8856c1688eb6` mengimpor tree OPPO `9636eadc626b636e6102173c8084e75716285838`
-tanpa perubahan, ditambah `README.md`. Riwayat OPPO tidak disertakan karena
-berisi lebih dari 800.000 commit.
+Cabang `oppo/mt6833` di repo itu menyimpan basis OPPO beserta seluruh
+riwayatnya, 811.775 commit. Commit X666 di `main` berdiri langsung di atasnya.
+Titik temu dengan `android-4.19-stable` adalah merge 4.19.188.
+
+Sebelum 30 Desember 2026, `main` hanya berisi hasil impor tanpa riwayat. Versi
+itu ada di cabang `backup/main-20261230`. Isi setiap commit sama, tetapi
+hashnya berbeda. Semua hash di dokumen ini memakai riwayat baru.
+
+Riwayat lengkap berukuran sekitar 1,7 GB. GitHub membatasi satu push sampai
+2 GB, jadi cabang basis dikirim bertahap per rilis Linux.
 
 ## KernelSU
 

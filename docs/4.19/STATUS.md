@@ -2,10 +2,10 @@
 
 [Rencana](PLAN.md) · [Analisis](ANALYSIS.md)
 
-**M3 berjalan. Android, layar, sentuh dan eMMC bekerja di HP pada `5c9a430d7`.
-Wi-Fi, telepon, data seluler dan GPS bekerja pada `a9f03577d`, speaker pada
-`cebdc0f19`, kamera, flash dan video pada `035d2dad5`, sidik jari pada
-`a9f240ea6`. HP memakai GSI Android 16 dengan vendor Infinix.**
+**M3 berjalan. Android, layar, sentuh dan eMMC bekerja di HP pada `c222f3894`.
+Wi-Fi, telepon, data seluler dan GPS bekerja pada `d3f7808e1`, speaker pada
+`898115d2d`, kamera, flash dan video pada `12eeb36af`, sidik jari pada
+`3c8eb54a2`. HP memakai GSI Android 16 dengan vendor Infinix.**
 Diperbarui 30 Desember 2026.
 
 | Pemeriksaan | Status |
@@ -14,20 +14,20 @@ Diperbarui 30 Desember 2026.
 | Simbol kernel stock dipulihkan | Selesai, alamat diperiksa |
 | `Image` stock di QEMU | Boot sebagian, tidak mencapai PID 1 |
 | Config stock dengan Clang r383902 | Hanya 86 opsi yang tidak dikenal hilang. LTO dan CFI aktif |
-| Build dari source | Lulus dengan LTO dan CFI pada commit `57970586a`, termasuk flash, panel, sentuh, tiga sensor kamera, lensa AW8601W, sidik jari dan exFAT |
-| Dua build dari nol (`abafe1bc1`) | Config dan semua CRC identik. Isi `Image` berbeda pada nama internal ThinLTO, penyebabnya belum dipastikan |
+| Build dari source | Lulus dengan LTO dan CFI pada commit `8f5643e47`, termasuk flash, panel, sentuh, tiga sensor kamera, lensa AW8601W, sidik jari dan exFAT |
+| Dua build dari nol (`5966f69dd`) | Config dan semua CRC identik. Isi `Image` berbeda pada nama internal ThinLTO, penyebabnya belum dipastikan |
 | CRC terhadap modul stock | Semua modul konektivitas cocok dengan kernel HP. [405 simbol driver](ABI.md#hasil) masih berbeda |
 | Memuat modul stock | **NOT RUN** |
 | Uji banding fungsi dengan stock | Lulus untuk [flash, panel, sentuh, amplifier speaker, kamera dan sidik jari](TESTING.md#lapis-2-banding-dengan-stock). Driver lain **NOT RUN** |
-| VM dengan config khusus | Semua [uji VM](TESTING.md#lapis-4-qemu) lulus pada `59c9a60cb`, juga dengan KASAN dan lockdep. Config VM tidak memuat driver kamera dan sidik jari |
-| KernelSU di VM | Semua [uji KernelSU](TESTING.md#kernelsu-di-vm) lulus dengan LTO dan CFI, juga dengan KASAN dan lockdep, pada `a64894c37` ditambah port `761cd89fa`. Uji kernel biasa pada build yang sama lulus. CRC image `-ksu` identik dengan image tanpa akhiran |
+| VM dengan config khusus | Semua [uji VM](TESTING.md#lapis-4-qemu) lulus pada `8f7658506`, juga dengan KASAN dan lockdep. Config VM tidak memuat driver kamera dan sidik jari |
+| KernelSU di VM | Semua [uji KernelSU](TESTING.md#kernelsu-di-vm) lulus dengan LTO dan CFI, juga dengan KASAN dan lockdep, pada `b6998c7b0` ditambah port `761cd89fa`. Uji kernel biasa pada build yang sama lulus. CRC image `-ksu` identik dengan image tanpa akhiran |
 | KernelSU di HP | Bekerja menurut pengguna pada image 1304. Log menunjukkan manager dikenali dan satu aplikasi yang diizinkan mendapat shell root dengan konteks `u:r:ksu:s0`. Penolakan aplikasi, pencabutan izin, modul, umount per aplikasi dan penyembunyian SELinux **NOT RUN** di HP |
-| exFAT | Lulus di VM, termasuk 150 disk yang dirusak acak. Uji menemukan loop tanpa akhir pada direktori yang melingkar, diperbaiki di `59c9a60cb`. Kartu SD di HP **NOT RUN** |
-| Swap zram di VM saat RAM penuh | Gagal menulis. Terjadi juga pada `abafe1bc1`, jadi bukan akibat perubahan struct. Belum ditangani |
+| exFAT | Lulus di VM, termasuk 150 disk yang dirusak acak. Uji menemukan loop tanpa akhir pada direktori yang melingkar, diperbaiki di `8f7658506`. Kartu SD di HP **NOT RUN** |
+| Swap zram di VM saat RAM penuh | Gagal menulis. Terjadi juga pada `5966f69dd`, jadi bukan akibat perubahan struct. Belum ditangani |
 | Uji host parser firmware, batas arus dan suhu | Lulus, lihat [lapis 3](TESTING.md#lapis-3-uji-host) |
 | Kernel HP kandidat di QEMU | Berhenti di titik yang sama dengan stock karena hardware MediaTek tidak ada. Tidak ada galat sebelum itu |
-| Pengisian daya | `73a0adccd` membatasi 5 V 1 A. `a64894c37` memakai batas stock 5 V, 2 A ke baterai, lulus 15 menit di HP dengan puncak 38,4 °C. `93d4f2560` menaikkan arus baterai ke 3 A seperti stock, hanya untuk USB PD dan tetap 5 V. Lulus [uji banding](TESTING.md#pengisian-cepat) dan uji host, di HP **NOT RUN**. TC30 dan HVDCP aktif sejak `57970586a` dengan baterai paling tinggi 2 A, di HP **NOT RUN** karena belum ada charger yang sesuai. Pump Express nonaktif. Batas 1 A berlaku pada charger dinding USB PD selama 10 menit di `a9f240ea6`: input maksimum 0,89 A, baterai 0,985 A, 33,5 sampai 33,9 °C. Batas arus per suhu lulus di host. Di HP baru rentang 15 sampai 45 °C yang teruji |
-| Boot di HP | Lulus pada `5c9a430d7`, satu boot selama 8 menit dengan USB terpasang |
+| Pengisian daya | `60f526589` membatasi 5 V 1 A. `b6998c7b0` memakai batas stock 5 V, 2 A ke baterai, lulus 15 menit di HP dengan puncak 38,4 °C. `9c4541f52` menaikkan arus baterai ke 3 A seperti stock, hanya untuk USB PD dan tetap 5 V. Lulus [uji banding](TESTING.md#pengisian-cepat) dan uji host, di HP **NOT RUN**. TC30 dan HVDCP aktif sejak `8f5643e47` dengan baterai paling tinggi 2 A, di HP **NOT RUN** karena belum ada charger yang sesuai. Pump Express nonaktif. Batas 1 A berlaku pada charger dinding USB PD selama 10 menit di `3c8eb54a2`: input maksimum 0,89 A, baterai 0,985 A, 33,5 sampai 33,9 °C. Batas arus per suhu lulus di host. Di HP baru rentang 15 sampai 45 °C yang teruji |
+| Boot di HP | Lulus pada `c222f3894`, satu boot selama 8 menit dengan USB terpasang |
 | Fungsi di HP | Lihat [tabel fungsi](../../README.md#fungsi) |
 | Status bootloader | Terbuka, dilaporkan pengguna |
 | Kecocokan firmware HP dengan dump | Tidak sama. System HP adalah GSI Android 16, vendor X666-GL 230508V1046, basis `boot` X666B-OP 230421V964, dump X666-GL 240611V1062 |
@@ -35,23 +35,23 @@ Diperbarui 30 Desember 2026.
 
 ## Image kandidat
 
-**Mulai `93d4f2560` hanya varian [KernelSU](#dengan-kernelsu) yang dibuat.**
+**Mulai `9c4541f52` hanya varian [KernelSU](#dengan-kernelsu) yang dibuat.**
 Tabel ini berisi image tanpa root. Image `1351` belum diuji di HP dan tidak
 perlu diuji. Tiga image terakhir punya bug antrean eMMC, jangan dipakai.
 
 | Image | Commit kernel | Basis | SHA-256 |
 |---|---|---|---|
-| `boot-x666-4.19.191-20261230-1351-basisB.img` | `59c9a60cb` | B-OP 230421 | `97c98e736457aec6d7ad89c77a93fd5fdfb83d2c0755afd96cae783900bfa992` |
-| `boot-x666-4.19.191-20261230-1115-basisB.img` | `a64894c37` | B-OP 230421 | `ebc6a242754c742142219acb2891e0bdda18a55a75cf604345f4055cee00f64e` |
-| `boot-x666-4.19.191-20261230-1049-basisB.img` | `73a0adccd` | B-OP 230421 | `bcd2cf953ed50eca13653b6cec3bbed1fdfd42a5e613edf6fa3c17a53aa6c723` |
-| `boot-x666-4.19.191-20261230-1011-basisB.img` | `a9f240ea6` | B-OP 230421 | `4c8416ffc4b16b28e917f398bcb86b26d7fde650c07cc60e36de6e2b9c72c517` |
-| `boot-x666-4.19.191-20261230-0947-basisB.img` | `035d2dad5` | B-OP 230421 | `4e21b6beda6cb05fa99dd27b4df92851f370b1069480626b8f41038794a64039` |
-| `boot-x666-4.19.191-20261230-0909-basisB.img` | `cebdc0f19` | B-OP 230421 | `9ad476643915f701992df86886b2288f6eb54e86b28cf49ad8e934693bc54c28` |
-| `boot-x666-4.19.191-20261230-0849-basisB.img` | `a9f03577d` | B-OP 230421 | `f5fd378caf15b97b04a225dc960db3b28c483b4acacc53701c47006bfe2612e1` |
-| `boot-x666-4.19.191-20261230-0821-basisB.img` | `5c9a430d7` | B-OP 230421 | `41bc745cc318350656674a3406db5c32583da24bcb7f66c0e28198052f2bd7d3` |
-| `boot-x666-4.19.191-20261230-0314.img` | `165e14299` | GL 240611 | `66e846abaca13a0491e73600e4a77775de55addea4f2f778a147f5a02d3fde89` |
-| `boot-x666-4.19.191-20261230-0736-basisB.img` | `165e14299` | B-OP 230421 | `417094ba3fc24fe02f3e9de86a3e19e73f2155f78d3d3fc4b9a16969f3bdbeb0` |
-| `boot-x666-4.19.191-20261230-0746-basisB.img` | `99fbf8008` | B-OP 230421 | `ea5c5e1f92b254a4a8875b011c44771903a89914e9e31d709761a059b2034fa9` |
+| `boot-x666-4.19.191-20261230-1351-basisB.img` | `8f7658506` | B-OP 230421 | `97c98e736457aec6d7ad89c77a93fd5fdfb83d2c0755afd96cae783900bfa992` |
+| `boot-x666-4.19.191-20261230-1115-basisB.img` | `b6998c7b0` | B-OP 230421 | `ebc6a242754c742142219acb2891e0bdda18a55a75cf604345f4055cee00f64e` |
+| `boot-x666-4.19.191-20261230-1049-basisB.img` | `60f526589` | B-OP 230421 | `bcd2cf953ed50eca13653b6cec3bbed1fdfd42a5e613edf6fa3c17a53aa6c723` |
+| `boot-x666-4.19.191-20261230-1011-basisB.img` | `3c8eb54a2` | B-OP 230421 | `4c8416ffc4b16b28e917f398bcb86b26d7fde650c07cc60e36de6e2b9c72c517` |
+| `boot-x666-4.19.191-20261230-0947-basisB.img` | `12eeb36af` | B-OP 230421 | `4e21b6beda6cb05fa99dd27b4df92851f370b1069480626b8f41038794a64039` |
+| `boot-x666-4.19.191-20261230-0909-basisB.img` | `898115d2d` | B-OP 230421 | `9ad476643915f701992df86886b2288f6eb54e86b28cf49ad8e934693bc54c28` |
+| `boot-x666-4.19.191-20261230-0849-basisB.img` | `d3f7808e1` | B-OP 230421 | `f5fd378caf15b97b04a225dc960db3b28c483b4acacc53701c47006bfe2612e1` |
+| `boot-x666-4.19.191-20261230-0821-basisB.img` | `c222f3894` | B-OP 230421 | `41bc745cc318350656674a3406db5c32583da24bcb7f66c0e28198052f2bd7d3` |
+| `boot-x666-4.19.191-20261230-0314.img` | `c1f3d6697` | GL 240611 | `66e846abaca13a0491e73600e4a77775de55addea4f2f778a147f5a02d3fde89` |
+| `boot-x666-4.19.191-20261230-0736-basisB.img` | `c1f3d6697` | B-OP 230421 | `417094ba3fc24fe02f3e9de86a3e19e73f2155f78d3d3fc4b9a16969f3bdbeb0` |
+| `boot-x666-4.19.191-20261230-0746-basisB.img` | `ab55ccbba` | B-OP 230421 | `ea5c5e1f92b254a4a8875b011c44771903a89914e9e31d709761a059b2034fa9` |
 
 ### Dengan KernelSU
 
@@ -63,10 +63,10 @@ cadangan yang sudah [diuji di HP](#uji-di-hp), dengan batas baterai 2 A.
 
 | Image | Commit kernel | Port KernelSU | SHA-256 |
 |---|---|---|---|
-| `boot-x666-4.19.191-20261230-1705-basisB-ksu.img` | `9927b00e9` | `761cd89fa` | `6ebacd19a2717b17687d4b1781b892d3f6fede3eb3b9d4a22078608eb9c7eb62` |
-| `boot-x666-4.19.191-20261230-1449-basisB-ksu.img` | `57970586a` | `761cd89fa` | `4ab786afb9a6859bb0131a5a997e241d22d577c387ec2843a2a485c7a68c114e` |
-| `boot-x666-4.19.191-20261230-1411-basisB-ksu.img` | `93d4f2560` | `761cd89fa` | `9925dec0dc098ea888089142d5868b05346dbdd6a7d9f6a615c03cb75cf7eea9` |
-| `boot-x666-4.19.191-20261230-1304-basisB-ksu.img` | `a64894c37` | `761cd89fa` | `cdb3dedf9a4792a7fcec1ae9e09c092e3355fe1a4c09e9b98fa2b5558083f7a0` |
+| `boot-x666-4.19.191-20261230-1705-basisB-ksu.img` | `d93524707` | `761cd89fa` | `6ebacd19a2717b17687d4b1781b892d3f6fede3eb3b9d4a22078608eb9c7eb62` |
+| `boot-x666-4.19.191-20261230-1449-basisB-ksu.img` | `8f5643e47` | `761cd89fa` | `4ab786afb9a6859bb0131a5a997e241d22d577c387ec2843a2a485c7a68c114e` |
+| `boot-x666-4.19.191-20261230-1411-basisB-ksu.img` | `9c4541f52` | `761cd89fa` | `9925dec0dc098ea888089142d5868b05346dbdd6a7d9f6a615c03cb75cf7eea9` |
+| `boot-x666-4.19.191-20261230-1304-basisB-ksu.img` | `b6998c7b0` | `761cd89fa` | `cdb3dedf9a4792a7fcec1ae9e09c092e3355fe1a4c09e9b98fa2b5558083f7a0` |
 
 Image `1705` menanam [tujuh driver konektivitas](CONNECTIVITY.md#driver-bawaan-di-kernel)
 dan menolak modul stock. Semua uji VM lulus, juga dengan KASAN dan lockdep.
@@ -78,16 +78,16 @@ Boot dan semua fungsinya di HP **NOT RUN**. MD5
 
 | Commit | Hasil |
 |---|---|
-| `165e14299` | Recovery tampil. Android meminta format data karena f2fs menolak opsi `tran_gc` |
-| `99fbf8008` | Boot selesai, `/data` terpasang, tidak ada permintaan format. Sentuh terdaftar dan satu siklus layar berhasil. Kemudian I/O macet |
-| `5c9a430d7` | 0 timeout eMMC dan 0 galat I/O selama 8 menit, layar mati 6 menit lalu menyala. Sentuh aman menurut pengguna. 3 dari 19 modul termuat. Suspend tanpa USB sekitar 288 dan 45 detik, bangun normal |
-| `a9f03577d` | 9 modul termuat. Wi-Fi 5 GHz tersambung, telepon, data seluler dan GPS bekerja, Bluetooth menyala. 0 timeout eMMC selama 6 menit. Speaker bisu dan flash tidak menyala |
-| `cebdc0f19` | Speaker bersuara, panggilan dan internet normal pada GSI Android 16. 9 modul termuat. 0 timeout eMMC dan 0 galat I/O selama 5 menit, tidak ada Oops atau CFI. Mikrofon, headset dan pasangan Bluetooth belum diuji |
-| `035d2dad5` | Dua kamera terdeteksi. Foto depan dan belakang, flash, senter serta video 1080p 29,9 fps dengan suara bekerja di aplikasi Aperture. 0 timeout eMMC, tidak ada WARNING atau Oops selama 3 menit. Autofokus belum pasti |
-| `a9f240ea6` | Sidik jari membuka HP, juga dari layar mati. 3 diterima dan 2 ditolak dalam sampel kecil, 0 crash HAL. 9 modul termuat. 0 timeout eMMC, tidak ada WARNING atau Oops selama 1 menit. Pendaftaran baru dan suspend lama belum diuji |
-| `73a0adccd` | Boot normal, 9 modul termuat, Wi-Fi tersambung. Charger dinding USB PD 5,5 menit: tetap 5 V, `setting:1000 1000`, baterai maksimum 0,967 A, 33,4 sampai 34,1 °C. Batas suhu terbaca `newState:3` dan `cc:0`. 0 timeout eMMC, tidak ada WARNING atau Oops setelah boot. Zona dingin dan panas serta buka kunci sidik jari tidak diuji |
-| `a64894c37` | Pengisian 5 V 2 A lolos 15 menit lewat charger USB PD dengan layar mati: `setting:3000 2000`, baterai maksimum 1,905 A, input 2,625 A, suhu 34,5 naik ke puncak 38,4 °C, kapasitas 62 sampai 71%. Batas arus dari `mtk-cooler-bcct` sampai ke charger, tetapi nilainya 2 A sehingga penurunan arus karena panas belum terbukti. Tidak restart, 0 timeout eMMC, tidak ada WARNING atau Oops. Arus turun bertahap ke 1,3 A, penyebabnya belum dipastikan. Layar menyala, pengisian sampai penuh dan charger bawaan belum diuji |
-| `a64894c37` dengan KernelSU | Boot selesai, manager v3.3.2 (32767) dikenali dan diberi root: `KernelSU: allow root for: 10204`. Aplikasi yang diizinkan mendapat shell `uid 0` dengan konteks `u:r:ksu:s0`, sedangkan proses utamanya tetap `untrusted_app`. SELinux tetap enforcing. 9 modul termuat, Wi-Fi tersambung, dua kamera terdeteksi, sidik jari 2 diterima dan 0 ditolak. 0 timeout eMMC, tidak ada WARNING, Oops atau CFI. Uptime baru sekitar 3 menit dan awal boot tidak terekam. Suspend lama, pengisian 2 A dan foto belum diuji pada varian ini |
+| `c1f3d6697` | Recovery tampil. Android meminta format data karena f2fs menolak opsi `tran_gc` |
+| `ab55ccbba` | Boot selesai, `/data` terpasang, tidak ada permintaan format. Sentuh terdaftar dan satu siklus layar berhasil. Kemudian I/O macet |
+| `c222f3894` | 0 timeout eMMC dan 0 galat I/O selama 8 menit, layar mati 6 menit lalu menyala. Sentuh aman menurut pengguna. 3 dari 19 modul termuat. Suspend tanpa USB sekitar 288 dan 45 detik, bangun normal |
+| `d3f7808e1` | 9 modul termuat. Wi-Fi 5 GHz tersambung, telepon, data seluler dan GPS bekerja, Bluetooth menyala. 0 timeout eMMC selama 6 menit. Speaker bisu dan flash tidak menyala |
+| `898115d2d` | Speaker bersuara, panggilan dan internet normal pada GSI Android 16. 9 modul termuat. 0 timeout eMMC dan 0 galat I/O selama 5 menit, tidak ada Oops atau CFI. Mikrofon, headset dan pasangan Bluetooth belum diuji |
+| `12eeb36af` | Dua kamera terdeteksi. Foto depan dan belakang, flash, senter serta video 1080p 29,9 fps dengan suara bekerja di aplikasi Aperture. 0 timeout eMMC, tidak ada WARNING atau Oops selama 3 menit. Autofokus belum pasti |
+| `3c8eb54a2` | Sidik jari membuka HP, juga dari layar mati. 3 diterima dan 2 ditolak dalam sampel kecil, 0 crash HAL. 9 modul termuat. 0 timeout eMMC, tidak ada WARNING atau Oops selama 1 menit. Pendaftaran baru dan suspend lama belum diuji |
+| `60f526589` | Boot normal, 9 modul termuat, Wi-Fi tersambung. Charger dinding USB PD 5,5 menit: tetap 5 V, `setting:1000 1000`, baterai maksimum 0,967 A, 33,4 sampai 34,1 °C. Batas suhu terbaca `newState:3` dan `cc:0`. 0 timeout eMMC, tidak ada WARNING atau Oops setelah boot. Zona dingin dan panas serta buka kunci sidik jari tidak diuji |
+| `b6998c7b0` | Pengisian 5 V 2 A lolos 15 menit lewat charger USB PD dengan layar mati: `setting:3000 2000`, baterai maksimum 1,905 A, input 2,625 A, suhu 34,5 naik ke puncak 38,4 °C, kapasitas 62 sampai 71%. Batas arus dari `mtk-cooler-bcct` sampai ke charger, tetapi nilainya 2 A sehingga penurunan arus karena panas belum terbukti. Tidak restart, 0 timeout eMMC, tidak ada WARNING atau Oops. Arus turun bertahap ke 1,3 A, penyebabnya belum dipastikan. Layar menyala, pengisian sampai penuh dan charger bawaan belum diuji |
+| `b6998c7b0` dengan KernelSU | Boot selesai, manager v3.3.2 (32767) dikenali dan diberi root: `KernelSU: allow root for: 10204`. Aplikasi yang diizinkan mendapat shell `uid 0` dengan konteks `u:r:ksu:s0`, sedangkan proses utamanya tetap `untrusted_app`. SELinux tetap enforcing. 9 modul termuat, Wi-Fi tersambung, dua kamera terdeteksi, sidik jari 2 diterima dan 0 ditolak. 0 timeout eMMC, tidak ada WARNING, Oops atau CFI. Uptime baru sekitar 3 menit dan awal boot tidak terekam. Suspend lama, pengisian 2 A dan foto belum diuji pada varian ini |
 
 ### Modul Wi-Fi dan Bluetooth ditolak
 
@@ -97,12 +97,12 @@ wmt_drv: disagrees about version of symbol remap_pfn_range
 
 Modul di HP dibuat untuk kernel April 2023, sedangkan CRC kernel ini dicocokkan
 dengan kernel Juni 2024. [Penyebab dan perbaikannya](ABI.md#dua-versi-kernel-stock)
-ada di `a9f03577d`. Di HP semua modul konektivitas termuat.
+ada di `d3f7808e1`. Di HP semua modul konektivitas termuat.
 
 ### Speaker bisu
 
 Codec bekerja, tetapi amplifier luar tidak pernah dinyalakan. Log stock mencetak
-`tran_ext_amp_switch+++ ON`, kernel ini tidak. Sakelarnya diport di `cebdc0f19`:
+`tran_ext_amp_switch+++ ON`, kernel ini tidak. Sakelarnya diport di `898115d2d`:
 
 | Mode | Pulsa GPIO |
 |---|---|
@@ -115,13 +115,13 @@ mati enam kali sesuai pemakaian.
 
 ### Kamera
 
-Tiga sensor diport sejak `f6abd413e`: S5KJN1 sebagai kamera utama, GC08A3
+Tiga sensor diport sejak `f9ddfff50`: S5KJN1 sebagai kamera utama, GC08A3
 sebagai kamera depan dan GC6133 sebagai sensor cahaya. Kernel OPPO tidak
 memiliki ketiganya. Flash AW36514 sudah ada, tetapi Android baru menampilkan
 senter bila HAL menemukan kamera.
 
 Pustaka kamera vendor memasangkan S5KJN1 dengan lensa **AW8601WAF**. Driver ini
-juga tidak ada di kernel OPPO dan ditambahkan di `035d2dad5`.
+juga tidak ada di kernel OPPO dan ditambahkan di `12eeb36af`.
 
 [Uji banding](TESTING.md#kamera) dengan kernel HP lulus, dan kedua kamera
 bekerja di HP. Yang masih terbuka:
@@ -146,11 +146,11 @@ elemen peta BPF selain elemen 0. `netd` menulis elemen 1 dari
 di kernel stock. Proyek [mtk-bpf-patcher](https://github.com/R0rt1z2/mtk-bpf-patcher)
 menghapus pemeriksaan itu dari biner.
 
-`bf60568fe` mengembalikan kode Linux 4.19.191. Uji `bpf array` gagal dengan
+`4d7c9b904` mengembalikan kode Linux 4.19.191. Uji `bpf array` gagal dengan
 `EINVAL` pada kode lama dan lulus pada kode baru.
 
 **Hasil di HP belum membuktikan perbaikan ini.** Internet di GSI Android 16
-bekerja pada `cebdc0f19` dan `035d2dad5`, tetapi juga pada `a9f03577d` yang masih
+bekerja pada `898115d2d` dan `12eeb36af`, tetapi juga pada `d3f7808e1` yang masih
 memakai kode lama. Batas data per aplikasi dan statistik pemakaian belum dicek.
 
 **Android 17 mungkin butuh lebih dari ini.** `NetBpfLoad` resmi di cabang
@@ -190,7 +190,7 @@ Contoh dump di patch upstream juga berasal dari controller MediaTek dengan
 `HALT` aktif. Dua lainnya muncul sekitar 61 detik setelah pemulihan dengan
 `HALT` nol. Keduanya diduga akibat lanjutan, tetapi belum terbukti.
 
-**Perbaikan:** `c65a8d4d3`. `__cqhci_enable()` sekarang identik dengan stock
+**Perbaikan:** `a78604187`. `__cqhci_enable()` sekarang identik dengan stock
 per instruksi, dan [uji HALT](TESTING.md#antrean-emmc) mengulang bug pada kode
 lama. Di HP tidak ada timeout selama 8 menit. Suspend penuh tanpa USB dan
 beban I/O berat belum diuji.
@@ -203,20 +203,20 @@ waktu pada `msdc_reset_hw()`. Keduanya belum diport.
 - Sembilan modul fitur Transsion masih [kekurangan simbol](ABI.md#hasil) dan
   tidak akan termuat. Modul ini tidak dibutuhkan Wi-Fi atau Bluetooth.
 - Stock memakai GC f2fs dari `tran_gc_ko`. Kernel ini memakai thread bawaan.
-- HAL fingerprint crash berulang pada `035d2dad5` karena drivernya belum ada.
-  Driver FocalTech ditambahkan di `a9f240ea6` dan
+- HAL fingerprint crash berulang pada `12eeb36af` karena drivernya belum ada.
+  Driver FocalTech ditambahkan di `3c8eb54a2` dan
   crash tidak muncul lagi.
 - Swap nol, banjir log `mtk_dbgtop_dfd_timeout` dan `mtk_eara_thermal` juga
   terjadi pada stock di HP ini, jadi bukan regresi.
 
 ### Koreksi format f2fs
 
-Catatan sebelumnya dan pesan commit `99fbf8008` menyebut format disk sama
+Catatan sebelumnya dan pesan commit `ab55ccbba` menyebut format disk sama
 dengan stock. **Itu salah.** Alat banding memotong fungsi kernel kita.
 Setelah diperbaiki, stock ternyata menyimpan flag inode `0x80` dan satu nilai
 16 bit yang tidak dikenal kernel kita. Keduanya terkait file terkompresi.
 
-- Flag `0x80` sekarang dipertahankan sejak `5c9a430d7`.
+- Flag `0x80` sekarang dipertahankan sejak `c222f3894`.
 - Nilai 16 bit tidak ditulis ulang oleh kernel ini, jadi isinya tetap.
 - Algoritma kompresi keempat milik stock masih ditolak. File seperti itu akan
   dianggap rusak saat dibuka. Opsi mount X666 tidak mengaktifkan kompresi.

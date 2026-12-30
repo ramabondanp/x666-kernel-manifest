@@ -104,7 +104,7 @@ Kontrol amplifier `tran_audio` sudah diport dan bekerja di HP.
 5. 🧪 Port pengisian USB PD. Stock hanya memakai 5 V, dengan arus baterai
    sampai 3 A. Lulus uji banding dan uji host, belum diuji di HP.
 6. 🧪 Aktifkan TC30 dan HVDCP 2.0 dengan arus baterai tetap paling tinggi 2 A.
-   Aktif sejak `57970586a` atas keputusan pemilik HP, sebelum diukur di HP.
+   Aktif sejak `8f5643e47` atas keputusan pemilik HP, sebelum diukur di HP.
    Tegangan, arus dan suhu masih harus diukur.
 7. Naikkan arus baterai ke 3,15 A bila langkah 6 lolos.
 

@@ -42,7 +42,7 @@ menjadi cadangan.
 Ketujuh driver ada di `drivers/misc/mediatek/connectivity/drv`, satu commit per
 driver. Kode untuk chip lain, alat bantu dan kode uji tidak ikut diimpor.
 
-Dibangun pada `5901bc33c` dengan config HP, LTO dan CFI, tanpa peringatan baru.
+Dibangun pada `587331b59` dengan config HP, LTO dan CFI, tanpa peringatan baru.
 CRC semua simbol yang diimpor cocok dengan kernelnya. CRC itu juga sama dengan
 yang diminta modul stock, kecuali `remap_pfn_range` yang
 [sudah diketahui berbeda](ABI.md). **NOT RUN:** memuat modul di HP.
@@ -56,7 +56,7 @@ putaran lulus. Wi-Fi gagal menyala dengan bersih karena chip tidak ada.
 
 | Temuan | Berlaku juga di stock | Tindakan |
 |---|---|---|
-| `mtk_emimpu_free_region()` membebaskan pointer acak bila EMI MPU tidak ada | Ya | Diperbaiki pada `c244ace80` |
+| `mtk_emimpu_free_region()` membebaskan pointer acak bila EMI MPU tidak ada | Ya | Diperbaiki pada `c15034453` |
 | Tanpa node `consys` di DT, `mtk_wcn_consys_hw_init()` jatuh | Ya | Dibiarkan, node itu selalu ada di HP |
 | Melepas `gps_drv` memunculkan peringatan. Setelah semua modul dimuat ulang, membaca perangkatnya bisa menjatuhkan kernel | Ya | Dibiarkan, modul tidak dilepas di Android |
 
@@ -210,7 +210,7 @@ assembly dan makro.
 
 ## Konflik merge
 
-Merge percobaan tag AOSP ke commit `57970586a` konflik di 41 berkas. Hasilnya
+Merge percobaan tag AOSP ke commit `8f5643e47` konflik di 41 berkas. Hasilnya
 belum dikompilasi. Berkas yang tergabung otomatis juga perlu diperiksa.
 
 | Bagian | Jumlah | Berkas | Selesai |

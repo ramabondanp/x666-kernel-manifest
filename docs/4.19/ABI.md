@@ -3,11 +3,11 @@
 [Rencana M1](PLAN.md#m1--build-dasar) · [Status](STATUS.md) · [Pin](SOURCES.md)
 
 **CRC semua modul konektivitas stock cocok dengan kernel April 2023 di HP**
-sejak commit `a9f03577d`. Memuat modulnya di kernel ini belum diuji.
+sejak commit `d3f7808e1`. Memuat modulnya di kernel ini belum diuji.
 
 ## Dua versi kernel stock
 
-| Kernel stock | Dipakai | Beda dari `5c9a430d7` | Beda dari `a9f03577d` |
+| Kernel stock | Dipakai | Beda dari `c222f3894` | Beda dari `d3f7808e1` |
 |---|---|---|---|
 | 21 April 2023 | HP, dengan vendor 230508V1046 | 538 | **405** |
 | 11 Juni 2024 | Dump 240611V1062 | **405** | 538 |
@@ -27,7 +27,7 @@ belum diperiksa langsung.
 
 Tabel ini membandingkan dengan kernel 11 Juni 2024.
 
-| Pemeriksaan | Build dasar `abafe1bc1` | Setelah penyesuaian `dff40a917` |
+| Pemeriksaan | Build dasar `5966f69dd` | Setelah penyesuaian `3f05e07c4` |
 |---|---|---|
 | Ekspor stock yang ada di build | 12.157 dari 12.434 | 12.157 dari 12.434 |
 | CRC cocok | 4.474 | **11.753** |
@@ -43,7 +43,7 @@ Tabel ini membandingkan dengan kernel 11 Juni 2024.
 | `connfem.ko` | 51 | 24 | 0 |
 | `wmt_chrdev_wifi.ko` | 38 | 12 | 0 |
 
-Pada `3259e2a37` dua simbol lagi cocok dan satu lagi berbeda, yaitu
+Pada `8908b8494` dua simbol lagi cocok dan satu lagi berbeda, yaitu
 `ovt_tcm_add_module`. Tidak ada modul stock yang memakainya.
 
 Sisa simbol yang berbeda berada di driver, terutama Mali, charger, MMC, UFS, LED dan
