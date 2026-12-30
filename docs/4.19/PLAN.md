@@ -22,7 +22,7 @@ ditinjau lagi hanya bila HAL atau sistem stock terbukti membutuhkannya.
 | [M6](#m6--kamera-flash-dan-fingerprint) | Kamera, flash dan fingerprint | Ya | Berjalan, kamera, flash dan fingerprint bekerja di HP |
 | [M7](#m7--keamanan-dan-rilis) | Patch keamanan dan rilis | Ya | Belum mulai |
 
-| [M8](#m8--konektivitas-built-in-dan-419325) | Konektivitas built-in dan 4.19.325 | Ya | Usulan |
+| [M8](#m8--konektivitas-built-in-dan-419325) | Konektivitas built-in dan 4.19.325 | Ya | Berjalan |
 
 M4–M6 dapat bertukar urutan setelah M3 selesai.
 
@@ -166,7 +166,7 @@ dibagikan kepada orang lain.
 
 ## M8 — Konektivitas built-in dan 4.19.325
 
-**Usulan, belum mulai.** Driver konektivitas dari source menggantikan tujuh
+**Berjalan.** Driver konektivitas dari source menggantikan tujuh
 modul stock, lalu kernel dinaikkan ke 4.19.325. Langkah dan hasilnya dicatat di
 [progres konektivitas](CONNECTIVITY.md).
 

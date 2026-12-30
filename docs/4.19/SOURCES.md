@@ -72,7 +72,7 @@ rekonstruksi komunitas sehingga tetap perlu dibandingkan dengan stock.
 
 ## Konektivitas
 
-Calon source dari [modul OPPO MT6833](https://github.com/oppo-source/android_kernel_modules_oppo_mt6833),
+Enam driver selain Wi-Fi diimpor dari [modul OPPO MT6833](https://github.com/oppo-source/android_kernel_modules_oppo_mt6833),
 cabang `oppo/mt6833_s_12.1_oppo_k10_5g` pada
 `5e269ef92d9c0d56f3c7331bcf9933a0ad8667a4`. Alasan pemilihannya ada di
 [progres konektivitas](CONNECTIVITY.md#donor).

@@ -2,8 +2,9 @@
 
 [Rencana M8](PLAN.md#m8--konektivitas-built-in-dan-419325) · [CRC dan struct](ABI.md) · [Pin](SOURCES.md#konektivitas)
 
-**Belum mulai.** Donor sudah dipilih dan dampak merge sudah diukur. Belum ada
-kode yang diimpor. HP masih memakai modul stock.
+**Berjalan.** Enam dari tujuh driver sudah diimpor dan terbangun sebagai modul.
+Driver Wi-Fi menunggu [keputusan donor](#donor-wi-fi). Opsi
+`CONFIG_MTK_COMBO_DRV` mati secara bawaan, jadi HP masih memakai modul stock.
 
 Tujuannya mengganti tujuh modul stock dengan driver dari source, supaya kernel
 tidak lagi terikat pada CRC stock.
@@ -12,13 +13,15 @@ tidak lagi terikat pada CRC stock.
 
 | Langkah | Selesai bila | Status |
 |---|---|---|
-| 1. Impor source | Source donor ada di repo kernel pada commit tersendiri | ⬜ |
-| 2. Build sebagai modul | Tujuh modul terbangun dengan LTO dan CFI tanpa peringatan baru | ⬜ |
-| 3. Banding dengan stock | Selisih fungsi dan config dijelaskan, selisih Transsion diport | ⬜ |
+| 1. Impor source | Source donor ada di repo kernel pada commit tersendiri | 🔄 6 dari 7 |
+| 2. Build sebagai modul | Tujuh modul terbangun dengan LTO dan CFI tanpa peringatan baru | 🔄 6 dari 7 |
+| 3. Banding dengan stock | Selisih fungsi dan config dijelaskan, selisih Transsion diport | 🔄 Baru nama fungsi |
 | 4. Built-in | Kernel tertaut, `insmod` dari init vendor gagal dengan bersih | ⬜ |
 | 5. Uji di HP | Semua baris di [uji fungsi](#uji-di-hp) lulus | ⬜ |
 | 6. Merge 4.19.325 | Konflik selesai, semua uji banding dan VM lulus | ⬜ |
 | 7. Uji ulang di HP | Uji fungsi lulus pada 4.19.325 | ⬜ |
+
+✅ selesai, 🔄 berjalan, ⬜ belum.
 
 Langkah 5 dan 7 memakai image yang berbeda, supaya penyebab kerusakan jelas.
 Langkah 6 juga bisa berjalan tanpa langkah 1 sampai 5 bila
@@ -29,13 +32,32 @@ menjadi cadangan.
 
 | Driver | Modul stock | Impor | Build | Banding | Built-in | HP |
 |---|---|---|---|---|---|---|
-| Inti konektivitas | `wmt_drv.ko` | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| Penguat antena | `connfem.ko` | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| Penghubung Wi-Fi | `wmt_chrdev_wifi.ko` | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| Inti konektivitas | `wmt_drv.ko` | ✅ | ✅ | [Kurang 13](#selisih-dengan-stock) | ⬜ | ⬜ |
+| Penguat antena | `connfem.ko` | ✅ | ✅ | Fungsi sama | ⬜ | ⬜ |
+| Penghubung Wi-Fi | `wmt_chrdev_wifi.ko` | ✅ | ✅ | Fungsi sama | ⬜ | ⬜ |
 | Wi-Fi | `wlan_drv_gen4m.ko` | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| Bluetooth | `bt_drv_connac1x.ko` | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| GPS | `gps_drv.ko` | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| Radio FM | `fmradio_drv_mt6631.ko` | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| Bluetooth | `bt_drv_connac1x.ko` | ✅ | ✅ | Fungsi sama | ⬜ | ⬜ |
+| GPS | `gps_drv.ko` | ✅ | ✅ | Fungsi sama | ⬜ | ⬜ |
+| Radio FM | `fmradio_drv_mt6631.ko` | ✅ | ✅ | [Kurang GPIO FM](#selisih-dengan-stock) | ⬜ | ⬜ |
+
+Keenam driver ada di `drivers/misc/mediatek/connectivity/drv`, satu commit per
+driver. Kode untuk chip lain, alat bantu dan kode uji tidak ikut diimpor.
+
+Dibangun pada `16cc134f0` dengan config HP, LTO dan CFI, tanpa peringatan baru.
+CRC semua simbol yang diimpor cocok dengan kernelnya. CRC itu juga sama dengan
+yang diminta modul stock, kecuali `remap_pfn_range` yang
+[sudah diketahui berbeda](ABI.md). **NOT RUN:** memuat modul di VM dan di HP.
+
+## Selisih dengan stock
+
+Dibandingkan dari nama fungsi, ekspor dan impor simbol. Isi fungsi belum
+dibandingkan.
+
+| Modul | Yang belum ada |
+|---|---|
+| `wmt_drv` | Sembilan fungsi GPIO FM tambahan Transsion: `BIRD_FM_EN`, `BIRD_FM_UNANBLE`, `FM_GPIO_FUNC_ENABLE`, `FM_GPIO_FUNC_DISABLE`, `fm_gpio_init`, `fm_gpio_func_init` dan tiga `fm_exclusion_lna_*` |
+| `wmt_drv` | `connsys_pm_notifier_callback`, `mtk_wcn_consys_wakeup_btif_irq_pull_low`, `mark_nfbd_module_errorcode`, `_mt_combo_plt_do_deep_idle` |
+| `fmradio_drv_mt6631` | Panggilan ke `BIRD_FM_EN`, `BIRD_FM_UNANBLE`, `fm_gpio_init` dan `mark_nfbd_module_errorcode` |
 
 ## Donor
 
@@ -51,11 +73,34 @@ modul stock yang tidak ada di source K10:
 
 | Modul | Fungsi stock | Tidak ada di K10 |
 |---|---|---|
-| `wlan_drv_gen4m` | 3.722 | 25 |
+| `wlan_drv_gen4m` | 3.722 | 22 |
 | `wmt_drv` | 1.265 | 14, sebagian besar GPIO FM |
 | `fmradio_drv_mt6631`, `gps_drv`, `wmt_chrdev_wifi`, `connfem`, `bt_drv_connac1x` | 509 | Tidak ada selain fungsi buatan kernel |
 
 Angka ini hanya membandingkan nama. Isi fungsi belum dibandingkan.
+
+### Donor Wi-Fi
+
+Cabang Motorola `android-12-release-s1rs32.38-20-9`, commit
+`aadf50d216ced619456f3058726005cc3216a8fe`, ternyata lebih dekat ke stock.
+**Belum diimpor.** Donor yang disetujui baru K10.
+
+| Pemeriksaan | OPPO K10 | Motorola |
+|---|---|---|
+| Baris cocok | 52 dari 136 | 70 dari 136 |
+| Fungsi stock yang tidak ada di source | 22 | 17 |
+| Tambahan merek | Berkas khusus OPPO wajib dilepas agar terbangun | Beberapa opsi di Makefile |
+| Hasil build | Berhenti di satu berkas yang meminta header OPPO | Terbangun setelah dua berkas disesuaikan |
+
+Pada build Motorola, 5.781 dari 5.804 data bernama sama juga berukuran sama
+dengan stock. Sisanya terutama tabel negara dan kanal, yang harus mengikuti
+stock.
+
+**Lisensi:** `include/wsys_cmd_handler_fw.h` di kedua donor melarang penyalinan
+tanpa perjanjian dengan MediaTek, jadi berkas itu tidak boleh diimpor. Versi
+BSD-2-Clause tersedia di cabang Motorola `android-15-release-v2uis35.43-12-4-1`
+(`3a5792761d9068c42fd830e214ca57e0b39b69c4`). Sebanyak 180 dari 196 definisinya
+sama. Sisanya perlu disesuaikan dengan firmware HP.
 
 ## Yang harus dijaga
 
@@ -130,4 +175,5 @@ belum dikompilasi. Berkas yang tergabung otomatis juga perlu diperiksa.
 
 | Tanggal | Hasil |
 |---|---|
+| 30 Desember 2026 | Enam driver K10 diimpor dan dibangun sebagai modul, donor Wi-Fi Motorola diuji lokal |
 | 30 Desember 2026 | Donor OPPO dan OnePlus dibandingkan, dampak CRC diukur, merge percobaan dijalankan |
