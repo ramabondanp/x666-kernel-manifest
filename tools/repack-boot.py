@@ -15,7 +15,13 @@ import sys
 import zlib
 from pathlib import Path
 
-STOCK = "bc82706fcf48e5f4f0587b69cecf2111bf7d67e4a435d1dcbf5e837c11b479c7"
+BASES = {
+    "bc82706fcf48e5f4f0587b69cecf2111bf7d67e4a435d1dcbf5e837c11b479c7":
+        "X666-GL 240611V1062",
+    # Kernelnya sudah dipatch APatch, tetapi kernel memang diganti.
+    "f92ae0e4c55406dc0ddbeef1ece7ffcea5a16f3e57f51c37668eef33ada6add9":
+        "X666B-OP 230421V964",
+}
 HEADER = 1660
 # Pengisian cepat nonaktif sampai M5, lihat docs/4.19/PLAN.md.
 NEEDED = ("LTO_CLANG", "CFI_CLANG", "MODVERSIONS", "ARCH_MEDIATEK",
@@ -75,8 +81,10 @@ def main():
     args = parser.parse_args()
 
     data = Path(args.stock).read_bytes()
-    if hashlib.sha256(data).hexdigest() != STOCK:
-        raise SystemExit("boot.img bukan versi acuan")
+    base = BASES.get(hashlib.sha256(data).hexdigest())
+    if base is None:
+        raise SystemExit("boot.img tidak dikenal")
+    print(f"Basis: {base}")
     boot = Boot(data)
     if boot.header[ID:ID + 20] != boot.digest():
         raise SystemExit("ID header stock tidak cocok dengan isinya")
