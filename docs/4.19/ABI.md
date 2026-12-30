@@ -2,10 +2,30 @@
 
 [Rencana M1](PLAN.md#m1--build-dasar) · [Status](STATUS.md) · [Pin](SOURCES.md)
 
-**CRC semua modul konektivitas stock sudah cocok** pada commit `dff40a917`.
-Memuat modulnya di kernel ini belum diuji.
+**CRC semua modul konektivitas stock cocok dengan kernel April 2023 di HP**
+sejak commit `a9f03577d`. Memuat modulnya di kernel ini belum diuji.
+
+## Dua versi kernel stock
+
+| Kernel stock | Dipakai | Beda dari `5c9a430d7` | Beda dari `a9f03577d` |
+|---|---|---|---|
+| 21 April 2023 | HP, dengan vendor 230508V1046 | 538 | **405** |
+| 11 Juni 2024 | Dump 240611V1062 | **405** | 538 |
+
+Kernel 2024 memuat perbaikan keamanan `2555283eb40d` yang mengubah
+`anon_vma`. Kernel 2023 belum. Perbaikan itu tetap dipertahankan, tetapi field
+barunya diletakkan di posisi `degree` dan akhir struct, lalu disembunyikan dari
+perhitungan CRC. Offset field lama tidak berubah.
+
+**Akibatnya modul dari firmware 240611 ditolak kernel ini.** Bila firmware HP
+diperbarui, kembalikan tata letak `anon_vma` dari upstream.
+
+Daftar simbol yang dibutuhkan diambil dari modul 240611. Modul 230508 sendiri
+belum diperiksa langsung.
 
 ## Hasil
+
+Tabel ini membandingkan dengan kernel 11 Juni 2024.
 
 | Pemeriksaan | Build dasar `abafe1bc1` | Setelah penyesuaian `dff40a917` |
 |---|---|---|

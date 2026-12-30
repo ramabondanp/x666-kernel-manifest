@@ -103,3 +103,10 @@ python3 tools/repack-boot.py boot.img out/arch/arm64/boot/Image.gz boot-x666.img
 `ikconfig` dan `boot.img` berasal dari [dump acuan](SOURCES.md#firmware-stock).
 Alat pengemas menolak kernel dengan LTO, CFI, sentuh atau panel mati, serta
 kernel dengan pengisian cepat aktif.
+
+Nama rilis kernel adalah `4.19.191-x666-rama982`. Modul stock dengan vermagic
+`4.19.191+` tetap diterima karena kernel mengabaikan nama rilis pada modul
+yang punya CRC.
+
+LTO wajib aktif untuk image HP. Modul stock memakai CFI, dan CFI membutuhkan LTO.
+Build VM tidak memakai LTO.
