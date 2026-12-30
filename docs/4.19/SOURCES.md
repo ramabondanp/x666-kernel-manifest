@@ -65,5 +65,5 @@ bukti kode stock. Ramdisk dan DTB-nya dipakai sebagai basis image uji.
 | `boot.img`, 40 MiB | `f92ae0e4c55406dc0ddbeef1ece7ffcea5a16f3e57f51c37668eef33ada6add9` |
 
 DTB dan fstab identik dengan dump. Config X666B menambah NFC NXP, yang tidak
-ada di X666 dan tidak diport. Pengguna melaporkan firmware X666 non-B boot
-normal di HP ini.
+ada di X666 dan tidak diport. System dan vendor di HP adalah
+`X666-GL 230508V1046`, belum ada di daftar sumber.

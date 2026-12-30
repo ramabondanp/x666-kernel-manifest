@@ -2,8 +2,8 @@
 
 [Rencana](PLAN.md) · [Analisis](ANALYSIS.md)
 
-**M3 berjalan. Di HP, kernel sudah boot sampai recovery. Android belum masuk
-karena `/data` ditolak, dan [perbaikannya](#uji-di-hp) menunggu dites.**
+**M3 berjalan. Android sudah boot di HP, tetapi [antrean eMMC macet](#antrean-emmc-macet).
+Jangan pasang image kandidat sampai masalah ini selesai.**
 Diperbarui 30 Desember 2026.
 
 | Pemeriksaan | Status |
@@ -22,15 +22,15 @@ Diperbarui 30 Desember 2026.
 | Uji host parser firmware, batas arus dan suhu | Lulus, lihat [lapis 3](TESTING.md#lapis-3-uji-host) |
 | Kernel HP kandidat di QEMU | Berhenti di titik yang sama dengan stock karena hardware MediaTek tidak ada. Tidak ada galat sebelum itu |
 | Pengisian daya | Dibatasi 5 V 1 A, Pump Express dan arus PD nonaktif |
-| Boot di HP | Recovery tampil pada `165e14299`. Android meminta format data |
+| Boot di HP | Android boot dan `/data` terpasang pada `99fbf8008`, lalu I/O macet |
 | Fungsi di HP | **NOT RUN** |
 | Status bootloader | Terbuka, dilaporkan pengguna |
-| Kecocokan firmware HP dengan dump | `boot` HP berasal dari X666B-OP 230421V964, dump dari X666-GL 240611V1062. DTB dan fstab identik |
+| Kecocokan firmware HP dengan dump | Tidak sama. System dan vendor HP X666-GL 230508V1046, basis `boot` X666B-OP 230421V964, dump X666-GL 240611V1062 |
 | Uji pemulihan HP | Flash `boot` stock mengembalikan HP normal, data utuh, dilaporkan pengguna |
 
 ## Image kandidat
 
-Ikuti [panduan uji](FLASH.md) sebelum memakainya.
+**Jangan dipakai.** Semua image di bawah ini memakai kode eMMC yang sama.
 
 | Image | Commit kernel | Basis | SHA-256 |
 |---|---|---|---|
@@ -40,23 +40,45 @@ Ikuti [panduan uji](FLASH.md) sebelum memakainya.
 
 ## Uji di HP
 
-Dua image `165e14299` memberi hasil yang sama: menu recovery tampil, tetapi
-Android berhenti dan recovery meminta format data. Mengganti basis `boot`
-tidak mengubah hasil, jadi penyebabnya ada di kernel.
+| Commit | Hasil |
+|---|---|
+| `165e14299` | Recovery tampil. Android meminta format data karena f2fs menolak opsi `tran_gc` |
+| `99fbf8008` | Boot selesai, `/data` terpasang, tidak ada permintaan format. Sentuh terdaftar dan satu siklus layar berhasil. Kemudian I/O macet |
 
-- **Penyebab yang ditemukan:** fstab stock memasang `/data` dengan opsi
-  `tran_gc` buatan Transsion. f2fs kita menolak opsi itu dengan `EINVAL`.
-  Uji VM mereproduksinya:
+### Antrean eMMC macet
 
-  ```
-  F2FS-fs (vdb): Unrecognized mount option "tran_gc" or missing value
-  ```
+Dalam lima menit terjadi lima timeout, masing-masing diikuti pemulihan:
 
-- **Perbaikan:** `99fbf8008` menerima opsi tersebut dan memakai thread GC
-  bawaan. Stock juga memakai thread bawaan bila modul `tran_gc_ko` tidak
-  dimuat.
-- **Format disk:** banding fungsi f2fs dan fscrypt dengan stock tidak
-  menemukan perbedaan format. Selisihnya ada pada pemeriksaan `WARN`, ioctl
-  dan jadwal GC.
-- **Belum terbukti di HP.** Log dari HP belum ada, jadi bisa saja masih ada
-  penyebab lain sesudahnya.
+```
+cqhci: timeout for tag 7
+Doorbell 0x0000ffff | TCN 0 | Dev queue 0 | Dev Pend 0
+running CQE recovery
+```
+
+- 16 perintah sudah masuk ke controller, tetapi tidak satu pun sampai ke
+  antrean eMMC. Tidak ada galat CRC. Setiap timeout menahan I/O sekitar
+  60 detik, cocok dengan Android yang berhenti merespons.
+- Timeout pertama terjadi saat layar menyala. Layar mati bukan pemicunya.
+- Bit `HALT` pada dump belum bisa dijadikan petunjuk karena pemulihan bisa
+  berjalan bersamaan dengan pencetakan register.
+- **Penyebab belum diketahui.** Fungsi CQHCI, suspend MSDC, tabel clock dan
+  tabel quirk eMMC sama dengan stock.
+- Perbedaan nyata di sekitarnya: stock turun dari HS400 bila tuning ulang
+  gagal, memberi batas waktu pada `msdc_reset_hw()` dan mencetak register
+  MSDC. Ketiganya belum ada di source dan belum terbukti terkait.
+
+### Masalah lain
+
+- `bt_drv_connac1x` gagal karena simbol `wmt_drv` tidak ada, jadi `wmt_drv`
+  tidak termuat. Modul dari dump tidak kekurangan simbol dan CRC-nya cocok,
+  tetapi modul di HP berasal dari firmware lain dan belum diperiksa.
+- Swap tidak aktif walaupun `zram0` ada.
+- HAL fingerprint crash berulang karena driver belum diport.
+
+### Koreksi format f2fs
+
+Catatan sebelumnya dan pesan commit `99fbf8008` menyebut format disk sama
+dengan stock. **Itu salah.** Alat banding memotong fungsi kernel kita.
+Setelah diperbaiki, stock ternyata menyimpan flag inode `0x80` dan satu nilai
+16 bit yang tidak dikenal kernel kita. Keduanya tampak terkait file
+terkompresi. Port bagian ini sebelum uji berikutnya agar data tidak rusak.

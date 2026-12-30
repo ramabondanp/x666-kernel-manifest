@@ -1,5 +1,7 @@
 # Uji image di HP
 
+**Hentikan pemasangan image untuk sementara.** Lihat [antrean eMMC macet](STATUS.md#antrean-emmc-macet).
+
 [Status](STATUS.md) · [Cara uji](TESTING.md) · [Rencana M3](PLAN.md#m3--boot-layar-dan-sentuh)
 
 **Hanya untuk Infinix X666 dengan bootloader terbuka. Basis image harus sama
