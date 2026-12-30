@@ -35,7 +35,7 @@ MT6833. Vendor belum terlihat merilis source kernel perangkat ini.
 | Pengisian cepat | ❌ | Sengaja dimatikan demi keamanan |
 | Kamera depan dan belakang | ✅ | Foto dan video 1080p 30 fps |
 | Autofokus | 🧪 | Lensa bergerak, fokus di tempat redup masih buram |
-| Fingerprint | ❌ | Driver belum diport |
+| Fingerprint | 🧪 | Driver FocalTech sudah masuk, belum diuji di HP |
 | Fitur tambahan Transsion | ❌ | GC, memfusion dan sejenisnya |
 
 Image dan bukti uji ada di [status](docs/4.19/STATUS.md). NFC hanya ada di

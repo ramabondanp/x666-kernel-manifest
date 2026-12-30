@@ -14,12 +14,12 @@ Diperbarui 30 Desember 2026.
 | Simbol kernel stock dipulihkan | Selesai, alamat diperiksa |
 | `Image` stock di QEMU | Boot sebagian, tidak mencapai PID 1 |
 | Config stock dengan Clang r383902 | Hanya 86 opsi yang tidak dikenal hilang. LTO dan CFI aktif |
-| Build dari source | Lulus dengan LTO dan CFI pada commit `035d2dad5`, termasuk flash, panel, sentuh, tiga sensor kamera dan lensa AW8601W |
+| Build dari source | Lulus dengan LTO dan CFI pada commit `a9f240ea6`, termasuk flash, panel, sentuh, tiga sensor kamera, lensa AW8601W dan sidik jari |
 | Dua build dari nol (`abafe1bc1`) | Config dan semua CRC identik. Isi `Image` berbeda pada nama internal ThinLTO, penyebabnya belum dipastikan |
 | CRC terhadap modul stock | Semua modul konektivitas cocok dengan kernel HP. [405 simbol driver](ABI.md#hasil) masih berbeda |
 | Memuat modul stock | **NOT RUN** |
-| Uji banding fungsi dengan stock | Lulus untuk [flash, panel, sentuh, amplifier speaker dan kamera](TESTING.md#lapis-2-banding-dengan-stock). Driver lain **NOT RUN** |
-| VM dengan config khusus | Semua [uji VM](TESTING.md#lapis-4-qemu) lulus pada `bf60568fe`. Tidak diulang untuk kamera karena config VM tidak memuat drivernya. Varian KASAN dan lockdep terakhir lulus pada `b1a8adc4c` |
+| Uji banding fungsi dengan stock | Lulus untuk [flash, panel, sentuh, amplifier speaker, kamera dan sidik jari](TESTING.md#lapis-2-banding-dengan-stock). Driver lain **NOT RUN** |
+| VM dengan config khusus | Semua [uji VM](TESTING.md#lapis-4-qemu) lulus pada `bf60568fe`. Tidak diulang untuk kamera dan sidik jari karena config VM tidak memuat drivernya. Varian KASAN dan lockdep terakhir lulus pada `b1a8adc4c` |
 | Swap zram di VM saat RAM penuh | Gagal menulis. Terjadi juga pada `abafe1bc1`, jadi bukan akibat perubahan struct. Belum ditangani |
 | Uji host parser firmware, batas arus dan suhu | Lulus, lihat [lapis 3](TESTING.md#lapis-3-uji-host) |
 | Kernel HP kandidat di QEMU | Berhenti di titik yang sama dengan stock karena hardware MediaTek tidak ada. Tidak ada galat sebelum itu |
@@ -34,10 +34,11 @@ Diperbarui 30 Desember 2026.
 
 **Hanya image pertama yang perlu dites.** Tiga image terakhir punya bug antrean
 eMMC, jangan dipakai. MD5 image pertama
-`845ce8b779ef743cab33963fcc7a61e0`.
+`4b5e3bd8b97d03b76395577c8f416ed7`.
 
 | Image | Commit kernel | Basis | SHA-256 |
 |---|---|---|---|
+| `boot-x666-4.19.191-20261230-1011-basisB.img` | `a9f240ea6` | B-OP 230421 | `4c8416ffc4b16b28e917f398bcb86b26d7fde650c07cc60e36de6e2b9c72c517` |
 | `boot-x666-4.19.191-20261230-0947-basisB.img` | `035d2dad5` | B-OP 230421 | `4e21b6beda6cb05fa99dd27b4df92851f370b1069480626b8f41038794a64039` |
 | `boot-x666-4.19.191-20261230-0909-basisB.img` | `cebdc0f19` | B-OP 230421 | `9ad476643915f701992df86886b2288f6eb54e86b28cf49ad8e934693bc54c28` |
 | `boot-x666-4.19.191-20261230-0849-basisB.img` | `a9f03577d` | B-OP 230421 | `f5fd378caf15b97b04a225dc960db3b28c483b4acacc53701c47006bfe2612e1` |
@@ -171,7 +172,8 @@ waktu pada `msdc_reset_hw()`. Keduanya belum diport.
 - Sembilan modul fitur Transsion masih [kekurangan simbol](ABI.md#hasil) dan
   tidak akan termuat. Modul ini tidak dibutuhkan Wi-Fi atau Bluetooth.
 - Stock memakai GC f2fs dari `tran_gc_ko`. Kernel ini memakai thread bawaan.
-- HAL fingerprint crash berulang karena drivernya belum diport.
+- HAL fingerprint crash berulang pada `035d2dad5` karena drivernya belum ada.
+  Driver FocalTech ditambahkan di `a9f240ea6`. **Hasil di HP: NOT RUN.**
 - Swap nol, banjir log `mtk_dbgtop_dfd_timeout` dan `mtk_eara_thermal` juga
   terjadi pada stock di HP ini, jadi bukan regresi.
 
