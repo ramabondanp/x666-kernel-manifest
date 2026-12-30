@@ -15,8 +15,9 @@ berisi lebih dari 800.000 commit.
 
 ## KernelSU
 
-Port 4.19 dibuat dari [fork KernelSU](https://github.com/ramabondanp/kernelsu)
-pada `803701f`. Kode untuk 4.19 dibatasi dengan pemeriksaan versi kernel. Untuk
+Port 4.19 ada di cabang [`x666-4.19`](https://github.com/ramabondanp/kernelsu/tree/x666-4.19)
+pada fork KernelSU, commit `761cd89fab859e503d9241a834a859a11e661840`. Basisnya
+`803701f` dari cabang `v3.3.2-7.3`, yang tidak diubah. Kode untuk 4.19 dibatasi dengan pemeriksaan versi kernel. Untuk
 7.3, selisih yang tersisa hanya pemindahan kode, belum dibuktikan lewat
 kompilasi 7.3.
 
