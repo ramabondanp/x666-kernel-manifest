@@ -2,8 +2,7 @@
 
 [Rencana M8](PLAN.md#m8--konektivitas-built-in-dan-419325) · [CRC dan struct](ABI.md) · [Pin](SOURCES.md#konektivitas)
 
-**Berjalan.** Enam dari tujuh driver sudah diimpor dan terbangun sebagai modul.
-Driver Wi-Fi menunggu [keputusan donor](#donor-wi-fi). Opsi
+**Berjalan.** Ketujuh driver sudah diimpor dan terbangun sebagai modul. Opsi
 `CONFIG_MTK_COMBO_DRV` mati secara bawaan, jadi HP masih memakai modul stock.
 
 Tujuannya mengganti tujuh modul stock dengan driver dari source, supaya kernel
@@ -13,9 +12,9 @@ tidak lagi terikat pada CRC stock.
 
 | Langkah | Selesai bila | Status |
 |---|---|---|
-| 1. Impor source | Source donor ada di repo kernel pada commit tersendiri | 🔄 6 dari 7 |
-| 2. Build sebagai modul | Tujuh modul terbangun dengan LTO dan CFI tanpa peringatan baru | 🔄 6 dari 7 |
-| 3. Banding dengan stock | Selisih fungsi dan config dijelaskan, selisih Transsion diport | 🔄 Baru nama fungsi |
+| 1. Impor source | Source donor ada di repo kernel pada commit tersendiri | ✅ |
+| 2. Build sebagai modul | Tujuh modul terbangun dengan LTO dan CFI tanpa peringatan baru | ✅ |
+| 3. Banding dengan stock | Selisih fungsi dan config dijelaskan, selisih Transsion diport | 🔄 Tabel dan nama fungsi |
 | 4. Built-in | Kernel tertaut, `insmod` dari init vendor gagal dengan bersih | ⬜ |
 | 5. Uji di HP | Semua baris di [uji fungsi](#uji-di-hp) lulus | ⬜ |
 | 6. Merge 4.19.325 | Konflik selesai, semua uji banding dan VM lulus | ⬜ |
@@ -35,15 +34,15 @@ menjadi cadangan.
 | Inti konektivitas | `wmt_drv.ko` | ✅ | ✅ | [Kurang 13](#selisih-dengan-stock) | ⬜ | ⬜ |
 | Penguat antena | `connfem.ko` | ✅ | ✅ | Fungsi sama | ⬜ | ⬜ |
 | Penghubung Wi-Fi | `wmt_chrdev_wifi.ko` | ✅ | ✅ | Fungsi sama | ⬜ | ⬜ |
-| Wi-Fi | `wlan_drv_gen4m.ko` | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| Wi-Fi | `wlan_drv_gen4m.ko` | ✅ | ✅ | [Kurang 17](#selisih-dengan-stock) | ⬜ | ⬜ |
 | Bluetooth | `bt_drv_connac1x.ko` | ✅ | ✅ | Fungsi sama | ⬜ | ⬜ |
 | GPS | `gps_drv.ko` | ✅ | ✅ | Fungsi sama | ⬜ | ⬜ |
 | Radio FM | `fmradio_drv_mt6631.ko` | ✅ | ✅ | [Kurang GPIO FM](#selisih-dengan-stock) | ⬜ | ⬜ |
 
-Keenam driver ada di `drivers/misc/mediatek/connectivity/drv`, satu commit per
+Ketujuh driver ada di `drivers/misc/mediatek/connectivity/drv`, satu commit per
 driver. Kode untuk chip lain, alat bantu dan kode uji tidak ikut diimpor.
 
-Dibangun pada `16cc134f0` dengan config HP, LTO dan CFI, tanpa peringatan baru.
+Dibangun pada `e3cc4ed0f` dengan config HP, LTO dan CFI, tanpa peringatan baru.
 CRC semua simbol yang diimpor cocok dengan kernelnya. CRC itu juga sama dengan
 yang diminta modul stock, kecuali `remap_pfn_range` yang
 [sudah diketahui berbeda](ABI.md). **NOT RUN:** memuat modul di VM dan di HP.
@@ -58,6 +57,18 @@ dibandingkan.
 | `wmt_drv` | Sembilan fungsi GPIO FM tambahan Transsion: `BIRD_FM_EN`, `BIRD_FM_UNANBLE`, `FM_GPIO_FUNC_ENABLE`, `FM_GPIO_FUNC_DISABLE`, `fm_gpio_init`, `fm_gpio_func_init` dan tiga `fm_exclusion_lna_*` |
 | `wmt_drv` | `connsys_pm_notifier_callback`, `mtk_wcn_consys_wakeup_btif_irq_pull_low`, `mark_nfbd_module_errorcode`, `_mt_combo_plt_do_deep_idle` |
 | `fmradio_drv_mt6631` | Panggilan ke `BIRD_FM_EN`, `BIRD_FM_UNANBLE`, `fm_gpio_init` dan `mark_nfbd_module_errorcode` |
+| `wlan_drv_gen4m` | 17 fungsi, di antaranya perintah `AP_SET_BW`, penanganan IE Wi-Fi Direct dan catatan modem |
+
+Dari 342 tabel data Wi-Fi, 337 sama byte per byte dengan stock,
+tidak termasuk pointer di dalamnya. Tiga selisih yang memengaruhi fungsi sudah disamakan dengan stock:
+
+| Bagian | Donor | Stock |
+|---|---|---|
+| Kanal 5 GHz Indonesia | 149 sampai 161 | 36 sampai 64 dan 149 sampai 165 |
+| Batas waktu kirim data | Tanpa batas | 2000 ms |
+| Frame yang dilaporkan untuk Wi-Fi Direct | Dua jenis | Tujuh jenis untuk GO dan tiga untuk client |
+
+Lima tabel sisanya milik `AP_SET_BW`, daya kirim 6 GHz dan alat uji pabrik.
 
 ## Donor
 
@@ -81,26 +92,25 @@ Angka ini hanya membandingkan nama. Isi fungsi belum dibandingkan.
 
 ### Donor Wi-Fi
 
-Cabang Motorola `android-12-release-s1rs32.38-20-9`, commit
-`aadf50d216ced619456f3058726005cc3216a8fe`, ternyata lebih dekat ke stock.
-**Belum diimpor.** Donor yang disetujui baru K10.
+Source Motorola lebih dekat ke stock daripada K10, jadi dipakai untuk Wi-Fi.
 
 | Pemeriksaan | OPPO K10 | Motorola |
 |---|---|---|
 | Baris cocok | 52 dari 136 | 70 dari 136 |
 | Fungsi stock yang tidak ada di source | 22 | 17 |
-| Tambahan merek | Berkas khusus OPPO wajib dilepas agar terbangun | Beberapa opsi di Makefile |
-| Hasil build | Berhenti di satu berkas yang meminta header OPPO | Terbangun setelah dua berkas disesuaikan |
 
-Pada build Motorola, 5.781 dari 5.804 data bernama sama juga berukuran sama
-dengan stock. Sisanya terutama tabel negara dan kanal, yang harus mengikuti
-stock.
+| Bagian | Cabang | Commit |
+|---|---|---|
+| Driver | `android-12-release-s1rs32.38-20-9` | `aadf50d216ced619456f3058726005cc3216a8fe` |
+| Tabel negara, `mgmt/rlm_domain.c` | `android-12-release-ssa` | `a2ec7827ee6391e03ba5373712c3d42473eb7545` |
+| `include/wsys_cmd_handler_fw.h` | `android-15-release-v2uis35.43-12-4-1` | `3a5792761d9068c42fd830e214ca57e0b39b69c4` |
 
-**Lisensi:** `include/wsys_cmd_handler_fw.h` di kedua donor melarang penyalinan
-tanpa perjanjian dengan MediaTek, jadi berkas itu tidak boleh diimpor. Versi
-BSD-2-Clause tersedia di cabang Motorola `android-15-release-v2uis35.43-12-4-1`
-(`3a5792761d9068c42fd830e214ca57e0b39b69c4`). Sebanyak 180 dari 196 definisinya
-sama. Sisanya perlu disesuaikan dengan firmware HP.
+`plat_priv.c` untuk MT6833 tetap dari K10. Perubahan khusus Motorola pada
+alamat MAC, daya kirim, kanal dan nama berkas config dilepas.
+
+**Lisensi:** header perintah firmware di cabang pertama melarang penyalinan,
+jadi dipakai versi BSD-2-Clause yang disesuaikan dengan susunan lama. Kode
+mesin 103 objek sama persis dengan kedua header.
 
 ## Yang harus dijaga
 
@@ -175,5 +185,5 @@ belum dikompilasi. Berkas yang tergabung otomatis juga perlu diperiksa.
 
 | Tanggal | Hasil |
 |---|---|
-| 30 Desember 2026 | Enam driver K10 diimpor dan dibangun sebagai modul, donor Wi-Fi Motorola diuji lokal |
+| 30 Desember 2026 | Enam driver K10 dan driver Wi-Fi Motorola diimpor dan dibangun sebagai modul. Tabel Wi-Fi disamakan dengan stock |
 | 30 Desember 2026 | Donor OPPO dan OnePlus dibandingkan, dampak CRC diukur, merge percobaan dijalankan |

@@ -74,7 +74,9 @@ rekonstruksi komunitas sehingga tetap perlu dibandingkan dengan stock.
 
 Enam driver selain Wi-Fi diimpor dari [modul OPPO MT6833](https://github.com/oppo-source/android_kernel_modules_oppo_mt6833),
 cabang `oppo/mt6833_s_12.1_oppo_k10_5g` pada
-`5e269ef92d9c0d56f3c7331bcf9933a0ad8667a4`. Alasan pemilihannya ada di
+`5e269ef92d9c0d56f3c7331bcf9933a0ad8667a4`. Driver Wi-Fi diimpor dari
+[gen4m Motorola](https://github.com/MotorolaMobilityLLC/vendor-mediatek-kernel_modules-connectivity-wlan-core-gen4m)
+pada `aadf50d216ced619456f3058726005cc3216a8fe`. Alasan pemilihannya ada di
 [progres konektivitas](CONNECTIVITY.md#donor).
 
 ## Firmware stock
