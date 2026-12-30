@@ -85,7 +85,7 @@ Mode bawaan MediaTek memerlukan tiga perbaikan:
 **Hasil VM:** 10 dari 10 putaran lulus pada kernel HP dengan LTO, CFI dan
 KernelSU. Modul stock ditolak sebelum dan sesudah driver mulai. Nilai balik 13
 perangkat sama dengan modul stock. CRC simbol lama tidak berubah.
-**NOT RUN:** radio dan semua [uji fungsi](#uji-di-hp) di HP.
+Hasil di HP ada di [uji fungsi](#uji-di-hp).
 
 ## Selisih dengan stock
 
@@ -282,7 +282,9 @@ bisa dimuat sejak 4.19.191.
 
 ## Uji di HP
 
-**NOT RUN.** Bandingkan dengan image yang memakai modul stock.
+Wi-Fi bekerja pada image `1705` menurut pengguna. Pita, hotspot dan tidur
+belum dirinci. Fungsi lain **NOT RUN**. Bandingkan dengan image yang memakai
+modul stock.
 
 | Fungsi | Lulus bila |
 |---|---|
