@@ -13,6 +13,16 @@ Commit `8856c1688eb6` mengimpor tree OPPO `9636eadc626b636e6102173c8084e75716285
 tanpa perubahan, ditambah `README.md`. Riwayat OPPO tidak disertakan karena
 berisi lebih dari 800.000 commit.
 
+## KernelSU
+
+Port 4.19 dibuat dari [fork KernelSU](https://github.com/ramabondanp/kernelsu)
+pada `803701f`. Kode untuk 4.19 dibatasi dengan pemeriksaan versi kernel. Untuk
+7.3, selisih yang tersisa hanya pemindahan kode, belum dibuktikan lewat
+kompilasi 7.3.
+
+Versi KernelSU dihitung dari jumlah commit. Manager harus memakai nama paket
+`me.weishu.kernelsu` dan tanda tangan yang dikenal fork.
+
 ## Toolchain
 
 `clang-r383902` dari [prebuilt AOSP](https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/),

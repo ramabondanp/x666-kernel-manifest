@@ -1,6 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Bangun kernel untuk HP: build.sh KERNEL IKCONFIG_STOCK OUT
+# Bangun kernel untuk HP: build.sh KERNEL IKCONFIG_STOCK OUT [ksu]
+# "ksu" memakai salinan dari tools/kernelsu/apply.sh sebagai KERNEL.
 # OUT dibuat baru supaya config lama tidak ikut terpakai.
 # Clang r383902 dan LD_LIBRARY_PATH-nya harus sudah ada di lingkungan.
 set -euo pipefail
@@ -42,4 +43,17 @@ sed -E 's/^(CONFIG_CUSTOM_KERNEL_LCM)=.*/\1=""/' \
 	"$stock" > "$out/.config"
 run -s olddefconfig
 run -s basic_charging.config
+if [ "${4:-}" = ksu ]; then
+	fragment=$(dirname "$(realpath "$0")")/kernelsu/ksu.config
+	cat "$fragment" >> "$out/.config"
+	run -s olddefconfig
+	while read -r line; do
+		case "$line" in
+		CONFIG_*) grep -qxF "$line" "$out/.config" ||
+			{ echo "Opsi hilang: $line" >&2; exit 1; } ;;
+		esac
+	done < "$fragment"
+fi
+# KernelSU memakai flask.h yang baru dibuat saat SELinux dibangun.
+[ "${4:-}" != ksu ] || run -s -j"$(nproc)" security/selinux/
 run -j"$(nproc)" Image.gz modules

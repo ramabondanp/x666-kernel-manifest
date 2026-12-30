@@ -33,6 +33,21 @@ APatch tersimpan di kernel yang diganti.
 5. Coba pemulihan lebih dulu: flash `boot.img` stock, lalu pastikan HP boot
    normal. **Jangan lanjut bila langkah ini gagal.**
 
+## Varian KernelSU
+
+Image berakhiran `-ksu` sama dengan image tanpa akhiran dari commit yang sama,
+ditambah KernelSU. Pasang hanya bila membutuhkan root, setelah image tanpa
+akhiran terbukti boot.
+
+- Pakai manager yang [dibangun dari fork yang sama](SOURCES.md#kernelsu).
+- Pasang dengan `fastboot`, jangan lewat menu pasang di manager. Menu itu
+  memakai modul GKI yang tidak cocok untuk kernel ini.
+- Filter seccomp dilepas untuk manager dan aplikasi yang diberi root, karena
+  4.19 belum punya cara mengizinkan satu syscall saja.
+- Aksi `preinit` milik modul tidak dijalankan.
+
+Untuk melepas root, flash kembali image tanpa akhiran.
+
 ## Memasang
 
 Ganti `a` dengan slot aktif dari langkah 2.
@@ -75,7 +90,8 @@ adb pull /cache/recovery
 4. Tidak ada `cqhci: timeout` selama 15 menit pemakaian. Bila muncul, kembalikan
    `boot` stock.
 5. Ambil log pada menit pertama setelah boot untuk melihat modul yang gagal,
-   lalu sekali lagi sebelum HP dimatikan. Jangan commit log ini.
+   lalu sekali lagi sebelum HP dimatikan. Perintah ini butuh root. Jangan
+   commit log ini.
 
    ```bash
    adb shell su -c dmesg > dmesg.txt
@@ -97,6 +113,9 @@ masuk akal atau tetap mengisi di atas 50 °C.
 tools/build.sh KERNEL ikconfig out
 python3 tools/repack-boot.py boot.img out/arch/arm64/boot/Image.gz boot-x666.img
 ```
+
+Untuk varian KernelSU, jalankan `tools/kernelsu/apply.sh KERNEL KERNELSU salinan`,
+lalu `tools/build.sh salinan ikconfig out ksu`.
 
 `ikconfig` dan `boot.img` berasal dari [dump acuan](SOURCES.md#firmware-stock).
 Alat pengemas menolak kernel dengan LTO, CFI, sentuh atau panel mati, serta
