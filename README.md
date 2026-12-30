@@ -26,7 +26,7 @@ MT6833. Vendor belum terlihat merilis source kernel perangkat ini.
 | Speaker | ✅ | |
 | Mikrofon | ✅ | Merekam saat video, kualitas belum didengar |
 | Earpiece dan headset | 🧪 | Belum dicek satu per satu |
-| Internet di GSI Android 12 ke atas | 🧪 | Perbaikan BPF MediaTek sudah masuk |
+| Internet di GSI Android 16 | ✅ | GSI Android 17 belum diuji |
 | Gestur saat layar mati | 🧪 | |
 | Lampu flash dan senter | ✅ | Flash untuk kamera depan belum diuji |
 | Sensor | 🧪 | |

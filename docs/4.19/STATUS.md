@@ -4,8 +4,8 @@
 
 **M3 berjalan. Android, layar, sentuh dan eMMC bekerja di HP pada `5c9a430d7`.
 Wi-Fi, telepon, data seluler dan GPS bekerja pada `a9f03577d`, speaker pada
-`cebdc0f19`, kamera, flash dan video pada `035d2dad5`. Internet di GSI menunggu
-dites.**
+`cebdc0f19`, kamera, flash dan video pada `035d2dad5`. HP memakai
+GSI Android 16 dengan vendor Infinix.**
 Diperbarui 30 Desember 2026.
 
 | Pemeriksaan | Status |
@@ -27,7 +27,7 @@ Diperbarui 30 Desember 2026.
 | Boot di HP | Lulus pada `5c9a430d7`, satu boot selama 8 menit dengan USB terpasang |
 | Fungsi di HP | Lihat [tabel fungsi](../../README.md#fungsi) |
 | Status bootloader | Terbuka, dilaporkan pengguna |
-| Kecocokan firmware HP dengan dump | Tidak sama. System dan vendor HP X666-GL 230508V1046, basis `boot` X666B-OP 230421V964, dump X666-GL 240611V1062 |
+| Kecocokan firmware HP dengan dump | Tidak sama. System HP adalah GSI Android 16, vendor X666-GL 230508V1046, basis `boot` X666B-OP 230421V964, dump X666-GL 240611V1062 |
 | Uji pemulihan HP | Flash `boot` stock mengembalikan HP normal, data utuh, dilaporkan pengguna |
 
 ## Image kandidat
@@ -54,7 +54,7 @@ eMMC, jangan dipakai. MD5 image pertama
 | `99fbf8008` | Boot selesai, `/data` terpasang, tidak ada permintaan format. Sentuh terdaftar dan satu siklus layar berhasil. Kemudian I/O macet |
 | `5c9a430d7` | 0 timeout eMMC dan 0 galat I/O selama 8 menit, layar mati 6 menit lalu menyala. Sentuh aman menurut pengguna. 3 dari 19 modul termuat. Suspend tanpa USB sekitar 288 dan 45 detik, bangun normal |
 | `a9f03577d` | 9 modul termuat. Wi-Fi 5 GHz tersambung, telepon, data seluler dan GPS bekerja, Bluetooth menyala. 0 timeout eMMC selama 6 menit. Speaker bisu dan flash tidak menyala |
-| `cebdc0f19` | Speaker bersuara, panggilan dan internet normal pada firmware stock. 9 modul termuat. 0 timeout eMMC dan 0 galat I/O selama 5 menit, tidak ada Oops atau CFI. GSI, mikrofon, headset dan pasangan Bluetooth belum diuji |
+| `cebdc0f19` | Speaker bersuara, panggilan dan internet normal pada GSI Android 16. 9 modul termuat. 0 timeout eMMC dan 0 galat I/O selama 5 menit, tidak ada Oops atau CFI. Mikrofon, headset dan pasangan Bluetooth belum diuji |
 | `035d2dad5` | Dua kamera terdeteksi. Foto depan dan belakang, flash, senter serta video 1080p 29,9 fps dengan suara bekerja di aplikasi Aperture. 0 timeout eMMC, tidak ada WARNING atau Oops selama 3 menit. Autofokus belum pasti |
 
 ### Modul Wi-Fi dan Bluetooth ditolak
@@ -115,7 +115,11 @@ di kernel stock. Proyek [mtk-bpf-patcher](https://github.com/R0rt1z2/mtk-bpf-pat
 menghapus pemeriksaan itu dari biner.
 
 `bf60568fe` mengembalikan kode Linux 4.19.191. Uji `bpf array` gagal dengan
-`EINVAL` pada kode lama dan lulus pada kode baru. **Hasil di HP: NOT RUN.**
+`EINVAL` pada kode lama dan lulus pada kode baru.
+
+**Hasil di HP belum membuktikan perbaikan ini.** Internet di GSI Android 16
+bekerja pada `cebdc0f19` dan `035d2dad5`, tetapi juga pada `a9f03577d` yang masih
+memakai kode lama. Batas data per aplikasi dan statistik pemakaian belum dicek.
 
 **Android 17 mungkin butuh lebih dari ini.** `NetBpfLoad` resmi di cabang
 `android17-release` meminta kernel 5.4 sejak 25Q2 dan 5.10 sejak 25Q4. Program
