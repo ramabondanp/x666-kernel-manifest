@@ -53,4 +53,17 @@ commit `0e8fc4f564ee999a83330a8231d6adae35455c65`:
 | `dtbo.img` | `a3b32359d4103c4c7db0a652b8380daa19f665e343553d19b2fed6c9eaefb2c6` |
 | `ikconfig` | `b4170a9fde1d8b25d519d8f64bec84314a5be4de0c1b9325f8aee89f1f2383f7` |
 
-Pastikan firmware di HP sama dengan dump ini sebelum uji boot.
+### Boot dari HP
+
+Berkas ini diberikan pengguna. Kernelnya sudah dipatch APatch, jadi bukan
+bukti kode stock. Ramdisk dan DTB-nya dipakai sebagai basis image uji.
+
+| Isi | Nilai |
+|---|---|
+| Build | `X666B-OP 230421V964`, patch keamanan 2023-04 |
+| Kernel dibuat | 21 April 2023 |
+| `boot.img`, 40 MiB | `f92ae0e4c55406dc0ddbeef1ece7ffcea5a16f3e57f51c37668eef33ada6add9` |
+
+DTB dan fstab identik dengan dump. Config X666B menambah NFC NXP, yang tidak
+ada di X666 dan tidak diport. Pengguna melaporkan firmware X666 non-B boot
+normal di HP ini.

@@ -2,23 +2,28 @@
 
 [Status](STATUS.md) · [Cara uji](TESTING.md) · [Rencana M3](PLAN.md#m3--boot-layar-dan-sentuh)
 
-**Hanya untuk Infinix X666 dengan bootloader terbuka dan firmware yang sama
-dengan [dump acuan](SOURCES.md#firmware-stock).** Image hanya mengganti
-kernel. Ramdisk, DTB dan cmdline tetap stock.
+**Hanya untuk Infinix X666 dengan bootloader terbuka. Basis image harus sama
+dengan [`boot` stock](SOURCES.md#firmware-stock) di HP.** Image hanya mengganti
+kernel. Ramdisk, DTB dan cmdline tetap stock. Root dari APatch hilang karena
+APatch tersimpan di kernel yang diganti.
 
 ## Sebelum memasang
 
 1. Baterai minimal 50%. Pakai kabel USB yang stabil.
-2. Cocokkan versi kernel. Hasilnya harus `4.19.191+` bertanggal
-   `Tue Jun 11 12:31:56 CST 2024`.
+2. Cocokkan tanggal kernel stock dengan basis image, lalu catat slot aktif.
+
+   | Basis | Tanggal kernel `4.19.191+` |
+   |---|---|
+   | X666-GL 240611V1062 | `Tue Jun 11 12:31:56 CST 2024` |
+   | X666B-OP 230421V964 | `Fri Apr 21 04:58:36 CST 2023` |
 
    ```bash
    adb shell cat /proc/version
    adb shell getprop ro.boot.slot_suffix
    ```
 
-3. Siapkan `boot.img` stock di komputer. SHA-256-nya harus
-   `bc82706fcf48e5f4f0587b69cecf2111bf7d67e4a435d1dcbf5e837c11b479c7`.
+3. Siapkan `boot.img` stock yang sama di komputer untuk pemulihan.
+   SHA-256-nya ada di [daftar sumber](SOURCES.md#firmware-stock).
 4. Cadangkan semua partisi kecuali `userdata`. Simpan di luar repo karena
    berisi IMEI dan kalibrasi HP.
 5. Coba pemulihan lebih dulu: flash `boot.img` stock, lalu pastikan HP boot
@@ -49,6 +54,14 @@ fastboot reboot
 
 Recovery berada di dalam `boot`, jadi ikut memakai kernel baru. Andalkan
 fastboot, bukan recovery.
+
+**Jangan format data** bila recovery memintanya. Kembalikan `boot` stock,
+data akan terbaca lagi. Ambil log dari recovery lebih dulu bila ADB aktif:
+
+```bash
+adb shell cat /sys/fs/pstore/console-ramoops-0 > pstore.txt
+adb pull /cache/recovery
+```
 
 ## Yang diperiksa
 
