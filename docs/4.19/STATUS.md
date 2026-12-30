@@ -4,8 +4,8 @@
 
 **M3 berjalan. Android, layar, sentuh dan eMMC bekerja di HP pada `5c9a430d7`.
 Wi-Fi, telepon, data seluler dan GPS bekerja pada `a9f03577d`, speaker pada
-`cebdc0f19`, kamera, flash dan video pada `035d2dad5`. HP memakai
-GSI Android 16 dengan vendor Infinix.**
+`cebdc0f19`, kamera, flash dan video pada `035d2dad5`, sidik jari pada
+`a9f240ea6`. HP memakai GSI Android 16 dengan vendor Infinix.**
 Diperbarui 30 Desember 2026.
 
 | Pemeriksaan | Status |
@@ -57,6 +57,7 @@ eMMC, jangan dipakai. MD5 image pertama
 | `a9f03577d` | 9 modul termuat. Wi-Fi 5 GHz tersambung, telepon, data seluler dan GPS bekerja, Bluetooth menyala. 0 timeout eMMC selama 6 menit. Speaker bisu dan flash tidak menyala |
 | `cebdc0f19` | Speaker bersuara, panggilan dan internet normal pada GSI Android 16. 9 modul termuat. 0 timeout eMMC dan 0 galat I/O selama 5 menit, tidak ada Oops atau CFI. Mikrofon, headset dan pasangan Bluetooth belum diuji |
 | `035d2dad5` | Dua kamera terdeteksi. Foto depan dan belakang, flash, senter serta video 1080p 29,9 fps dengan suara bekerja di aplikasi Aperture. 0 timeout eMMC, tidak ada WARNING atau Oops selama 3 menit. Autofokus belum pasti |
+| `a9f240ea6` | Sidik jari membuka HP, juga dari layar mati. 3 diterima dan 2 ditolak dalam sampel kecil, 0 crash HAL. 9 modul termuat. 0 timeout eMMC, tidak ada WARNING atau Oops selama 1 menit. Pendaftaran baru dan suspend lama belum diuji |
 
 ### Modul Wi-Fi dan Bluetooth ditolak
 
@@ -173,7 +174,8 @@ waktu pada `msdc_reset_hw()`. Keduanya belum diport.
   tidak akan termuat. Modul ini tidak dibutuhkan Wi-Fi atau Bluetooth.
 - Stock memakai GC f2fs dari `tran_gc_ko`. Kernel ini memakai thread bawaan.
 - HAL fingerprint crash berulang pada `035d2dad5` karena drivernya belum ada.
-  Driver FocalTech ditambahkan di `a9f240ea6`. **Hasil di HP: NOT RUN.**
+  Driver FocalTech ditambahkan di `a9f240ea6` dan
+  crash tidak muncul lagi.
 - Swap nol, banjir log `mtk_dbgtop_dfd_timeout` dan `mtk_eara_thermal` juga
   terjadi pada stock di HP ini, jadi bukan regresi.
 

@@ -89,7 +89,6 @@ masuk akal atau tetap mengisi di atas 50 °C.
 
 - Pengisian paling tinggi 5 V 1 A. Pengisian cepat nonaktif sampai
   [M5](PLAN.md#m5--pengisian-daya).
-- Fingerprint belum diuji di HP.
 - Uji suara dengan volume kecil lebih dulu.
 
 ## Membuat image
