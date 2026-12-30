@@ -21,7 +21,7 @@ Diperbarui 30 Desember 2026.
 | Uji banding fungsi dengan stock | Lulus untuk [flash, panel, sentuh, amplifier speaker, kamera dan sidik jari](TESTING.md#lapis-2-banding-dengan-stock). Driver lain **NOT RUN** |
 | VM dengan config khusus | Semua [uji VM](TESTING.md#lapis-4-qemu) lulus pada `bf60568fe`. Tidak diulang untuk kamera dan sidik jari karena config VM tidak memuat drivernya. Varian KASAN dan lockdep terakhir lulus pada `b1a8adc4c` |
 | KernelSU di VM | Semua [uji KernelSU](TESTING.md#kernelsu-di-vm) lulus dengan LTO dan CFI, juga dengan KASAN dan lockdep, pada `a64894c37` ditambah port `761cd89fa`. Uji kernel biasa pada build yang sama lulus. CRC image `-ksu` identik dengan image tanpa akhiran |
-| KernelSU di HP | **NOT RUN**. Manager, `ksud` dan modul KernelSU belum diuji |
+| KernelSU di HP | Bekerja menurut pengguna pada image 1304. Log menunjukkan manager dikenali dan diberi root. Root untuk aplikasi lain, penolakan, modul, umount per aplikasi dan penyembunyian SELinux **NOT RUN** di HP |
 | Swap zram di VM saat RAM penuh | Gagal menulis. Terjadi juga pada `abafe1bc1`, jadi bukan akibat perubahan struct. Belum ditangani |
 | Uji host parser firmware, batas arus dan suhu | Lulus, lihat [lapis 3](TESTING.md#lapis-3-uji-host) |
 | Kernel HP kandidat di QEMU | Berhenti di titik yang sama dengan stock karena hardware MediaTek tidak ada. Tidak ada galat sebelum itu |
@@ -53,7 +53,8 @@ eMMC, jangan dipakai. MD5 image pertama
 
 ### Dengan KernelSU
 
-Hanya untuk yang membutuhkan [root](FLASH.md#varian-kernelsu). Belum dites di HP.
+Hanya untuk yang membutuhkan [root](FLASH.md#varian-kernelsu). Hasilnya ada di
+[uji di HP](#uji-di-hp).
 MD5 `def3c332d283439e7cf54b91cc1dba04`.
 
 | Image | Commit kernel | Port KernelSU | SHA-256 |
@@ -73,6 +74,7 @@ MD5 `def3c332d283439e7cf54b91cc1dba04`.
 | `a9f240ea6` | Sidik jari membuka HP, juga dari layar mati. 3 diterima dan 2 ditolak dalam sampel kecil, 0 crash HAL. 9 modul termuat. 0 timeout eMMC, tidak ada WARNING atau Oops selama 1 menit. Pendaftaran baru dan suspend lama belum diuji |
 | `73a0adccd` | Boot normal, 9 modul termuat, Wi-Fi tersambung. Charger dinding USB PD 5,5 menit: tetap 5 V, `setting:1000 1000`, baterai maksimum 0,967 A, 33,4 sampai 34,1 °C. Batas suhu terbaca `newState:3` dan `cc:0`. 0 timeout eMMC, tidak ada WARNING atau Oops setelah boot. Zona dingin dan panas serta buka kunci sidik jari tidak diuji |
 | `a64894c37` | Pengisian 5 V 2 A lolos 15 menit lewat charger USB PD dengan layar mati: `setting:3000 2000`, baterai maksimum 1,905 A, input 2,625 A, suhu 34,5 naik ke puncak 38,4 °C, kapasitas 62 sampai 71%. Batas arus dari `mtk-cooler-bcct` sampai ke charger, tetapi nilainya 2 A sehingga penurunan arus karena panas belum terbukti. Tidak restart, 0 timeout eMMC, tidak ada WARNING atau Oops. Arus turun bertahap ke 1,3 A, penyebabnya belum dipastikan. Layar menyala, pengisian sampai penuh dan charger bawaan belum diuji |
+| `a64894c37` dengan KernelSU | Boot selesai, manager v3.3.2 (32767) dikenali dan diberi root: `KernelSU: allow root for: 10204`. SELinux tetap enforcing. 9 modul termuat, Wi-Fi tersambung, dua kamera terdeteksi, sidik jari 2 diterima dan 0 ditolak. 0 timeout eMMC, tidak ada WARNING, Oops atau CFI. Uptime baru sekitar 1 menit dan awal boot tidak terekam. Suspend lama, pengisian 2 A dan foto belum diuji pada varian ini |
 
 ### Modul Wi-Fi dan Bluetooth ditolak
 
