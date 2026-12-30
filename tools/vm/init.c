@@ -254,13 +254,14 @@ static int test_binder(void)
 }
 
 /* Tulis, lepas, pasang lagi, lalu baca. */
-static int test_fs(const char *type, const char *dev)
+static int test_fs(const char *type, const char *dev, unsigned long flags,
+		   const char *options)
 {
 	char path[64], data[4096], back[4096];
 	int fd, i, ok = 1;
 
 	mkdir("/mnt", 0755);
-	if (mount(dev, "/mnt", type, 0, NULL))
+	if (mount(dev, "/mnt", type, flags, options))
 		return 0;
 	for (i = 0; i < 200 && ok; i++) {
 		snprintf(path, sizeof(path), "/mnt/f%d", i);
@@ -270,7 +271,7 @@ static int test_fs(const char *type, const char *dev)
 		close(fd);
 	}
 	sync();
-	if (umount("/mnt") || mount(dev, "/mnt", type, 0, NULL))
+	if (umount("/mnt") || mount(dev, "/mnt", type, flags, options))
 		return 0;
 	for (i = 0; i < 200 && ok; i++) {
 		snprintf(path, sizeof(path), "/mnt/f%d", i);
@@ -305,8 +306,13 @@ int main(void)
 	result("anon_vma", test_anon_vma());
 	result("binder", test_binder());
 	result("swap zram", test_swap());
-	result("ext4", test_fs("ext4", "/dev/vda"));
-	result("f2fs", test_fs("f2fs", "/dev/vdb"));
+	result("ext4", test_fs("ext4", "/dev/vda", 0, NULL));
+	result("f2fs", test_fs("f2fs", "/dev/vdb", 0, NULL));
+	/* opsi /data di fstab stock X666 */
+	result("f2fs opsi data", test_fs("f2fs", "/dev/vdb",
+		MS_NOATIME | MS_NOSUID | MS_NODEV,
+		"discard,noflush_merge,fsync_mode=nobarrier,reserve_root=134217,"
+		"resgid=1065,tran_gc,inlinecrypt"));
 	printf("SELESAI gagal=%d\n", failed);
 	sync();
 	reboot(RB_POWER_OFF);

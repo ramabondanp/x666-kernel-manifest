@@ -156,6 +156,7 @@ membutuhkan `qemu-system-aarch64`, `f2fs-tools`, `cpio` dan
 | `binder` | Satu transaksi dan balasan lewat binderfs |
 | `swap zram` | 192 MB di cgroup 64 MB, isi dibaca kembali |
 | `ext4`, `f2fs` | Tulis, lepas, pasang lagi dan baca |
+| `f2fs opsi data` | Uji yang sama dengan opsi mount `/data` dari fstab stock |
 
 Peringatan kernel di log konsol juga dianggap gagal. Uji Rust Binder, GKI
 dan pemuat Single Boot dari proyek X6871 tidak berlaku.

@@ -13,7 +13,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-TESTS = ["pid 1", "anon_vma", "binder", "swap zram", "ext4", "f2fs"]
+TESTS = ["pid 1", "anon_vma", "binder", "swap zram", "ext4", "f2fs",
+         "f2fs opsi data"]
 TROUBLE = re.compile(
     r"\b(BUG|WARNING|Oops|Kernel panic|UBSAN|INFO: task|Unable to handle"
     r"|possible .* deadlock|suspicious RCU|Call trace|bad unlock)\b", re.I)
