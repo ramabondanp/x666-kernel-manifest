@@ -97,7 +97,20 @@ Kontrol amplifier `tran_audio` sudah diport dan bekerja di HP.
 2. ✅ Terapkan batas arus per suhu dari DT stock. Lulus di host. Di HP baru
    suhu normal yang teruji.
 3. ✅ Naikkan arus charger 5 V biasa ke batas stock. Lulus 15 menit di HP. Jalur PD tetap nonaktif.
-4. Port HVDCP 2.0, TC30 dan RFC TA satu per satu.
+4. 🧪 Port HVDCP 2.0 dan TC30. Lulus uji banding dan uji host, tetapi masih
+   nonaktif di image HP. RFC TA tidak diport karena chip `richtek,rfc_ta` tidak
+   ada di DT X666.
+5. Aktifkan TC30 dan HVDCP 2.0 di image uji, lalu ukur arus dan suhu di HP.
+
+Batas pengisian cepat dari stock. Deteksi memakai arus baterai 1 A dan hanya
+berjalan di bawah kapasitas 90%:
+
+| Jenis | Cara meminta | Tegangan | Arus input | Arus baterai |
+|---|---|---|---|---|
+| TC30 | GPIO `mt6360,tc30_dm_gpio` | 7,5 V | 2,4 A | 3,15 A |
+| HVDCP 2.0 | Register D+/D- MT6360 | 9 V | 2,0 A | 3,15 A |
+
+Pengisian berhenti bila VBUS melewati 10,5 V. Batas suhu di bawah tetap berlaku.
 
 Batas dari overlay DT stock untuk charger 5 V biasa:
 

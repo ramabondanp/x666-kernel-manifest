@@ -69,6 +69,7 @@ membutuhkan paket Python `unicorn` serta Clang r383902 di `PATH`.
 | Urutan daya kamera, `imgsensor_power.py` | 105 | 4.476 kejadian | 6 dari 6 | 2 |
 | Lensa AW8601W, `aw8601w.py` | 203 | 4.820 kejadian | 10 dari 10 | 3 |
 | Sidik jari FocalTech, `tran_fp.py` | 210 | 11.218 kejadian | 17 dari 17 | 4 |
+| Pengisian TC30 dan HVDCP 2.0 | 426 | 13.469 kejadian | 22 dari 22 | [Ada](#pengisian-cepat) |
 
 Uji amplifier, kamera dan sidik jari memakai kernel April 2023 dari HP, bukan dari dump.
 
@@ -144,6 +145,24 @@ kalibrasi. Yang sengaja berbeda:
 
 Uji ini tidak membuktikan gambar, jalur MIPI, autofokus atau warna.
 
+### Pengisian cepat
+
+`dpdm_ta.py` memakai argumen kamera dan butuh `out/` dengan
+`MTK_DPDM_TA_SUPPORT`. Charger tiruan menaikkan VBUS bila diminta dengan benar,
+kadang gagal, turun sendiri, atau dicabut di tengah deteksi. Tegangan, arus,
+MIVR, jeda dan status dibandingkan pada setiap putaran. Yang sengaja berbeda:
+
+| Bagian | Port |
+|---|---|
+| Pengisian tegangan tinggi dilarang | Tegangan tidak dinaikkan sama sekali |
+| Charger USB PD | Tidak pernah diminta menaikkan tegangan lewat D+/D- setelah kontrak PD ada |
+| VBUS belum turun | Ditunggu 250 ms sebelum dibaca ulang. Stock langsung membaca lagi |
+| Kabel dicabut | Status TC30 dan HVDCP direset sebelum mencari charger. Stock membiarkan status lama HVDCP bila TC30 ditemukan |
+| Batas akhir | Arus diperiksa lagi setelah semua jalan pintas |
+
+Uji ini tidak membuktikan reaksi charger dan MT6360 nyata. Batas akhir diuji di
+[host](#lapis-3-uji-host), bukan oleh skrip ini.
+
 ### Banding instruksi
 
 Untuk kode yang juga ada di donor, instruksi tiap fungsi dibandingkan dengan
@@ -156,9 +175,8 @@ diabaikan. Hasil pada jalur layar:
 | DSI | Stock punya satu callback panel tambahan yang tidak dipakai TD4375, jadi tidak diport |
 | Backlight PWM | Sama, ditambah batas 95% dan level awal 808 |
 
-Uji ini tidak membuktikan reaksi chip, isi log atau penguncian. Sasaran
-berikutnya adalah charger dengan `emu.py` yang sama. Batas suhunya sudah
-dibandingkan lewat [uji host](#lapis-3-uji-host).
+Uji ini tidak membuktikan reaksi chip, isi log atau penguncian. Batas suhu
+pengisian dibandingkan lewat [uji host](#lapis-3-uji-host).
 
 ## Lapis 3: uji host
 
@@ -168,6 +186,7 @@ UBSan. Source ini tidak memiliki KUnit.
 ```bash
 python3 tools/host/ovt_firmware.py KERNEL/drivers/input/touchscreen/omnivision_tcm/omnivision_tcm_zeroflash.c
 python3 tools/host/charge_limit.py KERNEL/drivers/power/supply/mediatek/charger/mtk_switch_charging.c --basic
+python3 tools/host/charge_limit.py KERNEL/drivers/power/supply/mediatek/charger/mtk_switch_charging.c
 python3 tools/host/jeita.py KERNEL/drivers/power/supply/mediatek/charger/mtk_charger.c \
     --stock STOCK_IMAGE --symbols STOCK_SYMBOLS
 ```
@@ -175,7 +194,8 @@ python3 tools/host/jeita.py KERNEL/drivers/power/supply/mediatek/charger/mtk_cha
 | Uji | Hasil |
 |---|---|
 | Parser firmware sentuh | 5.102 image lulus, termasuk firmware asli. Versi sebelum perbaikan crash pada image rusak |
-| Batas arus | Baterai paling tinggi 2 A dan input 3 A pada 16.128.000 keadaan. Tanpa `MTK_CHARGER_BASIC_CURRENT` arus baterai bisa mencapai 3 A. Batas suhu selalu menurunkan arus, tidak pernah menaikkan |
+| Batas HVDCP 2.0 dan TC30 | Input paling tinggi 2 A dan 2,4 A, baterai 3,15 A pada 1.152.000 keadaan. Dengan `MTK_CHARGER_BASIC_CURRENT` baterai tetap paling tinggi 2 A. Uji ini menemukan bahwa arus paksa dari debug dan `usb_unlimited` melewati batas itu. Batasnya kini diperiksa lagi di akhir |
+| Batas arus | Baterai paling tinggi 2 A dan input 3 A pada 17.280.000 keadaan. Tanpa `MTK_CHARGER_BASIC_CURRENT` arus baterai bisa mencapai 3 A. Batas suhu selalu menurunkan arus, tidak pernah menaikkan |
 | Batas suhu | 49.686 perubahan suhu benar. Pengisian berhenti di 0 °C ke bawah dan mulai 55 °C, seperti kernel stock |
 | Batas suhu dibanding stock | 454 langkah sama: keadaan, izin mengisi, tegangan dan arus. Empat dari empat kesalahan buatan tertangkap. Setelah panas berlebih, stock mengisi lagi tepat di 50 °C, port baru di bawahnya |
 

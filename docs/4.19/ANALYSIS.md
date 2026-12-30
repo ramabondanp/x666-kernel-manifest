@@ -31,7 +31,7 @@ Nama donor merujuk ke [daftar sumber](SOURCES.md#donor-driver).
 | OIS/AF DW9781 | Tidak ditemukan pada cabang yang diperiksa | Simbol ada di stock, pemakaian belum dipastikan | Belum dinilai |
 | Flash AW36514 | `gold`, hanya referensi | 8 dari 31 nama fungsi cocok | Rendah |
 | Fingerprint `tran_fp` | [FocalTech dari Volla](SOURCES.md#donor-driver), sebagai acuan antarmuka | HP memakai FocalTech FT93xx. Driver ditulis ulang dari kernel stock | Sedang |
-| Charger MT6360 | OPPO | HVDCP 2.0, TC30, RFC TA dan JEITA Transsion tidak ada | Sedang, berisiko |
+| Charger MT6360 | OPPO | HVDCP 2.0, TC30 dan JEITA Transsion tidak ada. RFC TA ada di kernel stock, tetapi chipnya tidak ada di DT | Sedang, berisiko |
 | Audio | OPPO | Kontrol `tran_audio` sudah diport | Rendah-sedang |
 | exFAT | [Driver mainline](SOURCES.md#exfat) | Sudah ditambahkan. Bukan driver Samsung seperti stock | — |
 

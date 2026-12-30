@@ -6,6 +6,8 @@ Fungsi swchg_select_charging_current_limit() diambil utuh dari source
 kernel, lalu dicoba dengan semua jenis charger dan sumber batas arus.
 Batas arus dari suhu baterai hanya boleh menurunkan arus. Dengan --basic,
 arus baterai tidak boleh melewati 2 A dan input 3 A pada keadaan apa pun.
+Input HVDCP 2.0 dan TC30 paling tinggi 2 A dan 2,4 A. Tanpa --basic arus
+baterainya paling tinggi 3,15 A.
 """
 import argparse
 import subprocess
@@ -71,7 +73,7 @@ struct charger_manager {
 		 apple_2_1a_charger_current; } data;
 };
 static bool pps, typec, pdc;
-static int rp, aicl;
+static int rp, aicl, dpdm;
 static struct tag_bootmode mode;
 static struct device_node *of_parse_phandle(struct device_node *n,
 					    const char *s, int i)
@@ -89,6 +91,12 @@ static const void *of_get_property(struct device_node *n, const char *s, int *l)
 #define mtk_pe_reset_ta_vchr(i) ((void)0)
 #define mtk_pe20_set_charging_current(i, a, b) ((void)0)
 #define mtk_pe_set_charging_current(i, a, b) ((void)0)
+#define mtk_dpdm_ta_is_connect(i) (dpdm > 0)
+#define mtk_dpdm_ta_disable(i) ((void)0)
+#define mtk_dpdm_ta_set_charging_current(i, c, a) \
+	do { if (dpdm) { *(a) = dpdm; *(c) = 3150000; } } while (0)
+#define mtk_dpdm_ta_cap_current(i, c, a) \
+	do { if (dpdm) { *(a) = min(*(a), dpdm); *(c) = min(*(c), 3150000); } } while (0)
 #define mtk_is_TA_support_pd_pps(i) pps
 #define mtk_pdc_check_charger(i) pdc
 #define is_typec_adapter(i) typec
@@ -122,11 +130,11 @@ int main(void)
 	static const int limits[] = { -1, 0, 400000, 700000, 5000000 };
 	static const int forces[] = { 0, 400000, 9000000 };
 	static const int ccs[] = { 0, 1000000, 2500000 };
-	int max_in = 0, max_chg = 0, over = 0, lost = 0, wrong = 0, base = 0;
+	int max_in = 0, max_chg = 0, over = 0, fast = 0, lost = 0, wrong = 0, base = 0;
 	unsigned long n = 0;
 
 	for (int type = 0; type < TYPES; type++)
-	for (int pd = 0; pd < 4; pd++)
+	for (int pd = 0; pd < (type == STANDARD_CHARGER ? 6 : 4); pd++)
 	for (int r = 0; r < 4; r++)
 	for (int a = 0; a < 5; a++)
 	for (int ti = 0; ti < 5; ti++)
@@ -153,6 +161,7 @@ int main(void)
 		pps = pd == 1;
 		typec = pd == 2;
 		pdc = pd == 3;
+		dpdm = pd == 4 ? 2000000 : pd == 5 ? 2400000 : 0;
 		rp = rps[r];
 		aicl = limits[a];
 		mode.bootmode = flags & 16 ? META_BOOT : 0;
@@ -165,9 +174,10 @@ int main(void)
 			max_in = chg.input;
 		if (chg.charge > max_chg)
 			max_chg = chg.charge;
+		fast += dpdm && (chg.input > dpdm || chg.charge > 3150000);
 		over += chg.input > 3000000 || chg.charge > 2000000;
 		lost += type == STANDARD_CHARGER && !pd && !a && !ti && !tc &&
-			!f && !flags && sm > 1 &&
+			!f && !flags && sm > 1 && !dpdm &&
 			!c && !(chg.on && chg.input == 3000000 &&
 				chg.charge == 2000000);
 		n++;
@@ -177,7 +187,8 @@ int main(void)
 	printf("Batas suhu salah diterapkan: %d\n", wrong);
 	if (BASIC && lost)
 		printf("Charger biasa tidak mencapai batas stock: %d\n", lost);
-	return wrong || (BASIC && (over || lost));
+	printf("Batas HVDCP atau TC30 terlewati: %d\n", fast);
+	return wrong || fast || (BASIC && (over || lost));
 }
 """
 
