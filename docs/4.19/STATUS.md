@@ -65,15 +65,20 @@ cadangan yang sudah [diuji di HP](#uji-di-hp), dengan batas baterai 2 A.
 
 | Image | Commit kernel | Port KernelSU | SHA-256 |
 |---|---|---|---|
+| `boot-x666-4.19.325-cip138-20261230-2028-basisB-ksu.img` | `3fca1cb20` | `761cd89fa` | `0850cb47fef326cf5638641020c0731a7e8a7b01328bd5b633b4ec62ba7de274` |
 | `boot-x666-4.19.325-cip138-20261230-1958-basisB-ksu.img` | `b6d1fa451` | `761cd89fa` | `23897f91e59d717589d24712fad0266654cae835c99c58df62ffcdec100be2b0` |
 | `boot-x666-4.19.191-20261230-1705-basisB-ksu.img` | `d93524707` | `761cd89fa` | `6ebacd19a2717b17687d4b1781b892d3f6fede3eb3b9d4a22078608eb9c7eb62` |
 | `boot-x666-4.19.191-20261230-1449-basisB-ksu.img` | `8f5643e47` | `761cd89fa` | `4ab786afb9a6859bb0131a5a997e241d22d577c387ec2843a2a485c7a68c114e` |
 | `boot-x666-4.19.191-20261230-1411-basisB-ksu.img` | `9c4541f52` | `761cd89fa` | `9925dec0dc098ea888089142d5868b05346dbdd6a7d9f6a615c03cb75cf7eea9` |
 | `boot-x666-4.19.191-20261230-1304-basisB-ksu.img` | `b6998c7b0` | `761cd89fa` | `cdb3dedf9a4792a7fcec1ae9e09c092e3355fe1a4c09e9b98fa2b5558083f7a0` |
 
+Image `2028` memperbaiki Wi-Fi dan uclamp dari image `1958`, serta mematikan
+[ESS](#kecerahan-mengikuti-isi-layar) sejak boot. Uji VM lulus. Di HP
+**NOT RUN**. MD5 `1e83fe71d3b06fef90add2f2af0abb4d`.
+
 Image `1958` berasal dari [merge Linux CIP](CONNECTIVITY.md#merge-linux-cip) dan
-belum masuk `main`. Radionya bergantung penuh pada driver bawaan. Boot dan semua
-fungsinya di HP **NOT RUN**. MD5 `61d7e6711a55006b987fce23d8f5b140`.
+belum masuk `main`. **Wi-Fi tidak bisa dinyalakan**, fungsi lain yang dicoba
+[bekerja di HP](#uji-di-hp). MD5 `61d7e6711a55006b987fce23d8f5b140`.
 
 Image `1705` menanam [tujuh driver konektivitas](CONNECTIVITY.md#driver-bawaan-di-kernel)
 dan menolak modul stock. Semua uji VM lulus, juga dengan KASAN dan lockdep.
@@ -82,6 +87,25 @@ Boot dan Wi-Fi di HP bekerja menurut pengguna, tanpa log. Fungsi lain,
 termasuk [radio selain Wi-Fi](CONNECTIVITY.md#uji-di-hp), belum dilaporkan. MD5
 `4501817022dd96883dd76a005797c754`. Cadangan yang fungsinya sudah diuji di HP
 tetap `1304`.
+
+### Kecerahan mengikuti isi layar
+
+Layanan AAL vendor menjalankan dua fungsi. ESS mengubah lampu latar mengikuti
+isi layar, DRE mengubah kontras. Kernel di `merge/linux-cip` mematikan ESS sejak
+boot atas permintaan pengguna. DRE tetap seperti stock. Untuk menyalakan ESS
+sampai restart, jalankan `echo aal:set_ess_en:1 > /proc/mtkfb` sebagai root.
+
+### Aplikasi tertutup karena umount modul
+
+Chrome dan MyTelkomsel gagal dibuka bila modul KernelSU menambah APK overlay dan
+umount modul aktif untuk aplikasi itu:
+
+```text
+JNI FatalError called: (zygote) Failed open(/system/product/overlay/treble-overlay-infinix-hot205g-systemui.apk, 0)
+```
+
+KernelSU sengaja melepas mount modul dari app zygote, jadi kernel tidak diubah.
+Matikan umount modul untuk aplikasi itu di manager.
 
 ## Uji di HP
 
@@ -97,6 +121,7 @@ tetap `1304`.
 | `60f526589` | Boot normal, 9 modul termuat, Wi-Fi tersambung. Charger dinding USB PD 5,5 menit: tetap 5 V, `setting:1000 1000`, baterai maksimum 0,967 A, 33,4 sampai 34,1 °C. Batas suhu terbaca `newState:3` dan `cc:0`. 0 timeout eMMC, tidak ada WARNING atau Oops setelah boot. Zona dingin dan panas serta buka kunci sidik jari tidak diuji |
 | `b6998c7b0` | Pengisian 5 V 2 A lolos 15 menit lewat charger USB PD dengan layar mati: `setting:3000 2000`, baterai maksimum 1,905 A, input 2,625 A, suhu 34,5 naik ke puncak 38,4 °C, kapasitas 62 sampai 71%. Batas arus dari `mtk-cooler-bcct` sampai ke charger, tetapi nilainya 2 A sehingga penurunan arus karena panas belum terbukti. Tidak restart, 0 timeout eMMC, tidak ada WARNING atau Oops. Arus turun bertahap ke 1,3 A, penyebabnya belum dipastikan. Layar menyala, pengisian sampai penuh dan charger bawaan belum diuji |
 | `b6998c7b0` dengan KernelSU | Boot selesai, manager v3.3.2 (32767) dikenali dan diberi root: `KernelSU: allow root for: 10204`. Aplikasi yang diizinkan mendapat shell `uid 0` dengan konteks `u:r:ksu:s0`, sedangkan proses utamanya tetap `untrusted_app`. SELinux tetap enforcing. 9 modul termuat, Wi-Fi tersambung, dua kamera terdeteksi, sidik jari 2 diterima dan 0 ditolak. 0 timeout eMMC, tidak ada WARNING, Oops atau CFI. Uptime baru sekitar 3 menit dan awal boot tidak terekam. Suspend lama, pengisian 2 A dan foto belum diuji pada varian ini |
+| `b6d1fa451` dengan KernelSU | Boot selesai dan `/data` terpasang. Wi-Fi gagal: `wlan: probe of 18000000.wifi failed with error -16`. Kedua SIM aktif di LTE. Kamera dan suara aman menurut pengguna. Sidik jari 4 diterima dan 0 ditolak. Layar mati 3 menit tanpa USB dengan suspend 30,8 detik, bangun normal. 0 timeout eMMC dan 0 galat I/O, satu `WARNING` dari uclamp. ESS dimatikan lewat `/proc/mtkfb`, kecerahan tidak lagi mengikuti isi layar menurut pengguna. Panggilan, data seluler, pengisian, Bluetooth, GPS dan suspend lama **NOT RUN** |
 
 ### Modul Wi-Fi dan Bluetooth ditolak
 

@@ -297,19 +297,37 @@ Nama rilis menjadi `4.19.325-cip138-st22-x666-rama982`.
 | Timer dan statistik jaringan | Memakai `timer_delete_sync()` dan `DEV_STATS_INC()` yang dibatalkan AOSP | Memakai fungsi lama yang setara |
 | `dma-iommu` | MediaTek memecah fungsinya, sehingga jalur galat CIP hilang | Fungsi bantu mengembalikan 0 dan pemanggil memulihkan daftar |
 
+| Wi-Fi | CIP melaporkan permintaan pool DMA kedua sebagai `-EBUSY`. Pool Wi-Fi sudah dipasang saat perangkat dibuat dari DT, sehingga probe gagal | Driver hanya meminta pool bila belum ada |
+| uclamp | Flag idle tertinggal saat batas grup diubah pada CPU yang hanya punya satu tugas, lalu muncul `WARNING` | Backport `ca4984a7dd86` dari Linux |
+
+Dua masalah terakhir baru ditemukan di HP pada image `1958`:
+
+```text
+axiDmaSetup: (INIT ERROR) of_reserved_mem_device_init failed(-16).
+wlan: probe of 18000000.wifi failed with error -16
+bucket->value > rq_clamp
+```
+
+Galat Wi-Fi itu sudah ada di log VM image `1958`, tetapi alat uji waktu itu
+tidak menilai probe yang gagal. [Alat uji](TESTING.md#modul-konektivitas-di-vm)
+kini gagal pada kedua masalah bila dijalankan dengan kernel `1958`.
+
 CIP juga menolak clock dari node DT yang nonaktif. Pada DTB stock, 30 penyedia
 clock tidak ada yang nonaktif.
 
 ### Hasil uji CIP
 
-Diuji pada `b6d1fa4511c6`, 30 Desember 2026. Di HP **NOT RUN**.
+Merge `b6d1fa4511c6` diuji pada 30 Desember 2026. Setelah Wi-Fi dan uclamp
+diperbaiki, uji berikut diulang dan lulus, kecuali exFAT dengan KASAN yang
+**NOT RUN** karena kodenya tidak berubah. Hasil di HP ada di
+[status](STATUS.md#uji-di-hp).
 
 | Pemeriksaan | LTO dan CFI | KASAN dan lockdep |
 |---|---|---|
 | Kernel biasa, binder, zram, ext4 dan f2fs | Lulus | Lulus |
 | KernelSU | Lulus | Lulus |
 | exFAT, 150 disk rusak | Lulus | Lulus, dibagi 3 VM |
-| Konektivitas bawaan di kernel HP | Lulus 4 dari 4 putaran | **NOT RUN** |
+| Konektivitas bawaan, probe dan uclamp di kernel HP | Merge gagal 2 dari 2, setelah perbaikan lulus 4 dari 4 | **NOT RUN** |
 | Uji banding antrean eMMC dengan stock | Lulus | Tidak berlaku |
 
 CRC berubah pada 7.590 dari 12.350 simbol terhadap 4.19.325. Uji banding driver
