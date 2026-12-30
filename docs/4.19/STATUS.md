@@ -14,7 +14,7 @@ Diperbarui 30 Desember 2026.
 | Simbol kernel stock dipulihkan | Selesai, alamat diperiksa |
 | `Image` stock di QEMU | Boot sebagian, tidak mencapai PID 1 |
 | Config stock dengan Clang r383902 | Hanya 86 opsi yang tidak dikenal hilang. LTO dan CFI aktif |
-| Build dari source | Lulus dengan LTO dan CFI pada commit `73a0adccd`, termasuk flash, panel, sentuh, tiga sensor kamera, lensa AW8601W dan sidik jari |
+| Build dari source | Lulus dengan LTO dan CFI pada commit `a64894c37`, termasuk flash, panel, sentuh, tiga sensor kamera, lensa AW8601W dan sidik jari |
 | Dua build dari nol (`abafe1bc1`) | Config dan semua CRC identik. Isi `Image` berbeda pada nama internal ThinLTO, penyebabnya belum dipastikan |
 | CRC terhadap modul stock | Semua modul konektivitas cocok dengan kernel HP. [405 simbol driver](ABI.md#hasil) masih berbeda |
 | Memuat modul stock | **NOT RUN** |
@@ -23,7 +23,7 @@ Diperbarui 30 Desember 2026.
 | Swap zram di VM saat RAM penuh | Gagal menulis. Terjadi juga pada `abafe1bc1`, jadi bukan akibat perubahan struct. Belum ditangani |
 | Uji host parser firmware, batas arus dan suhu | Lulus, lihat [lapis 3](TESTING.md#lapis-3-uji-host) |
 | Kernel HP kandidat di QEMU | Berhenti di titik yang sama dengan stock karena hardware MediaTek tidak ada. Tidak ada galat sebelum itu |
-| Pengisian daya | Dibatasi 5 V 1 A, Pump Express dan arus PD nonaktif. Batas itu berlaku pada charger dinding USB PD selama 10 menit di `a9f240ea6`: input maksimum 0,89 A, baterai 0,985 A, 33,5 sampai 33,9 °C. Batas arus per suhu lulus di host. Di HP baru rentang 15 sampai 45 °C yang teruji |
+| Pengisian daya | `73a0adccd` membatasi 5 V 1 A. `a64894c37` memakai batas stock 5 V, 2 A ke baterai, **belum diuji di HP**. Pump Express dan arus PD nonaktif. Batas 1 A berlaku pada charger dinding USB PD selama 10 menit di `a9f240ea6`: input maksimum 0,89 A, baterai 0,985 A, 33,5 sampai 33,9 °C. Batas arus per suhu lulus di host. Di HP baru rentang 15 sampai 45 °C yang teruji |
 | Boot di HP | Lulus pada `5c9a430d7`, satu boot selama 8 menit dengan USB terpasang |
 | Fungsi di HP | Lihat [tabel fungsi](../../README.md#fungsi) |
 | Status bootloader | Terbuka, dilaporkan pengguna |
@@ -34,10 +34,11 @@ Diperbarui 30 Desember 2026.
 
 **Hanya image pertama yang perlu dites.** Tiga image terakhir punya bug antrean
 eMMC, jangan dipakai. MD5 image pertama
-`2b4a11bd73c5ec34f80c636bf4774bb6`.
+`09c32b7246d1c1cd9bc8388316c6fedc`.
 
 | Image | Commit kernel | Basis | SHA-256 |
 |---|---|---|---|
+| `boot-x666-4.19.191-20261230-1115-basisB.img` | `a64894c37` | B-OP 230421 | `ebc6a242754c742142219acb2891e0bdda18a55a75cf604345f4055cee00f64e` |
 | `boot-x666-4.19.191-20261230-1049-basisB.img` | `73a0adccd` | B-OP 230421 | `bcd2cf953ed50eca13653b6cec3bbed1fdfd42a5e613edf6fa3c17a53aa6c723` |
 | `boot-x666-4.19.191-20261230-1011-basisB.img` | `a9f240ea6` | B-OP 230421 | `4c8416ffc4b16b28e917f398bcb86b26d7fde650c07cc60e36de6e2b9c72c517` |
 | `boot-x666-4.19.191-20261230-0947-basisB.img` | `035d2dad5` | B-OP 230421 | `4e21b6beda6cb05fa99dd27b4df92851f370b1069480626b8f41038794a64039` |

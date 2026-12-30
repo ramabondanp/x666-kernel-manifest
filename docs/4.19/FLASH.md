@@ -71,7 +71,7 @@ adb pull /cache/recovery
 
 1. Boot sampai Android, lalu layar dan sentuh.
 2. Matikan dan nyalakan layar 10 kali.
-3. Suhu baterai masuk akal dan pengisian tidak melewati 1 A.
+3. Suhu baterai masuk akal dan arus baterai tidak melewati 2 A.
 4. Tidak ada `cqhci: timeout` selama 15 menit pemakaian. Bila muncul, kembalikan
    `boot` stock.
 5. Ambil log pada menit pertama setelah boot untuk melihat modul yang gagal,
@@ -87,7 +87,7 @@ masuk akal atau tetap mengisi di atas 50 °C.
 
 ## Batas image pertama
 
-- Pengisian paling tinggi 5 V 1 A. Pengisian cepat nonaktif sampai
+- Pengisian paling tinggi 5 V dengan 2 A ke baterai. Pengisian cepat nonaktif sampai
   [M5](PLAN.md#m5--pengisian-daya).
 - Uji suara dengan volume kecil lebih dulu.
 
