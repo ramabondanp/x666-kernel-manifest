@@ -14,7 +14,7 @@ Diperbarui 30 Desember 2026.
 | Simbol kernel stock dipulihkan | Selesai, alamat diperiksa |
 | `Image` stock di QEMU | Boot sebagian, tidak mencapai PID 1 |
 | Config stock dengan Clang r383902 | Hanya 86 opsi yang tidak dikenal hilang. LTO dan CFI aktif |
-| Build dari source | Lulus dengan LTO dan CFI pada commit `59c9a60cb`, termasuk flash, panel, sentuh, tiga sensor kamera, lensa AW8601W, sidik jari dan exFAT |
+| Build dari source | Lulus dengan LTO dan CFI pada commit `93d4f2560`, termasuk flash, panel, sentuh, tiga sensor kamera, lensa AW8601W, sidik jari dan exFAT |
 | Dua build dari nol (`abafe1bc1`) | Config dan semua CRC identik. Isi `Image` berbeda pada nama internal ThinLTO, penyebabnya belum dipastikan |
 | CRC terhadap modul stock | Semua modul konektivitas cocok dengan kernel HP. [405 simbol driver](ABI.md#hasil) masih berbeda |
 | Memuat modul stock | **NOT RUN** |
@@ -26,7 +26,7 @@ Diperbarui 30 Desember 2026.
 | Swap zram di VM saat RAM penuh | Gagal menulis. Terjadi juga pada `abafe1bc1`, jadi bukan akibat perubahan struct. Belum ditangani |
 | Uji host parser firmware, batas arus dan suhu | Lulus, lihat [lapis 3](TESTING.md#lapis-3-uji-host) |
 | Kernel HP kandidat di QEMU | Berhenti di titik yang sama dengan stock karena hardware MediaTek tidak ada. Tidak ada galat sebelum itu |
-| Pengisian daya | `73a0adccd` membatasi 5 V 1 A. `a64894c37` memakai batas stock 5 V, 2 A ke baterai, lulus 15 menit di HP dengan puncak 38,4 °C. Pump Express dan arus PD nonaktif. Batas 1 A berlaku pada charger dinding USB PD selama 10 menit di `a9f240ea6`: input maksimum 0,89 A, baterai 0,985 A, 33,5 sampai 33,9 °C. Batas arus per suhu lulus di host. Di HP baru rentang 15 sampai 45 °C yang teruji |
+| Pengisian daya | `73a0adccd` membatasi 5 V 1 A. `a64894c37` memakai batas stock 5 V, 2 A ke baterai, lulus 15 menit di HP dengan puncak 38,4 °C. `93d4f2560` menaikkan arus baterai ke 3 A seperti stock, hanya untuk USB PD dan tetap 5 V. Lulus [uji banding](TESTING.md#pengisian-cepat) dan uji host, di HP **NOT RUN**. TC30 dan HVDCP sudah diport tetapi nonaktif karena belum ada charger untuk uji. Pump Express nonaktif. Batas 1 A berlaku pada charger dinding USB PD selama 10 menit di `a9f240ea6`: input maksimum 0,89 A, baterai 0,985 A, 33,5 sampai 33,9 °C. Batas arus per suhu lulus di host. Di HP baru rentang 15 sampai 45 °C yang teruji |
 | Boot di HP | Lulus pada `5c9a430d7`, satu boot selama 8 menit dengan USB terpasang |
 | Fungsi di HP | Lihat [tabel fungsi](../../README.md#fungsi) |
 | Status bootloader | Terbuka, dilaporkan pengguna |
@@ -35,9 +35,9 @@ Diperbarui 30 Desember 2026.
 
 ## Image kandidat
 
-**Hanya image pertama yang perlu dites.** Tiga image terakhir punya bug antrean
-eMMC, jangan dipakai. MD5 image pertama
-`bbbdaee460a92932fd32917e393007e7`.
+**Mulai `93d4f2560` hanya varian [KernelSU](#dengan-kernelsu) yang dibuat.**
+Tabel ini berisi image tanpa root. Image `1351` belum diuji di HP dan tidak
+perlu diuji. Tiga image terakhir punya bug antrean eMMC, jangan dipakai.
 
 | Image | Commit kernel | Basis | SHA-256 |
 |---|---|---|---|
@@ -55,12 +55,13 @@ eMMC, jangan dipakai. MD5 image pertama
 
 ### Dengan KernelSU
 
-Hanya untuk yang membutuhkan [root](FLASH.md#varian-kernelsu). Hasilnya ada di
-[uji di HP](#uji-di-hp).
-MD5 `def3c332d283439e7cf54b91cc1dba04`.
+**Uji image pertama.** Isinya exFAT dan pengisian USB PD 5 V 3 A, keduanya
+**NOT RUN** di HP. MD5 `21b0c2f910b89feef4e038c905be3ac4`. Image `1304` adalah
+cadangan yang sudah [diuji di HP](#uji-di-hp), dengan batas baterai 2 A.
 
 | Image | Commit kernel | Port KernelSU | SHA-256 |
 |---|---|---|---|
+| `boot-x666-4.19.191-20261230-1411-basisB-ksu.img` | `93d4f2560` | `761cd89fa` | `9925dec0dc098ea888089142d5868b05346dbdd6a7d9f6a615c03cb75cf7eea9` |
 | `boot-x666-4.19.191-20261230-1304-basisB-ksu.img` | `a64894c37` | `761cd89fa` | `cdb3dedf9a4792a7fcec1ae9e09c092e3355fe1a4c09e9b98fa2b5558083f7a0` |
 
 ## Uji di HP

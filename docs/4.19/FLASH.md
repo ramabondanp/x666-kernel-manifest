@@ -35,9 +35,8 @@ APatch tersimpan di kernel yang diganti.
 
 ## Varian KernelSU
 
-Image berakhiran `-ksu` sama dengan image tanpa akhiran dari commit yang sama,
-ditambah KernelSU. Pasang hanya bila membutuhkan root, setelah image tanpa
-akhiran terbukti boot.
+Image berakhiran `-ksu` memakai sumber kernel yang sama ditambah KernelSU.
+Image baru hanya dibuat dalam varian ini.
 
 - Pakai manager yang [dibangun dari fork yang sama](SOURCES.md#kernelsu).
 - Pasang dengan `fastboot`, jangan lewat menu pasang di manager. Menu itu
