@@ -46,7 +46,7 @@ source `panel-tianma-td4375-vdo-120hz.c`. Sentuh memakai
 `tools/stock-diff/ovt_tcm.py` dengan direktori `omnivision_tcm`. Tambahkan
 `--firmware hdl_firmware.img` untuk memakai firmware asli dari dump.
 
-Skrip kamera dan lensa memakai argumen berbeda, dengan `KERNEL` sebagai akar
+Skrip kamera, lensa dan sidik jari memakai argumen berbeda, dengan `KERNEL` sebagai akar
 source:
 
 ```bash
@@ -68,8 +68,9 @@ membutuhkan paket Python `unicorn` serta Clang r383902 di `PATH`.
 | Sensor GC6133, `imgsensor.py` | 9 | 1.722 kejadian | 3 dari 3 | 0 |
 | Urutan daya kamera, `imgsensor_power.py` | 105 | 4.476 kejadian | 6 dari 6 | 2 |
 | Lensa AW8601W, `aw8601w.py` | 203 | 4.820 kejadian | 10 dari 10 | 3 |
+| Sidik jari FocalTech, `tran_fp.py` | 210 | 11.218 kejadian | 17 dari 17 | 4 |
 
-Uji amplifier dan kamera memakai kernel April 2023 dari HP, bukan dari dump.
+Uji amplifier, kamera dan sidik jari memakai kernel April 2023 dari HP, bukan dari dump.
 
 ### Antrean eMMC
 

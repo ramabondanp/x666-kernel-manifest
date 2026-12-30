@@ -35,6 +35,18 @@ Donor touch Omnivision TCM (GPL-2.0-or-later) berasal dari source kernel
 Transsion untuk UMS9230, [kernel_transsion_ums9230](https://github.com/Bocchi-The-Dev/kernel_transsion_ums9230/tree/2b98f10754b25788fc241d266cd5c9e416d7a05c/drivers/input/touchscreen/omnivision_tcm),
 commit `2b98f10754b25788fc241d266cd5c9e416d7a05c`.
 
+Antarmuka HAL sidik jari dicocokkan dengan `ff_ctl.h` FocalTech (GPL-2.0-or-later)
+di [kernel Volla MT6789](https://github.com/HelloVolla/android_kernel_volla_mt6789/tree/0b0e1435e568a4d2b5e9dceef0772bb1bc4786c5/drivers/input/fingerprint/focaltech_tee),
+commit `0b0e1435e568a4d2b5e9dceef0772bb1bc4786c5`. Urutan hardware berasal dari
+kernel stock.
+
+[Kernel komunitas Infinix X663](https://github.com/Transsion-MT6768-Community-Development/android_kernel_infinix_x663/tree/72b9b7c4bb3fd6d69fc82a49cf7e6695a97d7369),
+4.19 untuk MT6768, commit `72b9b7c4bb3fd6d69fc82a49cf7e6695a97d7369`, juga memuat
+kode Transsion. Driver sidik jarinya hanya mendukung Chipone dan Silead, jadi
+tidak dipakai. Kode charger di `drivers/power/supply/mediatek/charger` menjadi
+referensi untuk [M5](PLAN.md#m5--pengisian-daya), tetapi sebagian kodenya hasil
+rekonstruksi komunitas sehingga tetap perlu dibandingkan dengan stock.
+
 ## Firmware stock
 
 [Dump X666](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X666_dump/-/tree/0e8fc4f564ee999a83330a8231d6adae35455c65),

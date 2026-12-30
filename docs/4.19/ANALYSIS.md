@@ -30,7 +30,7 @@ Nama donor merujuk ke [daftar sumber](SOURCES.md#donor-driver).
 | GC6133 (kedua) | Tidak ditemukan pada cabang yang diperiksa | Perlu RE | Sedang |
 | OIS/AF DW9781 | Tidak ditemukan pada cabang yang diperiksa | Simbol ada di stock, pemakaian belum dipastikan | Belum dinilai |
 | Flash AW36514 | `gold`, hanya referensi | 8 dari 31 nama fungsi cocok | Rendah |
-| Fingerprint `tran_fp` | Tidak ada donor | Vendor CDFinger dan FocalTech | Sedang |
+| Fingerprint `tran_fp` | [FocalTech dari Volla](SOURCES.md#donor-driver), sebagai acuan antarmuka | HP memakai FocalTech FT93xx. Driver ditulis ulang dari kernel stock | Sedang |
 | Charger MT6360 | OPPO | HVDCP 2.0, TC30, RFC TA dan JEITA Transsion tidak ada | Sedang, berisiko |
 | Audio | OPPO | Kontrol `tran_audio` sudah diport | Rendah-sedang |
 | exFAT | `light` | 95 dari 164 nama fungsi cocok | Rendah |
