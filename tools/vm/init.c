@@ -209,8 +209,9 @@ struct __attribute__((packed)) binder_cmd {
 static int test_binder(void)
 {
 	uint32_t looper = BC_ENTER_LOOPER, value = 0x666;
-	/* Kernel stock memakai nomor 8 bit, tidak seperti header mainline. */
-	struct { char name[256]; uint8_t major, minor; } dev = { .name = "uji" };
+	/* Nomor perangkat 32 bit di 4.19.325, 8 bit di 4.19.191 dan stock. */
+	struct { char name[256]; uint32_t major, minor; } dev = { .name = "uji" };
+	struct { char name[256]; uint8_t major, minor; } old = { .name = "uji" };
 	struct binder_transaction_data *tr = NULL;
 	int fd, control, status, zero = 0, tries;
 	char buf[1024];
@@ -221,7 +222,8 @@ static int test_binder(void)
 	if (mount("binder", "/dev/binderfs", "binder", 0, NULL))
 		return 0;
 	control = open("/dev/binderfs/binder-control", O_RDONLY);
-	if (control < 0 || ioctl(control, _IOWR('b', 1, dev), &dev))
+	if (control < 0 || (ioctl(control, _IOWR('b', 1, dev), &dev) &&
+			    ioctl(control, _IOWR('b', 1, old), &old)))
 		return 0;
 	fd = binder_open();
 	if (fd < 0 || ioctl(fd, BINDER_SET_CONTEXT_MGR, &zero))
@@ -357,6 +359,9 @@ static void make_exfat_loop(unsigned char *disk)
  * Kartu SD bisa rusak atau dibuat dengan sengaja. Kernel boleh menolak isinya,
  * tetapi tidak boleh macet atau salah memori. Uji ini merusak /dev/vdd.
  */
+/* Tiap putaran punya benih sendiri, jadi bisa dibagi ke beberapa VM. */
+static int exfat_part, exfat_parts = 1;
+
 static int test_exfat_damaged(void)
 {
 	size_t size = 4 * MB;
@@ -375,8 +380,8 @@ static int test_exfat_damaged(void)
 		printf("INFO exfat melingkar tidak ditolak\n");
 		return 0;
 	}
-	srand(666);
-	for (round = 0; round < 150; round++) {
+	for (round = exfat_part; round < 150; round += exfat_parts) {
+		srand(666 + round);
 		memcpy(bad, good, size);
 		for (i = 0; i < 1 + round % 24; i++) {
 			size_t at = rand() % (size / 512) * 512;
@@ -416,7 +421,7 @@ static int test_exfat_damaged(void)
 	free(good);
 	free(bad);
 	printf("INFO exfat rusak terpasang %d\n", mounted);
-	return mounted > 20;
+	return mounted > 20 / exfat_parts;
 }
 
 /* netd menulis elemen 1 dari peta array. Kernel MediaTek pernah menolaknya. */
@@ -501,8 +506,11 @@ int main(int argc, char **argv)
 	result("pid 1", getpid() == 1);
 	if (argc > 1 && !strcmp(argv[argc - 1], "ksu"))
 		test_ksu();
-	else if (argc > 1 && !strcmp(argv[argc - 1], "exfat"))
+	else if (argc > 1 && !strncmp(argv[argc - 1], "exfat", 5)) {
+		sscanf(argv[argc - 1], "exfat:%d/%d", &exfat_part,
+		       &exfat_parts);
 		test_exfat();
+	}
 	else
 		test_kernel();
 	printf("SELESAI gagal=%d\n", failed);

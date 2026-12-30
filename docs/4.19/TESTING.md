@@ -234,6 +234,8 @@ membutuhkan `qemu-system-aarch64`, `f2fs-tools`, `cpio` dan
 
 Tambahkan `--exfat` untuk menguji exFAT saja. Uji ini memakai opsi mount vold
 dan boleh berjalan bersamaan dengan uji lain. Mesin membutuhkan `exfatprogs`.
+Dengan kernel KASAN, bagi menjadi beberapa VM agar lebih cepat, misalnya
+`--part 0 3`, `--part 1 3` dan `--part 2 3`. Ketiganya harus lulus.
 
 | Uji exFAT | Yang diperiksa |
 |---|---|

@@ -80,10 +80,15 @@ def main():
                         help="hanya uji KernelSU, lihat ksu.config")
     parser.add_argument("--exfat", action="store_true",
                         help="hanya uji exFAT")
+    parser.add_argument("--part", type=int, nargs=2, metavar=("I", "N"),
+                        default=(0, 1),
+                        help="dengan --exfat: bagian I dari N, mulai dari 0")
     parser.add_argument("--policy",
                         help="dengan --ksu: precompiled_sepolicy dari dump")
     parser.add_argument("--timeout", type=int, default=600)
     args = parser.parse_args()
+    if not 0 <= args.part[0] < args.part[1] <= 15:
+        parser.error("bagian tidak valid")
 
     with tempfile.TemporaryDirectory() as name:
         tmp = Path(name)
@@ -93,8 +98,8 @@ def main():
                "-serial", "stdio", "-no-reboot", "-kernel", args.image,
                "-initrd", str(make_initrd(tmp, args.policy)), "-append",
                "console=ttyAMA0 rdinit=/init panic=-1 loglevel=7" +
-               (" -- ksu" if args.ksu else " -- exfat" if args.exfat
-                else "")]
+               (" -- ksu" if args.ksu else " -- exfat:%d/%d" % tuple(args.part)
+                if args.exfat else "")]
         # virtio-mmio dipasang dari slot terakhir, jadi disk pertama = vda.
         for i, kind in enumerate(("exfat-rusak", "exfat", "f2fs", "ext4")):
             cmd += ["-drive", f"if=none,format=raw,id=d{i},"
