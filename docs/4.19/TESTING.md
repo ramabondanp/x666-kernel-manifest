@@ -237,6 +237,16 @@ dan boleh berjalan bersamaan dengan uji lain. Mesin membutuhkan `exfatprogs`.
 Dengan kernel KASAN, bagi menjadi beberapa VM agar lebih cepat, misalnya
 `--part 0 3`, `--part 1 3` dan `--part 2 3`. Ketiganya harus lulus.
 
+Uji exFAT dengan LTO wajib di setiap build untuk HP. Dengan KASAN, uji exFAT
+hanya wajib bila perubahan menyentuh salah satu dari ini:
+
+- driver exFAT
+- VFS, manajemen memori, block layer atau eMMC
+- merge versi kernel
+
+Uji regresi dan KernelSU dengan KASAN tetap wajib di setiap build. Bila uji
+exFAT dengan KASAN dilewati, catat **NOT RUN** di status.
+
 | Uji exFAT | Yang diperiksa |
 |---|---|
 | `exfat` | Tulis, lepas, pasang lagi dan baca. `fsck.exfat` di host tidak menemukan kesalahan |

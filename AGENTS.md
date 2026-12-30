@@ -43,6 +43,8 @@ Catat hash dan fakta teknis saja.
 
 - Gunakan DTB dan DTBO stock tanpa perubahan. Perbaiki driver, bukan DT.
 - Image untuk HP hanya boleh diberikan setelah [uji lapis 1–4](docs/4.19/TESTING.md) lulus.
+  Uji exFAT dengan KASAN hanya wajib untuk
+  [perubahan terkait](docs/4.19/TESTING.md#lapis-4-qemu).
 - Image dari config VM tidak boleh dipasang di HP.
 
 ## Commit
