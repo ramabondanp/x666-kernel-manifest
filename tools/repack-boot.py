@@ -24,7 +24,7 @@ BASES = {
 }
 HEADER = 1660
 # Pengisian cepat nonaktif sampai M5, lihat docs/4.19/PLAN.md.
-RELEASE = b"4.19.191-x666-rama982"
+RELEASE = "4.19.191-x666-rama982"
 NEEDED = ("LTO_CLANG", "CFI_CLANG", "MODVERSIONS", "ARCH_MEDIATEK",
           "MTK_CHARGER_BASIC_CURRENT", "TOUCHSCREEN_OMNIVISION_TCM",
           "DRM_PANEL_TIANMA_TD4375_VDO_120HZ", "PSTORE_CONSOLE")
@@ -60,9 +60,9 @@ class Boot:
         return sha.digest()
 
 
-def check_kernel(image):
-    if b"Linux version " + RELEASE + b" " not in image:
-        raise SystemExit("Kernel bukan " + RELEASE.decode())
+def check_kernel(image, release):
+    if f"Linux version {release} ".encode() not in image:
+        raise SystemExit("Kernel bukan " + release)
     start = image.find(b"IKCFG_ST")
     if start < 0:
         raise SystemExit("Config tidak tertanam di kernel")
@@ -79,6 +79,8 @@ def main():
     parser.add_argument("stock", help="boot.img stock")
     parser.add_argument("kernel", help="Image.gz hasil build")
     parser.add_argument("output")
+    parser.add_argument("--release", default=RELEASE,
+                        help="nama rilis kernel, bawaan %(default)s")
     args = parser.parse_args()
 
     data = Path(args.stock).read_bytes()
@@ -96,7 +98,7 @@ def main():
         raise SystemExit("Metadata AVB tidak ditemukan")
 
     kernel = Path(args.kernel).read_bytes()
-    check_kernel(gzip.decompress(kernel))
+    check_kernel(gzip.decompress(kernel), args.release)
     boot.parts[0] = kernel
     header = bytearray(boot.header)
     struct.pack_into("<I", header, 8, len(kernel))

@@ -122,6 +122,9 @@ tools/build.sh KERNEL out
 python3 tools/repack-boot.py boot.img out/arch/arm64/boot/Image.gz boot-x666.img
 ```
 
+Untuk cabang merge, tambahkan nama rilisnya, misalnya
+`--release 4.19.325-cip138-st22-x666-rama982`.
+
 Untuk varian KernelSU, jalankan `tools/kernelsu/apply.sh KERNEL KERNELSU salinan`,
 lalu `tools/build.sh salinan out ksu`.
 
