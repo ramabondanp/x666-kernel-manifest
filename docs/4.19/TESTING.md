@@ -284,3 +284,52 @@ KernelSU hanya bisa diuji di HP.
 
 Pantau suhu dan arus sejak boot pertama. Hentikan uji bila melewati batas
 stock.
+
+### Pengisian PD, HVDCP dan TC30 di HP
+
+**Belum dijalankan.** Pakai image pertama di [tabel KernelSU](STATUS.md#dengan-kernelsu).
+
+| Charger | Tegangan | Input paling tinggi | Baterai paling tinggi |
+|---|---|---|---|
+| USB PD | 5 V | 3 A | 3 A |
+| HVDCP 2.0 atau Quick Charge 2.0, 3.0 | 9 V | 2 A | 2 A |
+| TC30 | 7,5 V | 2,4 A | 2 A |
+
+1. Mulai pada kapasitas 20 sampai 60%, suhu baterai di bawah 35 °C. HVDCP dan
+   TC30 tidak dicoba mulai 90%.
+2. Untuk PD pakai kabel C ke C. Untuk HVDCP dan TC30 pakai kabel A ke C yang
+   mendukung data, karena kedua cara itu meminta tegangan lewat D+/D-.
+3. Jalankan ini di Termux atau adb lewat Wi-Fi, lalu segera colok charger.
+   Deteksi terjadi dalam beberapa detik pertama. Pencatatan berlangsung 15
+   menit:
+
+   ```bash
+   su -c 'dmesg -w > /sdcard/dmesg-charge.txt & cd /sys/class/power_supply/battery; for i in $(seq 90); do echo "$(date +%T) $(cat capacity temp current_now voltage_now | tr "\n" " ")"; sleep 10; done | tee /sdcard/charge.txt; kill %1'
+   ```
+
+4. Matikan layar dan pantau suhu. `temp` 450 berarti 45 °C.
+5. Cabut, tunggu satu menit, lalu ulangi langkah 3 selama satu menit.
+6. Uji satu jenis charger dalam satu sesi. Jangan commit lognya.
+
+**Cabut charger** bila `temp` mencapai 450, HP atau kabel sangat panas, atau
+tegangan di log melewati tabel di atas lebih dari 1 V.
+
+Baris log yang diperiksa:
+
+| Baris | Arti |
+|---|---|
+| `VChr=` | Tegangan charger dalam mV |
+| `setting:A B` | Batas input dan baterai dalam mA |
+| `[...]vbus:5000 input_cur:3000` | Kontrak PD yang dipakai |
+| `hvdcp20 is_connect = 1`, `tc30 is_connect = 1` | Charger dikenali |
+| `high voltage is not allowed` | Kontrak PD datang, permintaan HVDCP atau TC30 dilepas |
+
+Lulus bila:
+
+- `VChr` sesuai tabel dan `setting` tidak melewatinya;
+- suhu puncak di bawah 45 °C;
+- setelah dicabut dan dicolok lagi, charger dikenali seperti semula;
+- dengan charger PD, `VChr` tetap sekitar 5000 setelah kontrak PD ada.
+
+Arus nyata boleh lebih rendah, misalnya bila charger hanya menawarkan 2 A pada
+5 V atau baterai hampir penuh. Catat hasilnya di [status](STATUS.md#uji-di-hp).

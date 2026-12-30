@@ -90,7 +90,8 @@ adb pull /cache/recovery
 
 1. Boot sampai Android, lalu layar dan sentuh.
 2. Matikan dan nyalakan layar 10 kali.
-3. Suhu baterai masuk akal dan arus baterai tidak melewati 2 A.
+3. Suhu baterai masuk akal dan arus baterai tidak melewati batasnya. Ikuti
+   [uji pengisian](TESTING.md#pengisian-pd-hvdcp-dan-tc30-di-hp).
 4. Tidak ada `cqhci: timeout` selama 15 menit pemakaian. Bila muncul, kembalikan
    `boot` stock.
 5. Ambil log pada menit pertama setelah boot untuk melihat modul yang gagal,
