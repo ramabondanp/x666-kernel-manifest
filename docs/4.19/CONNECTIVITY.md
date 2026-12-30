@@ -17,7 +17,7 @@ tidak lagi terikat pada CRC stock.
 | 3. Banding dengan stock | Selisih fungsi dan config dijelaskan, selisih Transsion diport | 🔄 Tabel dan nama fungsi |
 | 4. Built-in | Kernel tertaut, `insmod` dari init vendor gagal dengan bersih | ✅ [Lulus di VM](#driver-bawaan-di-kernel) |
 | 5. Uji di HP | Semua baris di [uji fungsi](#uji-di-hp) lulus | ⬜ |
-| 6. Merge 4.19.325 | Konflik selesai, semua uji banding dan VM lulus | ⬜ |
+| 6. Merge 4.19.325 | Konflik selesai, semua uji banding dan VM lulus | 🔄 [Lulus di VM](#hasil-uji-merge), uji banding belum diulang |
 | 7. Uji ulang di HP | Uji fungsi lulus pada 4.19.325 | ⬜ |
 
 ✅ selesai, 🔄 berjalan, ⬜ belum.
@@ -210,19 +210,75 @@ assembly dan makro.
 
 ## Konflik merge
 
-Merge percobaan tag AOSP ke commit `8f5643e47` konflik di 41 berkas. Hasilnya
-belum dikompilasi. Berkas yang tergabung otomatis juga perlu diperiksa.
+Tag AOSP sudah digabung di cabang `merge/4.19.325` pada repo kernel. `main`
+tetap 4.19.191 sampai [uji di HP](#uji-di-hp) untuk langkah 5 lulus.
+
+MediaTek menyalin 4.19.189 sampai 4.19.191 tanpa merge. Karena itu isi berkas
+dihitung dari merge 4.19.191 (`011b73c995f3`). Konflik turun dari 77 ke 41
+berkas, sedangkan riwayat git tetap memakai titik temu asli.
 
 | Bagian | Jumlah | Berkas | Selesai |
 |---|---|---|---|
-| Inti kernel dan memori | 9 | `include/linux/rmap.h`, `init/main.c`, `kernel/cgroup/cpuset.c`, `kernel/sched/core.c`, `kernel/sched/sched.h`, `kernel/time/timer.c`, `mm/huge_memory.c`, `mm/memory.c`, `mm/rmap.c` | ⬜ |
-| Jaringan | 3 | `drivers/net/ethernet/stmicro/stmmac/stmmac_pci.c`, `net/unix/af_unix.c`, `net/unix/scm.c` | ⬜ |
-| USB | 7 | `drivers/usb/gadget/configfs.c`, `drivers/usb/gadget/function/rndis.c`, `drivers/usb/gadget/function/u_ether.c`, `drivers/usb/gadget/legacy/dbgp.c`, `drivers/usb/host/xhci.c`, `drivers/usb/host/xhci.h`, `drivers/usb/typec/class.c` | ⬜ |
-| Penyimpanan | 5 | `drivers/md/dm-verity-target.c`, `drivers/mmc/core/block.c`, `drivers/nvmem/core.c`, `drivers/scsi/ufs/ufshcd.c`, `fs/fuse/file.c` | ⬜ |
-| Layar dan media | 8 | `drivers/gpu/drm/mediatek/mtk_drm_drv.c`, `drivers/gpu/drm/mediatek/mtk_dsi.c`, `drivers/gpu/drm/panel/panel-innolux-p079zca.c`, `drivers/gpu/drm/panel/panel-simple.c`, `drivers/media/platform/mtk-vcodec/mtk_vcodec_enc_drv.c`, `drivers/media/platform/mtk-vcodec/vdec/vdec_vp9_if.c`, `drivers/media/v4l2-core/v4l2-mem2mem.c`, `drivers/pwm/pwm-mtk-disp.c` | ⬜ |
-| Binder dan ION | 3 | `drivers/android/binder.c`, `drivers/android/binder_internal.h`, `drivers/staging/android/aosp_ion/ion.c` | ⬜ |
-| Clock | 3 | `drivers/clk/clk-devres.c`, `drivers/clk/clk.c`, `include/linux/clk.h` | ⬜ |
-| arm64 | 3 | `arch/arm64/boot/dts/mediatek/mt2712e.dtsi`, `arch/arm64/boot/dts/mediatek/mt8173-evb.dts`, `arch/arm64/include/asm/memory.h` | ⬜ |
+| Inti kernel dan memori | 9 | `include/linux/rmap.h`, `init/main.c`, `kernel/cgroup/cpuset.c`, `kernel/sched/core.c`, `kernel/sched/sched.h`, `kernel/time/timer.c`, `mm/huge_memory.c`, `mm/memory.c`, `mm/rmap.c` | ✅ |
+| Jaringan | 3 | `drivers/net/ethernet/stmicro/stmmac/stmmac_pci.c`, `net/unix/af_unix.c`, `net/unix/scm.c` | ✅ |
+| USB | 7 | `drivers/usb/gadget/configfs.c`, `drivers/usb/gadget/function/rndis.c`, `drivers/usb/gadget/function/u_ether.c`, `drivers/usb/gadget/legacy/dbgp.c`, `drivers/usb/host/xhci.c`, `drivers/usb/host/xhci.h`, `drivers/usb/typec/class.c` | ✅ |
+| Penyimpanan | 5 | `drivers/md/dm-verity-target.c`, `drivers/mmc/core/block.c`, `drivers/nvmem/core.c`, `drivers/scsi/ufs/ufshcd.c`, `fs/fuse/file.c` | ✅ |
+| Layar dan media | 8 | `drivers/gpu/drm/mediatek/mtk_drm_drv.c`, `drivers/gpu/drm/mediatek/mtk_dsi.c`, `drivers/gpu/drm/panel/panel-innolux-p079zca.c`, `drivers/gpu/drm/panel/panel-simple.c`, `drivers/media/platform/mtk-vcodec/mtk_vcodec_enc_drv.c`, `drivers/media/platform/mtk-vcodec/vdec/vdec_vp9_if.c`, `drivers/media/v4l2-core/v4l2-mem2mem.c`, `drivers/pwm/pwm-mtk-disp.c` | ✅ |
+| Binder dan ION | 3 | `drivers/android/binder.c`, `drivers/android/binder_internal.h`, `drivers/staging/android/aosp_ion/ion.c` | ✅ |
+| Clock | 3 | `drivers/clk/clk-devres.c`, `drivers/clk/clk.c`, `include/linux/clk.h` | ✅ |
+| arm64 | 3 | `arch/arm64/boot/dts/mediatek/mt2712e.dtsi`, `arch/arm64/boot/dts/mediatek/mt8173-evb.dts`, `arch/arm64/include/asm/memory.h` | ✅ |
+
+### Hasil uji merge
+
+Diuji pada `5f07648c3beb`, 30 Desember 2026. Di HP **NOT RUN**.
+
+| Pemeriksaan | LTO dan CFI | KASAN dan lockdep |
+|---|---|---|
+| Kernel biasa, binder, zram, ext4 dan f2fs | Lulus | Lulus |
+| KernelSU | Lulus | Lulus |
+| exFAT, 150 disk rusak | Lulus | Lulus, dibagi 3 VM |
+| Konektivitas bawaan di kernel HP | Lulus 4 dari 4 putaran | **NOT RUN** |
+
+Kernel uji memuat port KernelSU `761cd89fa`. Uji banding fungsi driver dengan
+stock belum diulang pada hasil merge.
+
+### Masalah tanpa konflik
+
+Kompilasi atau perbandingan duplikat menemukan masalah berikut di berkas yang
+tergabung otomatis:
+
+| Bagian | Masalah | Perbaikan |
+|---|---|---|
+| `schedtune` | AOSP mematikan uclamp sampai dipakai, tetapi `schedtune` tidak menyalakannya | Dinyalakan saat grup `schedtune` memakai uclamp |
+| `mrdump` | Makro lokal `array_size` bentrok dengan fungsi upstream | Memakai `ARRAY_SIZE` |
+| Gadget USB dan UFS | Kode yang sama ditambahkan kedua pihak | Salinan ganda dihapus |
+| Config | Default `NF_CONNTRACK_PROCFS` dan `INIT_STACK` berubah | Nilai stock ditulis di `x666_defconfig` |
+
+### Perubahan antarmuka
+
+AOSP mengubah nomor perangkat di `struct binderfs_device` dari 8 ke 32 bit,
+sehingga ioctl `BINDER_CTL_ADD` dengan format lama ditolak. `binder`,
+`hwbinder` dan `vndbinder` dibuat saat mount, jadi tidak memakai ioctl itu.
+Program vendor belum diperiksa. Ukuran struct lain di header userspace yang
+dipakai Android tidak berubah.
+
+### Modul stock lain yang ditolak
+
+CRC berubah pada 7.950 simbol. Selain modul konektivitas, tiga modul yang
+masih cocok di 4.19.191 juga ditolak:
+
+| Modul | Dampak |
+|---|---|
+| `fpsgo.ko` | Perkiraan waktu tiap frame hilang, jadi pengaturan clock per frame oleh FPSGO tidak bekerja penuh. Lisensinya `Proprietary`, tidak diport |
+| `trace_mmstat.ko` | Hanya pencatatan memori. Source ada di kernel |
+| `met.ko` | Tidak ada, modul ini hanya mencetak log |
+
+Tanpa `fpsgo.ko`, kode MediaTek mencetak peringatan dengan jejak lengkap di
+setiap frame. Peringatan itu diganti satu pesan. Dampak pada kelancaran layar
+dan game perlu diukur di HP.
+
+Modul fitur Transsion dilewati dan tidak akan diport. Modul itu sudah tidak
+bisa dimuat sejak 4.19.191.
 
 ## Uji di HP
 
@@ -242,5 +298,6 @@ belum dikompilasi. Berkas yang tergabung otomatis juga perlu diperiksa.
 
 | Tanggal | Hasil |
 |---|---|
+| 30 Desember 2026 | 4.19.325 digabung di `merge/4.19.325`, lulus uji VM dengan LTO dan KASAN |
 | 30 Desember 2026 | Enam driver K10 dan driver Wi-Fi Motorola diimpor dan dibangun sebagai modul. Tabel Wi-Fi disamakan dengan stock, GPIO FM diport, uji muat di VM lulus |
 | 30 Desember 2026 | Donor OPPO dan OnePlus dibandingkan, dampak CRC diukur, merge percobaan dijalankan |

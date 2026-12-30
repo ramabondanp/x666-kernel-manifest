@@ -76,7 +76,7 @@ Transsion tidak bisa dimuat, terutama karena fungsi khusus Transsion tidak ada.
 
 ## Merge ke 4.19.325
 
-Merge apa adanya mengubah CRC, sehingga modul konektivitas stock ditolak.
+Merge mengubah CRC, sehingga modul konektivitas stock dan `fpsgo.ko` ditolak.
 Definisi penyebabnya ada di [progres konektivitas](CONNECTIVITY.md#crc-di-419325).
 
 ## Batas pembuktian

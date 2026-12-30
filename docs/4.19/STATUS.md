@@ -20,6 +20,7 @@ Diperbarui 30 Desember 2026.
 | Memuat modul stock | **NOT RUN** |
 | Uji banding fungsi dengan stock | Lulus untuk [flash, panel, sentuh, amplifier speaker, kamera dan sidik jari](TESTING.md#lapis-2-banding-dengan-stock). Driver lain **NOT RUN** |
 | VM dengan config khusus | Semua [uji VM](TESTING.md#lapis-4-qemu) lulus pada `8f7658506`, juga dengan KASAN dan lockdep. Config VM tidak memuat driver kamera dan sidik jari |
+| Merge 4.19.325 | Di cabang `merge/4.19.325`, lulus [uji VM](CONNECTIVITY.md#hasil-uji-merge). Belum masuk `main`, di HP **NOT RUN** |
 | KernelSU di VM | Semua [uji KernelSU](TESTING.md#kernelsu-di-vm) lulus dengan LTO dan CFI, juga dengan KASAN dan lockdep, pada `b6998c7b0` ditambah port `761cd89fa`. Uji kernel biasa pada build yang sama lulus. CRC image `-ksu` identik dengan image tanpa akhiran |
 | KernelSU di HP | Bekerja menurut pengguna pada image 1304. Log menunjukkan manager dikenali dan satu aplikasi yang diizinkan mendapat shell root dengan konteks `u:r:ksu:s0`. Penolakan aplikasi, pencabutan izin, modul, umount per aplikasi dan penyembunyian SELinux **NOT RUN** di HP |
 | exFAT | Lulus di VM, termasuk 150 disk yang dirusak acak. Uji menemukan loop tanpa akhir pada direktori yang melingkar, diperbaiki di `8f7658506`. Kartu SD di HP **NOT RUN** |
