@@ -6,6 +6,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/android/binder.h>
+#include <linux/bpf.h>
 #include <sched.h>
 #include <signal.h>
 #include <stdint.h>
@@ -18,6 +19,7 @@
 #include <sys/reboot.h>
 #include <sys/stat.h>
 #include <sys/swap.h>
+#include <sys/syscall.h>
 #include <sys/utsname.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -284,6 +286,40 @@ static int test_fs(const char *type, const char *dev, unsigned long flags,
 	return !umount("/mnt") && ok;
 }
 
+/* netd menulis elemen 1 dari peta array. Kernel MediaTek pernah menolaknya. */
+static int test_bpf_array(void)
+{
+	union bpf_attr attr = {
+		.map_type = BPF_MAP_TYPE_ARRAY,
+		.key_size = sizeof(uint32_t),
+		.value_size = sizeof(uint32_t),
+		.max_entries = 8,
+	};
+	int fd = syscall(__NR_bpf, BPF_MAP_CREATE, &attr, sizeof(attr));
+	uint32_t key, value;
+	int ok = fd >= 0;
+
+	memset(&attr, 0, sizeof(attr));
+	attr.map_fd = fd;
+	attr.key = (uintptr_t)&key;
+	attr.value = (uintptr_t)&value;
+	for (key = 0; ok && key < 8; key++) {
+		value = 0x666 + key;
+		ok = !syscall(__NR_bpf, BPF_MAP_UPDATE_ELEM, &attr, sizeof(attr));
+	}
+	for (key = 0; ok && key < 8; key++)
+		ok = !syscall(__NR_bpf, BPF_MAP_LOOKUP_ELEM, &attr, sizeof(attr)) &&
+		     value == 0x666 + key;
+	/* batas peta tetap harus dijaga */
+	key = 8;
+	if (ok)
+		ok = syscall(__NR_bpf, BPF_MAP_UPDATE_ELEM, &attr,
+			     sizeof(attr)) < 0 && errno == E2BIG;
+	if (fd >= 0)
+		close(fd);
+	return ok;
+}
+
 int main(void)
 {
 	struct utsname name;
@@ -305,6 +341,7 @@ int main(void)
 	result("pid 1", getpid() == 1);
 	result("anon_vma", test_anon_vma());
 	result("binder", test_binder());
+	result("bpf array", test_bpf_array());
 	result("swap zram", test_swap());
 	result("ext4", test_fs("ext4", "/dev/vda", 0, NULL));
 	result("f2fs", test_fs("f2fs", "/dev/vdb", 0, NULL));
