@@ -100,7 +100,9 @@ Kontrol amplifier `tran_audio` sudah diport dan bekerja di HP.
 4. 🧪 Port HVDCP 2.0 dan TC30. Lulus uji banding dan uji host, tetapi masih
    nonaktif di image HP. RFC TA tidak diport karena chip `richtek,rfc_ta` tidak
    ada di DT X666.
-5. Aktifkan TC30 dan HVDCP 2.0 di image uji, lalu ukur arus dan suhu di HP.
+5. Aktifkan TC30 dan HVDCP 2.0 di image uji dengan arus baterai tetap paling
+   tinggi 2 A, lalu ukur tegangan, arus dan suhu di HP.
+6. Naikkan arus baterai ke 3,15 A bila langkah 5 lolos.
 
 Batas pengisian cepat dari stock. Deteksi memakai arus baterai 1 A dan hanya
 berjalan di bawah kapasitas 90%:
