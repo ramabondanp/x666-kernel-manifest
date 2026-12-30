@@ -46,6 +46,13 @@ source `panel-tianma-td4375-vdo-120hz.c`. Sentuh memakai
 `tools/stock-diff/ovt_tcm.py` dengan direktori `omnivision_tcm`. Tambahkan
 `--firmware hdl_firmware.img` untuk memakai firmware asli dari dump.
 
+Skrip kamera dan lensa memakai argumen berbeda, dengan `KERNEL` sebagai akar
+source:
+
+```bash
+python3 tools/stock-diff/imgsensor.py Image stock.nm KERNEL out/
+```
+
 `out/` adalah direktori build yang sudah mengompilasi driver tersebut. Skrip
 membutuhkan paket Python `unicorn` serta Clang r383902 di `PATH`.
 
@@ -56,8 +63,13 @@ membutuhkan paket Python `unicorn` serta Clang r383902 di `PATH`.
 | Sentuh Omnivision TCM, firmware buatan | 45 | 8.811 | 23 dari 23 | 2 |
 | Sentuh Omnivision TCM, firmware asli | 22 | 3.552 | 23 dari 23 | 2 |
 | Amplifier speaker, `tran_audio.py` | 162 | 8.408 kejadian | 8 dari 8 | 0 |
+| Sensor S5KJN1, `imgsensor.py` | 52 | 7.010 kejadian | 10 dari 10 | 4 |
+| Sensor GC08A3, `imgsensor.py` | 52 | 4.661 kejadian | 7 dari 7 | 3 |
+| Sensor GC6133, `imgsensor.py` | 9 | 1.722 kejadian | 3 dari 3 | 0 |
+| Urutan daya kamera, `imgsensor_power.py` | 105 | 4.476 kejadian | 6 dari 6 | 2 |
+| Lensa AW8601W, `aw8601w.py` | 203 | 4.820 kejadian | 10 dari 10 | 3 |
 
-Uji amplifier memakai kernel April 2023 dari HP, bukan dari dump.
+Uji amplifier dan kamera memakai kernel April 2023 dari HP, bukan dari dump.
 
 ### Antrean eMMC
 
@@ -111,6 +123,25 @@ Yang sengaja berbeda dari stock:
 
 Tidak diport: uji pabrik, dukungan NT36xxx, `lcm_hbm_state` dan log tiap
 sentuhan. Dampaknya hanya diperkirakan dari kode dan perlu dicek di HP.
+
+### Kamera
+
+Semua perintah yang dikirim HAL ke driver sensor dijalankan pada kode stock dan
+port. Yang dibandingkan adalah register, jeda, struktur keluaran dan data
+kalibrasi. Yang sengaja berbeda:
+
+| Bagian | Port |
+|---|---|
+| Pengiriman register gagal | Diulang tiga kali. Stock mengulang tanpa batas |
+| Panjang frame pada fps sangat rendah | Dibatasi. Stock memotong nilainya ke 16 bit |
+| Data lens shading | Ukuran baca dibatasi sesuai buffer |
+| Orientasi S5KJN1 | Tetap. Stock memakai sisa nilai mode sebelumnya |
+| OTP GC08A3 | Dinyalakan sekali untuk semua grup |
+| Daya AVDD | Kamera depan tidak ikut dihitung. Di stock, AVDD kamera belakang bisa tertinggal menyala. Jeda dapat 2 ms lebih lama |
+| Init lensa | Langsung ke alamat chip. Stock memakai alamat dari DT saat pertama dibuka |
+| Gerak lensa gagal | Dilaporkan gagal. Stock melapor berhasil |
+
+Uji ini tidak membuktikan gambar, jalur MIPI, autofokus atau warna.
 
 ### Banding instruksi
 

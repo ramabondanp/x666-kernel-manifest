@@ -19,19 +19,20 @@ MT6833. Vendor belum terlihat merilis source kernel perangkat ini.
 | Penyimpanan eMMC | ✅ | Diuji 8 menit, beban berat belum |
 | ADB lewat USB | ✅ | |
 | Wi-Fi | ✅ | 5 GHz 802.11ac |
-| Telepon dan data seluler | ✅ | SMS belum dicek |
+| Telepon dan data seluler | ✅ | Suara panggilan normal, SMS belum dicek |
 | GPS | ✅ | Menyala, ketepatan posisi belum dicek |
 | Bluetooth | 🧪 | Menyala, belum dipasangkan |
 | Radio FM | 🧪 | Modul termuat |
-| Speaker dan earpiece | 🧪 | Sakelar amplifier sudah diport |
+| Speaker | ✅ | |
+| Earpiece, mikrofon dan headset | 🧪 | Belum dicek satu per satu |
 | Internet di GSI Android 12 ke atas | 🧪 | Perbaikan BPF MediaTek sudah masuk |
 | Gestur saat layar mati | 🧪 | |
-| Lampu flash | ❌ | Tombol senter membutuhkan kamera |
+| Lampu flash | 🧪 | Tombol senter membutuhkan kamera |
 | Sensor | 🧪 | |
 | Suspend tanpa USB | ✅ | 5 menit, belum diuji dengan Wi-Fi aktif |
 | Pengisian 5 V 1 A | 🧪 | Arus dan suhu belum diukur lengkap |
 | Pengisian cepat | ❌ | Sengaja dimatikan demi keamanan |
-| Kamera | ❌ | Driver sensor belum diport |
+| Kamera | 🧪 | Driver sensor dan autofokus sudah masuk |
 | Fingerprint | ❌ | Driver belum diport |
 | Fitur tambahan Transsion | ❌ | GC, memfusion dan sejenisnya |
 

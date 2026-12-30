@@ -17,9 +17,9 @@ ditinjau lagi hanya bila HAL atau sistem stock terbukti membutuhkannya.
 | [M1](#m1--build-dasar) | Build dasar dan hasil CRC modul stock | Tidak | Selesai |
 | [M2](#m2--alat-uji) | Uji banding dan VM berjalan | Tidak | Selesai |
 | [M3](#m3--boot-layar-dan-sentuh) | Boot, layar dan sentuh | Ya | Bekerja di HP, uji lama belum selesai |
-| [M4](#m4--konektivitas-dan-audio) | Wi-Fi, Bluetooth, GPS, modem dan audio | Ya | Berjalan, tersisa suara dan Bluetooth |
+| [M4](#m4--konektivitas-dan-audio) | Wi-Fi, Bluetooth, GPS, modem dan audio | Ya | Berjalan, tersisa Bluetooth, earpiece dan mikrofon |
 | [M5](#m5--pengisian-daya) | Pengisian aman | Ya | Belum mulai |
-| [M6](#m6--kamera-flash-dan-fingerprint) | Kamera, flash dan fingerprint | Ya | Belum mulai |
+| [M6](#m6--kamera-flash-dan-fingerprint) | Kamera, flash dan fingerprint | Ya | Berjalan, kamera menunggu dites |
 | [M7](#m7--keamanan-dan-rilis) | Patch keamanan dan rilis | Ya | Belum mulai |
 
 M4–M6 dapat bertukar urutan setelah M3 selesai.
@@ -87,7 +87,7 @@ serta log panic dapat diambil.
 ## M4 — Konektivitas dan audio
 
 Modul Wi-Fi, Bluetooth, GPS dan FM stock dipakai bila CRC cocok pada M1.
-Kontrol amplifier `tran_audio` sudah diport dan menunggu uji suara.
+Kontrol amplifier `tran_audio` sudah diport dan bekerja di HP.
 
 **Selesai bila** tiap fungsi lulus uji di HP, termasuk setelah suspend.
 
@@ -102,8 +102,8 @@ dan suhu terukur di HP serta pengisian berhenti pada suhu batas dalam uji host.
 
 ## M6 — Kamera, flash dan fingerprint
 
-Urutan kamera: GC08A3, S5KJN1 lalu GC6133. Lanjutkan dengan flash AW36514
-dan `tran_fp`.
+Ketiga sensor, lensa AW8601W dan flash AW36514 sudah diport dan menunggu dites
+di HP. Lanjutkan dengan `tran_fp`.
 
 **Selesai bila** HAL stock mengenali semua sensor dan fungsinya lulus di HP.
 
