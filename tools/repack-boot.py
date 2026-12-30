@@ -104,8 +104,18 @@ def main():
     out = b"".join(part.ljust(boot.pad(len(part)), b"\0")
                    for part in [bytes(header), *boot.parts])
     if len(out) > avb:
-        raise SystemExit("Isi baru menimpa metadata AVB")
-    out = out.ljust(avb, b"\0") + data[avb:]
+        # Geser metadata seperti avbtool. Isinya tidak berubah, jadi hash
+        # boot tetap tidak cocok dan image hanya untuk bootloader terbuka.
+        new_avb = -(-len(out) // 4096) * 4096
+        if new_avb + avb_size > len(data) - len(footer):
+            raise SystemExit("Isi baru tidak muat di partisi boot")
+        moved = bytearray(footer)
+        struct.pack_into(">QQ", moved, 12, len(out), new_avb)
+        out = out.ljust(new_avb, b"\0") + data[avb:avb + avb_size]
+        out = out.ljust(len(data) - len(footer), b"\0") + moved
+        print(f"Metadata AVB digeser dari {avb} ke {new_avb}")
+    else:
+        out = out.ljust(avb, b"\0") + data[avb:]
 
     old, new = Boot(data), Boot(out)
     changed = {*range(8, 12), *range(ID, ID + 20)}
