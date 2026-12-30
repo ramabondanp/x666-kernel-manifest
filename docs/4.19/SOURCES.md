@@ -30,6 +30,18 @@ Versi KernelSU dihitung dari jumlah commit. Manager harus memakai nama paket
 commit `252aba16f513a857bc923172f67b0e55e23de35f`. Commit LLVM dan LLD-nya
 `b397f81060ce6d701042b782172ed13bee898b79`, sama dengan kernel stock.
 
+## exFAT
+
+Driver diambil dari cabang `for-kernel-version-from-4.1.0` pada
+[linux-exfat-oot](https://github.com/namjaejeon/linux-exfat-oot/tree/68072a2dc3bf9d73e8bda9b82fa3f93a7e9ff0a5),
+commit `68072a2dc3bf9d73e8bda9b82fa3f93a7e9ff0a5` (GPL-2.0-or-later). Sembilan
+commit menambahkan perbaikan yang lebih baru, delapan di antaranya dari cabang
+utama repo yang sama. `09a7285` tidak dipakai karena driver ini sudah
+membebaskan tabel upcase sendiri dan menjadi dua kali bila ditambah.
+
+Stock memakai driver Samsung 1.2.9 yang sudah tidak dirawat. Driver ini tidak
+diambil.
+
 ## Donor driver
 
 Donor pada tabel berasal dari [Xiaomi_Kernel_OpenSource](https://github.com/MiCode/Xiaomi_Kernel_OpenSource).
@@ -37,7 +49,7 @@ SHA adalah ujung cabang saat diperiksa pada 29 Desember 2026.
 
 | Cabang | Kernel | Commit | Dipakai untuk |
 |---|---|---|---|
-| `light-u-oss` | 4.19.191 | `a40ceab8943703f33e935cb0b86d0f69aa2044dd` | S5KJN1, exFAT |
+| `light-u-oss` | 4.19.191 | `a40ceab8943703f33e935cb0b86d0f69aa2044dd` | S5KJN1 |
 | `evergo-r-oss` | 4.14.186 | `e5c8a6a68fa0a90a7f4b748c7e6e6d2abf5ce47e` | Pembanding S5KJN1 |
 | `camellian-t-oss` | 4.14.186 | `f4e416aea06c81f1e661d0524c0554f0538d11cb` | GC08A3 |
 | `gold-s-oss` | 5.10.168 | `a926c5e6edf6e51333ee060415f2428a5f92c4d5` | Referensi AW36514 |

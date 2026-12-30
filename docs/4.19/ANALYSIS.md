@@ -33,7 +33,7 @@ Nama donor merujuk ke [daftar sumber](SOURCES.md#donor-driver).
 | Fingerprint `tran_fp` | [FocalTech dari Volla](SOURCES.md#donor-driver), sebagai acuan antarmuka | HP memakai FocalTech FT93xx. Driver ditulis ulang dari kernel stock | Sedang |
 | Charger MT6360 | OPPO | HVDCP 2.0, TC30, RFC TA dan JEITA Transsion tidak ada | Sedang, berisiko |
 | Audio | OPPO | Kontrol `tran_audio` sudah diport | Rendah-sedang |
-| exFAT | `light` | 95 dari 164 nama fungsi cocok | Rendah |
+| exFAT | [Driver mainline](SOURCES.md#exfat) | Sudah ditambahkan. Bukan driver Samsung seperti stock | — |
 
 Kecocokan nama fungsi hanya menunjukkan kemiripan, bukan isi yang sama.
 

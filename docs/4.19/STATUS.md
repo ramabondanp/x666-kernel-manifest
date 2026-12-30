@@ -14,14 +14,15 @@ Diperbarui 30 Desember 2026.
 | Simbol kernel stock dipulihkan | Selesai, alamat diperiksa |
 | `Image` stock di QEMU | Boot sebagian, tidak mencapai PID 1 |
 | Config stock dengan Clang r383902 | Hanya 86 opsi yang tidak dikenal hilang. LTO dan CFI aktif |
-| Build dari source | Lulus dengan LTO dan CFI pada commit `a64894c37`, termasuk flash, panel, sentuh, tiga sensor kamera, lensa AW8601W dan sidik jari |
+| Build dari source | Lulus dengan LTO dan CFI pada commit `59c9a60cb`, termasuk flash, panel, sentuh, tiga sensor kamera, lensa AW8601W, sidik jari dan exFAT |
 | Dua build dari nol (`abafe1bc1`) | Config dan semua CRC identik. Isi `Image` berbeda pada nama internal ThinLTO, penyebabnya belum dipastikan |
 | CRC terhadap modul stock | Semua modul konektivitas cocok dengan kernel HP. [405 simbol driver](ABI.md#hasil) masih berbeda |
 | Memuat modul stock | **NOT RUN** |
 | Uji banding fungsi dengan stock | Lulus untuk [flash, panel, sentuh, amplifier speaker, kamera dan sidik jari](TESTING.md#lapis-2-banding-dengan-stock). Driver lain **NOT RUN** |
-| VM dengan config khusus | Semua [uji VM](TESTING.md#lapis-4-qemu) lulus pada `bf60568fe`. Tidak diulang untuk kamera dan sidik jari karena config VM tidak memuat drivernya. Varian KASAN dan lockdep terakhir lulus pada `b1a8adc4c` |
+| VM dengan config khusus | Semua [uji VM](TESTING.md#lapis-4-qemu) lulus pada `59c9a60cb`, juga dengan KASAN dan lockdep. Config VM tidak memuat driver kamera dan sidik jari |
 | KernelSU di VM | Semua [uji KernelSU](TESTING.md#kernelsu-di-vm) lulus dengan LTO dan CFI, juga dengan KASAN dan lockdep, pada `a64894c37` ditambah port `761cd89fa`. Uji kernel biasa pada build yang sama lulus. CRC image `-ksu` identik dengan image tanpa akhiran |
 | KernelSU di HP | Bekerja menurut pengguna pada image 1304. Log menunjukkan manager dikenali dan satu aplikasi yang diizinkan mendapat shell root dengan konteks `u:r:ksu:s0`. Penolakan aplikasi, pencabutan izin, modul, umount per aplikasi dan penyembunyian SELinux **NOT RUN** di HP |
+| exFAT | Lulus di VM, termasuk 150 disk yang dirusak acak. Uji menemukan loop tanpa akhir pada direktori yang melingkar, diperbaiki di `59c9a60cb`. Kartu SD di HP **NOT RUN** |
 | Swap zram di VM saat RAM penuh | Gagal menulis. Terjadi juga pada `abafe1bc1`, jadi bukan akibat perubahan struct. Belum ditangani |
 | Uji host parser firmware, batas arus dan suhu | Lulus, lihat [lapis 3](TESTING.md#lapis-3-uji-host) |
 | Kernel HP kandidat di QEMU | Berhenti di titik yang sama dengan stock karena hardware MediaTek tidak ada. Tidak ada galat sebelum itu |
@@ -36,10 +37,11 @@ Diperbarui 30 Desember 2026.
 
 **Hanya image pertama yang perlu dites.** Tiga image terakhir punya bug antrean
 eMMC, jangan dipakai. MD5 image pertama
-`09c32b7246d1c1cd9bc8388316c6fedc`.
+`bbbdaee460a92932fd32917e393007e7`.
 
 | Image | Commit kernel | Basis | SHA-256 |
 |---|---|---|---|
+| `boot-x666-4.19.191-20261230-1351-basisB.img` | `59c9a60cb` | B-OP 230421 | `97c98e736457aec6d7ad89c77a93fd5fdfb83d2c0755afd96cae783900bfa992` |
 | `boot-x666-4.19.191-20261230-1115-basisB.img` | `a64894c37` | B-OP 230421 | `ebc6a242754c742142219acb2891e0bdda18a55a75cf604345f4055cee00f64e` |
 | `boot-x666-4.19.191-20261230-1049-basisB.img` | `73a0adccd` | B-OP 230421 | `bcd2cf953ed50eca13653b6cec3bbed1fdfd42a5e613edf6fa3c17a53aa6c723` |
 | `boot-x666-4.19.191-20261230-1011-basisB.img` | `a9f240ea6` | B-OP 230421 | `4c8416ffc4b16b28e917f398bcb86b26d7fde650c07cc60e36de6e2b9c72c517` |
