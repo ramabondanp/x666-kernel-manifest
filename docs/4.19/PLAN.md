@@ -96,8 +96,7 @@ Kontrol amplifier `tran_audio` sudah diport dan bekerja di HP.
 1. ✅ Uji charger dinding dengan batas 5 V 1 A. Lulus di HP.
 2. ✅ Terapkan batas arus per suhu dari DT stock. Lulus di host. Di HP baru
    suhu normal yang teruji.
-3. 🧪 Naikkan arus charger 5 V biasa ke batas stock. Lulus di host, belum di
-   HP. Jalur PD tetap nonaktif.
+3. ✅ Naikkan arus charger 5 V biasa ke batas stock. Lulus 15 menit di HP. Jalur PD tetap nonaktif.
 4. Port HVDCP 2.0, TC30 dan RFC TA satu per satu.
 
 Batas dari overlay DT stock untuk charger 5 V biasa:

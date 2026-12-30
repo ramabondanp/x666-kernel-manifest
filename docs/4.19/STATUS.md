@@ -23,7 +23,7 @@ Diperbarui 30 Desember 2026.
 | Swap zram di VM saat RAM penuh | Gagal menulis. Terjadi juga pada `abafe1bc1`, jadi bukan akibat perubahan struct. Belum ditangani |
 | Uji host parser firmware, batas arus dan suhu | Lulus, lihat [lapis 3](TESTING.md#lapis-3-uji-host) |
 | Kernel HP kandidat di QEMU | Berhenti di titik yang sama dengan stock karena hardware MediaTek tidak ada. Tidak ada galat sebelum itu |
-| Pengisian daya | `73a0adccd` membatasi 5 V 1 A. `a64894c37` memakai batas stock 5 V, 2 A ke baterai, **belum diuji di HP**. Pump Express dan arus PD nonaktif. Batas 1 A berlaku pada charger dinding USB PD selama 10 menit di `a9f240ea6`: input maksimum 0,89 A, baterai 0,985 A, 33,5 sampai 33,9 °C. Batas arus per suhu lulus di host. Di HP baru rentang 15 sampai 45 °C yang teruji |
+| Pengisian daya | `73a0adccd` membatasi 5 V 1 A. `a64894c37` memakai batas stock 5 V, 2 A ke baterai, lulus 15 menit di HP dengan puncak 38,4 °C. Pump Express dan arus PD nonaktif. Batas 1 A berlaku pada charger dinding USB PD selama 10 menit di `a9f240ea6`: input maksimum 0,89 A, baterai 0,985 A, 33,5 sampai 33,9 °C. Batas arus per suhu lulus di host. Di HP baru rentang 15 sampai 45 °C yang teruji |
 | Boot di HP | Lulus pada `5c9a430d7`, satu boot selama 8 menit dengan USB terpasang |
 | Fungsi di HP | Lihat [tabel fungsi](../../README.md#fungsi) |
 | Status bootloader | Terbuka, dilaporkan pengguna |
@@ -61,6 +61,7 @@ eMMC, jangan dipakai. MD5 image pertama
 | `035d2dad5` | Dua kamera terdeteksi. Foto depan dan belakang, flash, senter serta video 1080p 29,9 fps dengan suara bekerja di aplikasi Aperture. 0 timeout eMMC, tidak ada WARNING atau Oops selama 3 menit. Autofokus belum pasti |
 | `a9f240ea6` | Sidik jari membuka HP, juga dari layar mati. 3 diterima dan 2 ditolak dalam sampel kecil, 0 crash HAL. 9 modul termuat. 0 timeout eMMC, tidak ada WARNING atau Oops selama 1 menit. Pendaftaran baru dan suspend lama belum diuji |
 | `73a0adccd` | Boot normal, 9 modul termuat, Wi-Fi tersambung. Charger dinding USB PD 5,5 menit: tetap 5 V, `setting:1000 1000`, baterai maksimum 0,967 A, 33,4 sampai 34,1 °C. Batas suhu terbaca `newState:3` dan `cc:0`. 0 timeout eMMC, tidak ada WARNING atau Oops setelah boot. Zona dingin dan panas serta buka kunci sidik jari tidak diuji |
+| `a64894c37` | Pengisian 5 V 2 A lolos 15 menit lewat charger USB PD dengan layar mati: `setting:3000 2000`, baterai maksimum 1,905 A, input 2,625 A, suhu 34,5 naik ke puncak 38,4 °C, kapasitas 62 sampai 71%. Batas arus dari `mtk-cooler-bcct` sampai ke charger, tetapi nilainya 2 A sehingga penurunan arus karena panas belum terbukti. Tidak restart, 0 timeout eMMC, tidak ada WARNING atau Oops. Arus turun bertahap ke 1,3 A, penyebabnya belum dipastikan. Layar menyala, pengisian sampai penuh dan charger bawaan belum diuji |
 
 ### Modul Wi-Fi dan Bluetooth ditolak
 
