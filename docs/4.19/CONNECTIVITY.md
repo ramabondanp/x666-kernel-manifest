@@ -280,6 +280,41 @@ dan game perlu diukur di HP.
 Modul fitur Transsion dilewati dan tidak akan diport. Modul itu sudah tidak
 bisa dimuat sejak 4.19.191.
 
+## Merge Linux CIP
+
+Linux 4.19 resmi berakhir di 4.19.325. Proyek
+[CIP](https://gitlab.com/cip-project/cip-kernel/linux-cip) masih menambahkan
+perbaikan keamanan dan bug. Tag `v4.19.325-cip138` (`7795bc673e5d`) digabung di
+cabang `merge/linux-cip`, di atas `merge/4.19.325`. Isinya 7.472 commit, dengan
+32 berkas konflik. Penyesuaian tiap bagian tercatat di pesan commit merge.
+
+Nama rilis menjadi `4.19.325-cip138-st22-x666-rama982`.
+
+| Bagian | Masalah tanpa konflik | Perbaikan |
+|---|---|---|
+| Tethering RNDIS | Pemeriksaan panjang paket masuk ke dalam loop MediaTek dan menolak paket 1 byte yang sah | Dilepas, MediaTek sudah memeriksanya |
+| Audio PCM | Batas tunggu berubah dari detik ke milidetik, jadi nilai MediaTek menjadi 2 ms | Ditulis 2000 ms |
+| Timer dan statistik jaringan | Memakai `timer_delete_sync()` dan `DEV_STATS_INC()` yang dibatalkan AOSP | Memakai fungsi lama yang setara |
+| `dma-iommu` | MediaTek memecah fungsinya, sehingga jalur galat CIP hilang | Fungsi bantu mengembalikan 0 dan pemanggil memulihkan daftar |
+
+CIP juga menolak clock dari node DT yang nonaktif. Pada DTB stock, 30 penyedia
+clock tidak ada yang nonaktif.
+
+### Hasil uji CIP
+
+Diuji pada `b6d1fa4511c6`, 30 Desember 2026. Di HP **NOT RUN**.
+
+| Pemeriksaan | LTO dan CFI | KASAN dan lockdep |
+|---|---|---|
+| Kernel biasa, binder, zram, ext4 dan f2fs | Lulus | Lulus |
+| KernelSU | Lulus | Lulus |
+| exFAT, 150 disk rusak | Lulus | Lulus, dibagi 3 VM |
+| Konektivitas bawaan di kernel HP | Lulus 4 dari 4 putaran | **NOT RUN** |
+| Uji banding antrean eMMC dengan stock | Lulus | Tidak berlaku |
+
+CRC berubah pada 7.590 dari 12.350 simbol terhadap 4.19.325. Uji banding driver
+lain dengan stock belum diulang.
+
 ## Uji di HP
 
 Wi-Fi bekerja pada image `1705` menurut pengguna. Pita, hotspot dan tidur

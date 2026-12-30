@@ -21,6 +21,7 @@ Diperbarui 30 Desember 2026.
 | Uji banding fungsi dengan stock | Lulus untuk [flash, panel, sentuh, amplifier speaker, kamera dan sidik jari](TESTING.md#lapis-2-banding-dengan-stock). Driver lain **NOT RUN** |
 | VM dengan config khusus | Semua [uji VM](TESTING.md#lapis-4-qemu) lulus pada `8f7658506`, juga dengan KASAN dan lockdep. Config VM tidak memuat driver kamera dan sidik jari |
 | Merge 4.19.325 | Di cabang `merge/4.19.325`, lulus [uji VM](CONNECTIVITY.md#hasil-uji-merge). Belum masuk `main`, di HP **NOT RUN** |
+| Merge Linux CIP | `v4.19.325-cip138` di cabang `merge/linux-cip`, lulus [uji VM](CONNECTIVITY.md#hasil-uji-cip). Belum masuk `main`, di HP **NOT RUN** |
 | KernelSU di VM | Semua [uji KernelSU](TESTING.md#kernelsu-di-vm) lulus dengan LTO dan CFI, juga dengan KASAN dan lockdep, pada `b6998c7b0` ditambah port `761cd89fa`. Uji kernel biasa pada build yang sama lulus. CRC image `-ksu` identik dengan image tanpa akhiran |
 | KernelSU di HP | Bekerja menurut pengguna pada image 1304. Log menunjukkan manager dikenali dan satu aplikasi yang diizinkan mendapat shell root dengan konteks `u:r:ksu:s0`. Penolakan aplikasi, pencabutan izin, modul, umount per aplikasi dan penyembunyian SELinux **NOT RUN** di HP |
 | exFAT | Lulus di VM, termasuk 150 disk yang dirusak acak. Uji menemukan loop tanpa akhir pada direktori yang melingkar, diperbaiki di `8f7658506`. Kartu SD di HP **NOT RUN** |
@@ -64,10 +65,15 @@ cadangan yang sudah [diuji di HP](#uji-di-hp), dengan batas baterai 2 A.
 
 | Image | Commit kernel | Port KernelSU | SHA-256 |
 |---|---|---|---|
+| `boot-x666-4.19.325-cip138-20261230-1958-basisB-ksu.img` | `b6d1fa451` | `761cd89fa` | `23897f91e59d717589d24712fad0266654cae835c99c58df62ffcdec100be2b0` |
 | `boot-x666-4.19.191-20261230-1705-basisB-ksu.img` | `d93524707` | `761cd89fa` | `6ebacd19a2717b17687d4b1781b892d3f6fede3eb3b9d4a22078608eb9c7eb62` |
 | `boot-x666-4.19.191-20261230-1449-basisB-ksu.img` | `8f5643e47` | `761cd89fa` | `4ab786afb9a6859bb0131a5a997e241d22d577c387ec2843a2a485c7a68c114e` |
 | `boot-x666-4.19.191-20261230-1411-basisB-ksu.img` | `9c4541f52` | `761cd89fa` | `9925dec0dc098ea888089142d5868b05346dbdd6a7d9f6a615c03cb75cf7eea9` |
 | `boot-x666-4.19.191-20261230-1304-basisB-ksu.img` | `b6998c7b0` | `761cd89fa` | `cdb3dedf9a4792a7fcec1ae9e09c092e3355fe1a4c09e9b98fa2b5558083f7a0` |
+
+Image `1958` berasal dari [merge Linux CIP](CONNECTIVITY.md#merge-linux-cip) dan
+belum masuk `main`. Radionya bergantung penuh pada driver bawaan. Boot dan semua
+fungsinya di HP **NOT RUN**. MD5 `61d7e6711a55006b987fce23d8f5b140`.
 
 Image `1705` menanam [tujuh driver konektivitas](CONNECTIVITY.md#driver-bawaan-di-kernel)
 dan menolak modul stock. Semua uji VM lulus, juga dengan KASAN dan lockdep.
