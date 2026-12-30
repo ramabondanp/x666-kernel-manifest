@@ -93,9 +93,26 @@ Kontrol amplifier `tran_audio` sudah diport dan bekerja di HP.
 
 ## M5 — Pengisian daya
 
-1. Mulai dari MT6360 dasar dengan arus rendah dan batas suhu stock.
-2. Port JEITA dan batas suhu `tran,chg_fun`.
+1. Uji image saat ini dengan charger dinding. Batasnya 5 V 1 A, sebelumnya
+   hanya diuji lewat port USB komputer.
+2. Port batas arus per suhu `tran,chg_fun`, lalu buka arus charger 5 V biasa
+   sampai batas stock.
 3. Port HVDCP 2.0, TC30 dan RFC TA satu per satu.
+
+Batas dari overlay DT stock:
+
+| Batas | Nilai |
+|---|---|
+| Charger 5 V biasa | Input 3,0 A, baterai 2,0 A |
+| Tegangan baterai | 4,40 V |
+| Mulai 0 sampai 15 °C | `jeita_t0_to_t1`: input 1,5 A, baterai 1,0 A |
+| 15 sampai 45 °C | `jeita_t2_to_t3`: input 2,1 A, baterai 2,0 A |
+| 45 sampai 55 °C | `jeita_t3_to_t4`: input 2,1 A, baterai 2,0 A, 4,10 V |
+| Di bawah 0 °C atau mulai 55 °C | Baterai 0 A |
+
+T0 dan T1 sama-sama 0 °C di DT. `set_jeita_charging_current` stock memang
+memakai nilai `jeita_t0_to_t1` untuk rentang T1 sampai T2. Source X663 hanya
+referensi karena sebagian hasil rekonstruksi.
 
 **Syarat pengisian cepat:** uji banding lulus, batas stock diterapkan, arus
 dan suhu terukur di HP serta pengisian berhenti pada suhu batas dalam uji host.
