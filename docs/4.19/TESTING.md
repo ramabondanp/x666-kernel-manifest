@@ -56,6 +56,14 @@ membutuhkan paket Python `unicorn` serta Clang r383902 di `PATH`.
 | Sentuh Omnivision TCM, firmware buatan | 45 | 8.811 | 23 dari 23 | 2 |
 | Sentuh Omnivision TCM, firmware asli | 22 | 3.552 | 23 dari 23 | 2 |
 
+### Antrean eMMC
+
+`tools/stock-diff/cqhci.py KERNEL out/ Image stock.nm` menyalakan CQE saat
+bit `HALT` masih aktif. Stock dan kernel ini harus menghapus `HALT`. Kode tanpa
+perbaikan wajib gagal. Register ditiru dengan memori biasa.
+
+### Perbedaan yang disengaja
+
 Pada driver flash, perbedaan yang disengaja memperbaiki kesalahan stock:
 
 - Bila ID chip gagal dibaca atau tidak dikenal, stock menulis nilai acak ke
