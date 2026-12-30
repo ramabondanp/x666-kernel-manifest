@@ -93,26 +93,28 @@ Kontrol amplifier `tran_audio` sudah diport dan bekerja di HP.
 
 ## M5 — Pengisian daya
 
-1. Uji image saat ini dengan charger dinding. Batasnya 5 V 1 A, sebelumnya
-   hanya diuji lewat port USB komputer.
-2. Port batas arus per suhu `tran,chg_fun`, lalu buka arus charger 5 V biasa
-   sampai batas stock.
-3. Port HVDCP 2.0, TC30 dan RFC TA satu per satu.
+1. ✅ Uji charger dinding dengan batas 5 V 1 A. Lulus di HP.
+2. ✅ Terapkan batas arus per suhu dari DT stock. Lulus di host, belum di HP.
+3. Naikkan arus charger 5 V biasa ke batas stock. Jalur PD tetap nonaktif.
+4. Port HVDCP 2.0, TC30 dan RFC TA satu per satu.
 
-Batas dari overlay DT stock:
+Batas dari overlay DT stock untuk charger 5 V biasa:
 
-| Batas | Nilai |
-|---|---|
-| Charger 5 V biasa | Input 3,0 A, baterai 2,0 A |
-| Tegangan baterai | 4,40 V |
-| Mulai 0 sampai 15 °C | `jeita_t0_to_t1`: input 1,5 A, baterai 1,0 A |
-| 15 sampai 45 °C | `jeita_t2_to_t3`: input 2,1 A, baterai 2,0 A |
-| 45 sampai 55 °C | `jeita_t3_to_t4`: input 2,1 A, baterai 2,0 A, 4,10 V |
-| Di bawah 0 °C atau mulai 55 °C | Baterai 0 A |
+| Suhu baterai | Arus input | Arus baterai | Tegangan |
+|---|---|---|---|
+| 0 °C atau kurang | – | Berhenti | – |
+| Di atas 0 sampai 15 °C | 3,0 A | 1,0 A | 4,40 V |
+| 15 sampai 45 °C | 3,0 A | 2,0 A | 4,40 V |
+| Di atas 45 sampai 55 °C | 3,0 A | 2,0 A | 4,10 V |
+| Mulai 55 °C | – | Berhenti | – |
 
-T0 dan T1 sama-sama 0 °C di DT. `set_jeita_charging_current` stock memang
-memakai nilai `jeita_t0_to_t1` untuk rentang T1 sampai T2. Source X663 hanya
-referensi karena sebagian hasil rekonstruksi.
+- Kernel stock memakai `jeita_temp_*_cc` di node `charger`. Nilai di node
+  `tran,chg_fun` hanya dibaca `set_jeita_charging_current`, yang tidak
+  dipanggil dari mana pun di image stock. Nilai itu tidak diport.
+- Stock menulis arus per suhu setelah semua batas lain. Di atas 45 °C arusnya
+  menjadi 2,5 A meski batas termal lebih rendah. Port ini mengambil nilai
+  terendah, jadi arus tidak pernah naik karena suhu.
+- Source X663 hanya referensi karena sebagian hasil rekonstruksi.
 
 **Syarat pengisian cepat:** uji banding lulus, batas stock diterapkan, arus
 dan suhu terukur di HP serta pengisian berhenti pada suhu batas dalam uji host.

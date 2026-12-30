@@ -157,7 +157,8 @@ diabaikan. Hasil pada jalur layar:
 | Backlight PWM | Sama, ditambah batas 95% dan level awal 808 |
 
 Uji ini tidak membuktikan reaksi chip, isi log atau penguncian. Sasaran
-berikutnya adalah charger dengan `emu.py` yang sama.
+berikutnya adalah charger dengan `emu.py` yang sama. Batas suhunya sudah
+dibandingkan lewat [uji host](#lapis-3-uji-host).
 
 ## Lapis 3: uji host
 
@@ -167,14 +168,16 @@ UBSan. Source ini tidak memiliki KUnit.
 ```bash
 python3 tools/host/ovt_firmware.py KERNEL/drivers/input/touchscreen/omnivision_tcm/omnivision_tcm_zeroflash.c
 python3 tools/host/charge_limit.py KERNEL/drivers/power/supply/mediatek/charger/mtk_switch_charging.c --low
-python3 tools/host/jeita.py KERNEL/drivers/power/supply/mediatek/charger/mtk_charger.c
+python3 tools/host/jeita.py KERNEL/drivers/power/supply/mediatek/charger/mtk_charger.c \
+    --stock STOCK_IMAGE --symbols STOCK_SYMBOLS
 ```
 
 | Uji | Hasil |
 |---|---|
 | Parser firmware sentuh | 5.102 image lulus, termasuk firmware asli. Versi sebelum perbaikan crash pada image rusak |
-| Batas arus | Paling tinggi 1 A pada 5.376.000 keadaan. Tanpa mode arus rendah bisa mencapai 3 A |
-| Batas suhu | 49.686 perubahan suhu benar. Pengisian berhenti di bawah 0 °C dan mulai 55 °C, seperti DT stock |
+| Batas arus | Paling tinggi 1 A pada 16.128.000 keadaan. Tanpa mode arus rendah bisa mencapai 3 A. Batas suhu selalu menurunkan arus, tidak pernah menaikkan |
+| Batas suhu | 49.686 perubahan suhu benar. Pengisian berhenti di 0 °C ke bawah dan mulai 55 °C, seperti kernel stock |
+| Batas suhu dibanding stock | 454 langkah sama: keadaan, izin mengisi, tegangan dan arus. Empat dari empat kesalahan buatan tertangkap. Setelah panas berlebih, stock mengisi lagi tepat di 50 °C, port baru di bawahnya |
 
 Belum diuji di sini: pembacaan suhu dari NTC, reaksi chip charger dan
 pelepasan sumber daya saat probe gagal.
