@@ -304,7 +304,7 @@ stock.
    menit:
 
    ```bash
-   su -c 'dmesg -w > /sdcard/dmesg-charge.txt & cd /sys/class/power_supply/battery; for i in $(seq 90); do echo "$(date +%T) $(cat capacity temp current_now voltage_now | tr "\n" " ")"; sleep 10; done | tee /sdcard/charge.txt; kill %1'
+   su -c 'dmesg -w > /sdcard/dmesg-charge.txt & p=$!; cd /sys/class/power_supply/battery; for i in $(seq 90); do echo "$(date +%T) $(cat capacity temp current_now voltage_now | tr "\n" " ")"; sleep 10; done | tee /sdcard/charge.txt; kill $p'
    ```
 
 4. Matikan layar dan pantau suhu. `temp` 450 berarti 45 °C.
