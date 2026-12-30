@@ -32,7 +32,8 @@ run() {
 		LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm \
 		OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump \
 		READELF=llvm-readelf OBJSIZE=llvm-size STRIP=llvm-strip \
-		HOSTCC=gcc HOSTCXX=g++ PYTHON=python3 "$@"
+		HOSTCC=gcc HOSTCXX=g++ PYTHON=python3 \
+		LOCALVERSION=-x666-rama982 "$@"
 }
 
 mkdir -p "$out"

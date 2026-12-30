@@ -24,6 +24,7 @@ BASES = {
 }
 HEADER = 1660
 # Pengisian cepat nonaktif sampai M5, lihat docs/4.19/PLAN.md.
+RELEASE = b"4.19.191-x666-rama982"
 NEEDED = ("LTO_CLANG", "CFI_CLANG", "MODVERSIONS", "ARCH_MEDIATEK",
           "MTK_CHARGER_LOW_CURRENT", "TOUCHSCREEN_OMNIVISION_TCM",
           "DRM_PANEL_TIANMA_TD4375_VDO_120HZ", "PSTORE_CONSOLE")
@@ -60,8 +61,8 @@ class Boot:
 
 
 def check_kernel(image):
-    if b"Linux version 4.19.191+ " not in image:
-        raise SystemExit("Kernel bukan 4.19.191+")
+    if b"Linux version " + RELEASE + b" " not in image:
+        raise SystemExit("Kernel bukan " + RELEASE.decode())
     start = image.find(b"IKCFG_ST")
     if start < 0:
         raise SystemExit("Config tidak tertanam di kernel")
