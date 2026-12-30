@@ -8,22 +8,29 @@ boot.
 import argparse
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-TESTS = ["pid 1", "anon_vma", "binder", "bpf array", "swap zram", "ext4",
+TESTS = ["anon_vma", "binder", "bpf array", "swap zram", "ext4",
          "f2fs", "f2fs opsi data"]
+KSU_TESTS = ["ksu driver", "ksu tolak", "ksu tolak sistem", "ksu izinkan",
+             "ksu seccomp"]
+POLICY_TESTS = ["selinux muat", "ksu policy", "ksu aturan modul",
+                "ksu policy utuh", "ksu aturan ulang", "ksu wrapper fd",
+                "ksu su setelah policy", "ksu umount", "ksu selinux asli",
+                "ksu selinux hide", "ksu selinux hide mati"]
 TROUBLE = re.compile(
     r"\b(BUG|WARNING|Oops|Kernel panic|UBSAN|INFO: task|Unable to handle"
     r"|possible .* deadlock|suspicious RCU|Call trace|bad unlock)\b", re.I)
 
 
-def judge(log):
+def judge(log, tests):
     """Kembalikan daftar masalah. Daftar kosong berarti lulus."""
     problems = []
-    for name in TESTS:
+    for name in tests:
         found = re.search(rf"UJI {re.escape(name)}: (\w+)", log)
         if not found:
             problems.append(f"{name}: tidak dijalankan")
@@ -36,16 +43,21 @@ def judge(log):
     return problems
 
 
-def make_initrd(tmp):
+def make_initrd(tmp, policy=None):
     root = tmp / "root"
     root.mkdir()
+    here = Path(__file__).parent
     subprocess.run(["aarch64-linux-gnu-gcc", "-static", "-O2", "-Wall",
-                    "-o", root / "init", Path(__file__).with_name("init.c")],
+                    "-o", root / "init", here / "init.c", here / "ksu.c"],
                    check=True)
+    files = b"init\n"
+    if policy:
+        shutil.copyfile(policy, root / "policy")
+        files += b"policy\n"
     archive = tmp / "initrd"
     with archive.open("wb") as out:
         subprocess.run(["cpio", "-o", "-H", "newc", "--quiet"], cwd=root,
-                       input=b"init\n", stdout=out, check=True)
+                       input=files, stdout=out, check=True)
     return archive
 
 
@@ -62,6 +74,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", help="arch/arm64/boot/Image dengan config VM")
     parser.add_argument("--log", help="simpan log konsol di luar repo")
+    parser.add_argument("--ksu", action="store_true",
+                        help="hanya uji KernelSU, lihat ksu.config")
+    parser.add_argument("--policy",
+                        help="dengan --ksu: precompiled_sepolicy dari dump")
     parser.add_argument("--timeout", type=int, default=600)
     args = parser.parse_args()
 
@@ -71,8 +87,9 @@ def main():
                "-cpu", "cortex-a76", "-smp", "4", "-m", "512",
                "-nic", "none", "-display", "none", "-monitor", "none",
                "-serial", "stdio", "-no-reboot", "-kernel", args.image,
-               "-initrd", str(make_initrd(tmp)), "-append",
-               "console=ttyAMA0 rdinit=/init panic=-1 loglevel=7"]
+               "-initrd", str(make_initrd(tmp, args.policy)), "-append",
+               "console=ttyAMA0 rdinit=/init panic=-1 loglevel=7" +
+               (" -- ksu" if args.ksu else "")]
         # virtio-mmio dipasang dari slot terakhir, jadi disk pertama = vda.
         for i, kind in enumerate(("f2fs", "ext4")):
             cmd += ["-drive", f"if=none,format=raw,id=d{i},"
@@ -90,9 +107,10 @@ def main():
     if args.log:
         Path(args.log).write_text(log)
     for line in log.splitlines():
-        if re.search(r"(INIT pid|UJI |INFO psw|SELESAI|batas waktu)", line):
+        if re.search(r"(INIT pid|UJI |KSU |INFO psw|SELESAI|batas waktu)", line):
             print(line)
-    problems = judge(log)
+    problems = judge(log, ["pid 1"] + (KSU_TESTS if args.ksu else TESTS) +
+                     (POLICY_TESTS if args.policy else []))
     for problem in problems:
         print("MASALAH", problem)
     print("GAGAL" if problems else "LULUS")

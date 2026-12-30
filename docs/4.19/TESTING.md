@@ -208,6 +208,37 @@ membutuhkan `qemu-system-aarch64`, `f2fs-tools`, `cpio` dan
 Peringatan kernel di log konsol juga dianggap gagal. Uji Rust Binder, GKI
 dan pemuat Single Boot dari proyek X6871 tidak berlaku.
 
+### KernelSU di VM
+
+KernelSU diuji dari salinan yang dibuat `tools/kernelsu/apply.sh`, pertama
+dengan LTO dan CFI seperti kernel HP, lalu dengan KASAN dan lockdep:
+
+```bash
+tools/kernelsu/apply.sh KERNEL KERNELSU salinan
+tools/vm/build.sh salinan out-ksu ksu lto
+tools/vm/build.sh salinan out-ksu-debug ksu debug
+python3 tools/vm/run.py out-ksu/arch/arm64/boot/Image --ksu --policy precompiled_sepolicy
+```
+
+`precompiled_sepolicy` berasal dari `vendor/etc/selinux` pada dump. Berkas ini
+tidak boleh di-commit. `--ksu` hanya menjalankan uji KernelSU, sekitar 2 menit
+pada varian debug. Jalankan juga `run.py` tanpa `--ksu` untuk uji kernel biasa.
+Keduanya boleh berjalan bersamaan.
+
+| Uji | Yang diperiksa |
+|---|---|
+| `ksu tolak`, `ksu izinkan` | Aplikasi dan sistem ditolak, uid yang diizinkan mendapat root |
+| `ksu seccomp` | Filter seccomp dilepas hanya untuk uid yang diizinkan |
+| `ksu policy` | Policy stock diganti saat init memasuki tahap kedua |
+| `ksu aturan modul`, `ksu aturan ulang` | Tipe baru, izin, `ioctl` dan 3000 transisi nama ditambahkan dua kali |
+| `ksu policy utuh` | Policy dibaca dari kernel, dimuat lagi dan aturannya tetap berlaku |
+| `ksu wrapper fd` | Tulis dan baca lewat fd pembungkus |
+| `ksu umount` | Mount modul hilang bagi aplikasi, tetap ada bagi sistem |
+| `ksu selinux hide` | Aplikasi melihat policy stock dan status enforcing, sistem tidak |
+
+VM mengizinkan shell tanpa manager. Pengenalan manager, `ksud` dan modul
+KernelSU hanya bisa diuji di HP.
+
 ## Lapis 5: HP
 
 1. Pastikan cadangan dan cara pemulihan sudah dicoba.

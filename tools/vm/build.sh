@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Bangun Image untuk VM: build.sh KERNEL OUT [debug]
+# Bangun Image untuk VM: build.sh KERNEL OUT [debug|ksu|lto]...
 # Clang r383902 dan LD_LIBRARY_PATH-nya harus sudah ada di lingkungan.
 set -euo pipefail
 
@@ -8,9 +8,9 @@ kernel=$(realpath "$1")
 out=$(realpath -m "$2")
 here=$(dirname "$(realpath "$0")")
 fragments=("$here/vm.config")
-if [ "${3:-}" = debug ]; then
-	fragments+=("$here/debug.config")
-fi
+for name in "${@:3}"; do
+	fragments+=("$here/$name.config")
+done
 
 run() {
 	make -C "$kernel" O="$out" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
@@ -34,4 +34,6 @@ while read -r line; do
 done < <(cat "${fragments[@]}")
 [ "$missing" = 0 ]
 
+# KernelSU memakai flask.h yang baru dibuat saat SELinux dibangun.
+[[ " ${*:3} " != *" ksu "* ]] || run -s -j"$(nproc)" security/selinux/
 run -j"$(nproc)" Image

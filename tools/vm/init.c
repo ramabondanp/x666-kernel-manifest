@@ -3,6 +3,7 @@
  * PID 1 untuk VM uji. Setiap uji mencetak satu baris LULUS atau GAGAL.
  * run.py menganggap uji gagal bila baris akhir tidak muncul.
  */
+#define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/android/binder.h>
@@ -24,18 +25,20 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "vm.h"
+
 #define MB (1024UL * 1024UL)
 
 static int failed;
 
-static void result(const char *name, int ok)
+void result(const char *name, int ok)
 {
 	printf("UJI %s: %s (errno %d)\n", name, ok ? "LULUS" : "GAGAL", errno);
 	failed += !ok;
 	errno = 0;
 }
 
-static int write_file(const char *path, const char *text)
+int write_file(const char *path, const char *text)
 {
 	int fd = open(path, O_WRONLY);
 	int ok = fd >= 0 && write(fd, text, strlen(text)) == (ssize_t)strlen(text);
@@ -320,9 +323,27 @@ static int test_bpf_array(void)
 	return ok;
 }
 
-int main(void)
+static void test_kernel(void)
+{
+	result("anon_vma", test_anon_vma());
+	result("binder", test_binder());
+	result("bpf array", test_bpf_array());
+	result("swap zram", test_swap());
+	result("ext4", test_fs("ext4", "/dev/vda", 0, NULL));
+	result("f2fs", test_fs("f2fs", "/dev/vdb", 0, NULL));
+	/* opsi /data di fstab stock X666 */
+	result("f2fs opsi data", test_fs("f2fs", "/dev/vdb",
+		MS_NOATIME | MS_NOSUID | MS_NODEV,
+		"discard,noflush_merge,fsync_mode=nobarrier,reserve_root=134217,"
+		"resgid=1065,tran_gc,inlinecrypt"));
+}
+
+int main(int argc, char **argv)
 {
 	struct utsname name;
+
+	if (getpid() != 1)
+		return getuid() || geteuid() ? 5 : KSU_SU_OK;
 
 	mkdir("/dev", 0755);
 	mkdir("/proc", 0755);
@@ -339,17 +360,10 @@ int main(void)
 	printf("INIT pid %d %s %s\n", getpid(), name.release, name.machine);
 
 	result("pid 1", getpid() == 1);
-	result("anon_vma", test_anon_vma());
-	result("binder", test_binder());
-	result("bpf array", test_bpf_array());
-	result("swap zram", test_swap());
-	result("ext4", test_fs("ext4", "/dev/vda", 0, NULL));
-	result("f2fs", test_fs("f2fs", "/dev/vdb", 0, NULL));
-	/* opsi /data di fstab stock X666 */
-	result("f2fs opsi data", test_fs("f2fs", "/dev/vdb",
-		MS_NOATIME | MS_NOSUID | MS_NODEV,
-		"discard,noflush_merge,fsync_mode=nobarrier,reserve_root=134217,"
-		"resgid=1065,tran_gc,inlinecrypt"));
+	if (argc > 1 && !strcmp(argv[argc - 1], "ksu"))
+		test_ksu();
+	else
+		test_kernel();
 	printf("SELESAI gagal=%d\n", failed);
 	sync();
 	reboot(RB_POWER_OFF);
