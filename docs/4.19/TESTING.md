@@ -275,6 +275,26 @@ Keduanya boleh berjalan bersamaan.
 VM mengizinkan shell tanpa manager. Pengenalan manager, `ksud` dan modul
 KernelSU hanya bisa diuji di HP.
 
+### Modul konektivitas di VM
+
+`modules.py` menjalankan salinan kernel HP, bukan config VM. Initcall driver
+MediaTek dilewati supaya kernel sampai ke PID 1. Modul lalu dimuat dan
+diinisialisasi dengan `ioctl` seperti `wmt_loader` di Android.
+
+```bash
+python3 tools/vm/modules.py out/ --firmware DUMP/vendor/firmware \
+  --stock DUMP/vendor/lib/modules
+```
+
+`out/` adalah build HP dengan `CONFIG_MTK_COMBO_DRV=m`. Dibutuhkan juga `dtc`,
+`cpio` dan Clang r383902 di `PATH`. Dua putaran dengan pembanding selesai di
+bawah satu menit.
+
+- **Diperiksa:** nilai balik tiap langkah sama dengan modul stock, dan log
+  bebas dari peringatan, Oops dan CFI.
+- **Tidak dibuktikan:** radio, firmware dan register, karena chip tidak ada.
+- CRC pada salinan modul stock disamakan bila versi dump berbeda dari kernel.
+
 ## Lapis 5: HP
 
 1. Pastikan cadangan dan cara pemulihan sudah dicoba.

@@ -31,36 +31,67 @@ menjadi cadangan.
 
 | Driver | Modul stock | Impor | Build | Banding | Built-in | HP |
 |---|---|---|---|---|---|---|
-| Inti konektivitas | `wmt_drv.ko` | ✅ | ✅ | [Kurang 13](#selisih-dengan-stock) | ⬜ | ⬜ |
+| Inti konektivitas | `wmt_drv.ko` | ✅ | ✅ | [Kurang 10](#selisih-dengan-stock) | ⬜ | ⬜ |
 | Penguat antena | `connfem.ko` | ✅ | ✅ | Fungsi sama | ⬜ | ⬜ |
 | Penghubung Wi-Fi | `wmt_chrdev_wifi.ko` | ✅ | ✅ | Fungsi sama | ⬜ | ⬜ |
 | Wi-Fi | `wlan_drv_gen4m.ko` | ✅ | ✅ | [Kurang 17](#selisih-dengan-stock) | ⬜ | ⬜ |
 | Bluetooth | `bt_drv_connac1x.ko` | ✅ | ✅ | Fungsi sama | ⬜ | ⬜ |
 | GPS | `gps_drv.ko` | ✅ | ✅ | Fungsi sama | ⬜ | ⬜ |
-| Radio FM | `fmradio_drv_mt6631.ko` | ✅ | ✅ | [Kurang GPIO FM](#selisih-dengan-stock) | ⬜ | ⬜ |
+| Radio FM | `fmradio_drv_mt6631.ko` | ✅ | ✅ | [GPIO FM diport](#gpio-radio-fm) | ⬜ | ⬜ |
 
 Ketujuh driver ada di `drivers/misc/mediatek/connectivity/drv`, satu commit per
 driver. Kode untuk chip lain, alat bantu dan kode uji tidak ikut diimpor.
 
-Dibangun pada `e3cc4ed0f` dengan config HP, LTO dan CFI, tanpa peringatan baru.
+Dibangun pada `5901bc33c` dengan config HP, LTO dan CFI, tanpa peringatan baru.
 CRC semua simbol yang diimpor cocok dengan kernelnya. CRC itu juga sama dengan
 yang diminta modul stock, kecuali `remap_pfn_range` yang
-[sudah diketahui berbeda](ABI.md). **NOT RUN:** memuat modul di VM dan di HP.
+[sudah diketahui berbeda](ABI.md). **NOT RUN:** memuat modul di HP.
+
+### Uji muat di VM
+
+Ketujuh modul termuat pada [salinan kernel HP di QEMU](TESTING.md#modul-konektivitas-di-vm)
+dengan LTO dan CFI. Pemuatan, inisialisasi, pembukaan 13 perangkat dan upaya
+menyalakan Wi-Fi memberi nilai balik yang sama dengan modul stock. 12 dari 12
+putaran lulus. Wi-Fi gagal menyala dengan bersih karena chip tidak ada.
+
+| Temuan | Berlaku juga di stock | Tindakan |
+|---|---|---|
+| `mtk_emimpu_free_region()` membebaskan pointer acak bila EMI MPU tidak ada | Ya | Diperbaiki pada `c244ace80` |
+| Tanpa node `consys` di DT, `mtk_wcn_consys_hw_init()` jatuh | Ya | Dibiarkan, node itu selalu ada di HP |
+| Melepas `gps_drv` memunculkan peringatan. Setelah semua modul dimuat ulang, membaca perangkatnya bisa menjatuhkan kernel | Ya | Dibiarkan, modul tidak dilepas di Android |
 
 ## Selisih dengan stock
 
 Dibandingkan dari nama fungsi, ekspor dan impor simbol. Isi fungsi belum
 dibandingkan.
 
-| Modul | Yang belum ada |
-|---|---|
-| `wmt_drv` | Sembilan fungsi GPIO FM tambahan Transsion: `BIRD_FM_EN`, `BIRD_FM_UNANBLE`, `FM_GPIO_FUNC_ENABLE`, `FM_GPIO_FUNC_DISABLE`, `fm_gpio_init`, `fm_gpio_func_init` dan tiga `fm_exclusion_lna_*` |
-| `wmt_drv` | `connsys_pm_notifier_callback`, `mtk_wcn_consys_wakeup_btif_irq_pull_low`, `mark_nfbd_module_errorcode`, `_mt_combo_plt_do_deep_idle` |
-| `fmradio_drv_mt6631` | Panggilan ke `BIRD_FM_EN`, `BIRD_FM_UNANBLE`, `fm_gpio_init` dan `mark_nfbd_module_errorcode` |
-| `wlan_drv_gen4m` | 17 fungsi, di antaranya perintah `AP_SET_BW`, penanganan IE Wi-Fi Direct dan catatan modem |
+| Modul | Yang belum ada | Keputusan |
+|---|---|---|
+| `wmt_drv` | `fm_gpio_func_init`, `FM_GPIO_FUNC_ENABLE`, `FM_GPIO_FUNC_DISABLE` dan tiga `fm_exclusion_lna_*` | Dilewati, di stock hanya mencetak log |
+| `wmt_drv`, `fmradio_drv_mt6631` | `mark_nfbd_module_errorcode` | Dilewati, di stock kosong |
+| `wmt_drv` | `connsys_pm_notifier_callback`, `mtk_wcn_consys_wakeup_btif_irq_pull_low`, `_mt_combo_plt_do_deep_idle` | Belum dibandingkan dengan jalur suspend donor |
+| `wlan_drv_gen4m` | 17 fungsi, di antaranya perintah `AP_SET_BW`, penanganan IE Wi-Fi Direct dan catatan debug | Ditunda, tidak ada yang tampak wajib untuk Wi-Fi dasar |
+
+### GPIO radio FM
+
+DTBO stock memberi node `consys` dua keadaan pin untuk GPIO 21. Tiga fungsi
+stock yang mengaturnya sudah diport.
+
+| Kejadian | Keadaan pin | GPIO 21 |
+|---|---|---|
+| FM menyala, atau memilih antena pendek | `fm_ena_1` | Tinggi |
+| FM mati, atau memilih antena panjang | `fm_ena_0` | Rendah |
+
+CRC `fm_gpio_init`, `BIRD_FM_EN` dan `BIRD_FM_UNANBLE` sama dengan yang diminta
+modul FM stock. Uji host pada kode aslinya lulus, termasuk saat keadaan pin
+tidak ada. Berbeda dari stock, pin dibiarkan bila keadaannya tidak ditemukan.
+**NOT RUN:** suara dan penerimaan FM di HP.
+
+### Tabel Wi-Fi
 
 Dari 342 tabel data Wi-Fi, 337 sama byte per byte dengan stock,
-tidak termasuk pointer di dalamnya. Tiga selisih yang memengaruhi fungsi sudah disamakan dengan stock:
+tidak termasuk pointer di dalamnya. Tiga selisih yang memengaruhi fungsi sudah
+disamakan dengan stock:
 
 | Bagian | Donor | Stock |
 |---|---|---|
@@ -185,5 +216,5 @@ belum dikompilasi. Berkas yang tergabung otomatis juga perlu diperiksa.
 
 | Tanggal | Hasil |
 |---|---|
-| 30 Desember 2026 | Enam driver K10 dan driver Wi-Fi Motorola diimpor dan dibangun sebagai modul. Tabel Wi-Fi disamakan dengan stock |
+| 30 Desember 2026 | Enam driver K10 dan driver Wi-Fi Motorola diimpor dan dibangun sebagai modul. Tabel Wi-Fi disamakan dengan stock, GPIO FM diport, uji muat di VM lulus |
 | 30 Desember 2026 | Donor OPPO dan OnePlus dibandingkan, dampak CRC diukur, merge percobaan dijalankan |
