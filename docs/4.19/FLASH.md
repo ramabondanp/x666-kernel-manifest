@@ -122,8 +122,8 @@ tools/build.sh KERNEL out
 python3 tools/repack-boot.py boot.img out/arch/arm64/boot/Image.gz boot-x666.img
 ```
 
-Untuk cabang merge, tambahkan nama rilisnya, misalnya
-`--release 4.19.325-cip138-st22-x666-rama982`.
+Untuk kernel sebelum merge CIP, tambahkan nama rilisnya, misalnya
+`--release 4.19.191-x666-rama982`.
 
 Untuk varian KernelSU, jalankan `tools/kernelsu/apply.sh KERNEL KERNELSU salinan`,
 lalu `tools/build.sh salinan out ksu`.
@@ -139,9 +139,8 @@ dan `savedefconfig`, lalu salin `defconfig` hasilnya ke berkas itu.
 Alat pengemas menolak kernel dengan LTO, CFI, sentuh atau panel mati, serta
 kernel dengan pengisian cepat aktif.
 
-Nama rilis kernel adalah `4.19.191-x666-rama982`. Modul stock dengan vermagic
-`4.19.191+` tetap diterima karena kernel mengabaikan nama rilis pada modul
-yang punya CRC.
+Nama rilis kernel adalah `4.19.325-cip138-st22-x666-rama982`. Modul stock
+ditolak karena CRC-nya berubah. Driver konektivitas sudah ditanam di kernel.
 
-LTO wajib aktif untuk image HP. Modul stock memakai CFI, dan CFI membutuhkan LTO.
+LTO wajib aktif untuk image HP karena CFI membutuhkannya, sama seperti stock.
 Build VM tidak memakai LTO.

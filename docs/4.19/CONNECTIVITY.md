@@ -2,8 +2,8 @@
 
 [Rencana M8](PLAN.md#m8--konektivitas-built-in-dan-419325) · [CRC dan struct](ABI.md) · [Pin](SOURCES.md#konektivitas)
 
-**Berjalan.** Ketujuh driver bisa ditanam di kernel dan lulus uji VM, tetapi
-belum diuji di HP. Tanpa `CONFIG_MTK_COMBO_DRV=y`, HP memakai modul stock.
+**Berjalan.** Kernel 4.19.325 dengan tujuh driver bawaan sudah di `main`.
+Wi-Fi bekerja di HP, radio lain belum diuji. Tanpa `CONFIG_MTK_COMBO_DRV=y`, HP memakai modul stock.
 
 Tujuannya mengganti tujuh modul stock dengan driver dari source, supaya kernel
 tidak lagi terikat pada CRC stock.
@@ -16,9 +16,9 @@ tidak lagi terikat pada CRC stock.
 | 2. Build sebagai modul | Tujuh modul terbangun dengan LTO dan CFI tanpa peringatan baru | ✅ |
 | 3. Banding dengan stock | Selisih fungsi dan config dijelaskan, selisih Transsion diport | 🔄 Tabel dan nama fungsi |
 | 4. Built-in | Kernel tertaut, `insmod` dari init vendor gagal dengan bersih | ✅ [Lulus di VM](#driver-bawaan-di-kernel) |
-| 5. Uji di HP | Semua baris di [uji fungsi](#uji-di-hp) lulus | ⬜ |
+| 5. Uji di HP | Semua baris di [uji fungsi](#uji-di-hp) lulus | 🔄 Wi-Fi bekerja |
 | 6. Merge 4.19.325 | Konflik selesai, semua uji banding dan VM lulus | 🔄 [Lulus di VM](#hasil-uji-merge), uji banding belum diulang |
-| 7. Uji ulang di HP | Uji fungsi lulus pada 4.19.325 | ⬜ |
+| 7. Uji ulang di HP | Uji fungsi lulus pada 4.19.325 | 🔄 [Wi-Fi bekerja](STATUS.md#uji-di-hp) |
 
 ✅ selesai, 🔄 berjalan, ⬜ belum.
 
@@ -210,8 +210,8 @@ assembly dan makro.
 
 ## Konflik merge
 
-Tag AOSP sudah digabung di cabang `merge/4.19.325` pada repo kernel. `main`
-tetap 4.19.191 sampai [uji di HP](#uji-di-hp) untuk langkah 5 lulus.
+Tag AOSP digabung lebih dulu, disusul [Linux CIP](#merge-linux-cip). Keduanya
+masuk `main` pada 30 Desember 2026 setelah pengguna mencoba image `2028`.
 
 MediaTek menyalin 4.19.189 sampai 4.19.191 tanpa merge. Karena itu isi berkas
 dihitung dari merge 4.19.191 (`011b73c995f3`). Konflik turun dari 77 ke 41
@@ -285,7 +285,7 @@ bisa dimuat sejak 4.19.191.
 Linux 4.19 resmi berakhir di 4.19.325. Proyek
 [CIP](https://gitlab.com/cip-project/cip-kernel/linux-cip) masih menambahkan
 perbaikan keamanan dan bug. Tag `v4.19.325-cip138` (`7795bc673e5d`) digabung di
-cabang `merge/linux-cip`, di atas `merge/4.19.325`. Isinya 7.472 commit, dengan
+atas merge 4.19.325. Isinya 7.472 commit, dengan
 32 berkas konflik. Penyesuaian tiap bagian tercatat di pesan commit merge.
 
 Nama rilis menjadi `4.19.325-cip138-st22-x666-rama982`.
@@ -335,7 +335,7 @@ lain dengan stock belum diulang.
 
 ## Uji di HP
 
-Wi-Fi bekerja pada image `1705` menurut pengguna. Pita, hotspot dan tidur
+Wi-Fi bekerja pada image `1705` dan `2028`. Pita, hotspot dan tidur
 belum dirinci. Fungsi lain **NOT RUN**. Bandingkan dengan image yang memakai
 modul stock.
 
@@ -353,6 +353,7 @@ modul stock.
 
 | Tanggal | Hasil |
 |---|---|
+| 30 Desember 2026 | Merge 4.19.325 dan Linux CIP masuk `main` |
 | 30 Desember 2026 | 4.19.325 digabung di `merge/4.19.325`, lulus uji VM dengan LTO dan KASAN |
 | 30 Desember 2026 | Enam driver K10 dan driver Wi-Fi Motorola diimpor dan dibangun sebagai modul. Tabel Wi-Fi disamakan dengan stock, GPIO FM diport, uji muat di VM lulus |
 | 30 Desember 2026 | Donor OPPO dan OnePlus dibandingkan, dampak CRC diukur, merge percobaan dijalankan |

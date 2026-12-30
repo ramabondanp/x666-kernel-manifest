@@ -7,12 +7,12 @@
 | Peran | Repo | Commit |
 |---|---|---|
 | Basis | [OPPO MT6833](https://github.com/oppo-source/android_kernel_oppo_mt6833/tree/62a8ebaf87342fd602eba2c0a8442544284e32d3) | `62a8ebaf87342fd602eba2c0a8442544284e32d3` |
-| X666 | [x666-kernel](https://github.com/ramabondanp/x666-kernel) (privat) | `35ef6bc121b8d2c40f7ae14b0ec995b57631accb` |
-| AOSP, di `merge/4.19.325` | [kernel/common](https://android.googlesource.com/kernel/common/+/refs/tags/ASB-2025-01-05_4.19-stable) `ASB-2025-01-05_4.19-stable` | `a8bf86a0e0fa05070897a210d706d5c4d83c26ac` |
-| CIP, di `merge/linux-cip` | [linux-cip](https://gitlab.com/cip-project/cip-kernel/linux-cip/-/tags/v4.19.325-cip138) `v4.19.325-cip138` | `7795bc673e5d802f4eb57a38ec07fdd9f2833fa1` |
+| X666 | [x666-kernel](https://github.com/ramabondanp/x666-kernel) (privat) | `3fca1cb20ff79ac7d79851beb41dc0cb3810a34d` |
+| AOSP | [kernel/common](https://android.googlesource.com/kernel/common/+/refs/tags/ASB-2025-01-05_4.19-stable) `ASB-2025-01-05_4.19-stable` | `a8bf86a0e0fa05070897a210d706d5c4d83c26ac` |
+| CIP | [linux-cip](https://gitlab.com/cip-project/cip-kernel/linux-cip/-/tags/v4.19.325-cip138) `v4.19.325-cip138` | `7795bc673e5d802f4eb57a38ec07fdd9f2833fa1` |
 
 Riwayat `main` memuat seluruh 811.775 commit basis OPPO sampai `62a8ebaf8734`.
-Commit X666 berdiri langsung di atasnya.
+Commit X666 berdiri langsung di atasnya, lalu tag AOSP dan CIP digabung.
 Titik temu dengan `android-4.19-stable` adalah merge 4.19.188.
 
 Sebelum 30 Desember 2026, `main` hanya berisi hasil impor tanpa riwayat. Versi

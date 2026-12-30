@@ -1,7 +1,7 @@
 # Kernel X666
 
-Upaya membangun kembali kernel 4.19.191 untuk **Infinix HOT 20 5G (X666)**,
-MT6833. Vendor belum terlihat merilis source kernel perangkat ini.
+Upaya membangun kembali kernel 4.19 untuk **Infinix HOT 20 5G (X666)**,
+MT6833. Versi sekarang 4.19.325 dengan perbaikan dari Linux CIP. Vendor belum terlihat merilis source kernel perangkat ini.
 
 > **Masih tahap uji, belum untuk pemakaian harian.** Android sudah boot, tetapi
 > beberapa fungsi penting belum bekerja.

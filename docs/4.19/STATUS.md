@@ -20,8 +20,8 @@ Diperbarui 30 Desember 2026.
 | Memuat modul stock | **NOT RUN** |
 | Uji banding fungsi dengan stock | Lulus untuk [flash, panel, sentuh, amplifier speaker, kamera dan sidik jari](TESTING.md#lapis-2-banding-dengan-stock). Driver lain **NOT RUN** |
 | VM dengan config khusus | Semua [uji VM](TESTING.md#lapis-4-qemu) lulus pada `8f7658506`, juga dengan KASAN dan lockdep. Config VM tidak memuat driver kamera dan sidik jari |
-| Merge 4.19.325 | Di cabang `merge/4.19.325`, lulus [uji VM](CONNECTIVITY.md#hasil-uji-merge). Belum masuk `main`, di HP **NOT RUN** |
-| Merge Linux CIP | `v4.19.325-cip138` di cabang `merge/linux-cip`, lulus [uji VM](CONNECTIVITY.md#hasil-uji-cip). Belum masuk `main`, di HP **NOT RUN** |
+| Merge 4.19.325 | Lulus [uji VM](CONNECTIVITY.md#hasil-uji-merge). Sudah di `main` bersama merge CIP |
+| Merge Linux CIP | `v4.19.325-cip138` di `main`, lulus [uji VM](CONNECTIVITY.md#hasil-uji-cip). Boot dan Wi-Fi [bekerja di HP](#uji-di-hp) |
 | KernelSU di VM | Semua [uji KernelSU](TESTING.md#kernelsu-di-vm) lulus dengan LTO dan CFI, juga dengan KASAN dan lockdep, pada `b6998c7b0` ditambah port `761cd89fa`. Uji kernel biasa pada build yang sama lulus. CRC image `-ksu` identik dengan image tanpa akhiran |
 | KernelSU di HP | Bekerja menurut pengguna pada image 1304. Log menunjukkan manager dikenali dan satu aplikasi yang diizinkan mendapat shell root dengan konteks `u:r:ksu:s0`. Penolakan aplikasi, pencabutan izin, modul, umount per aplikasi dan penyembunyian SELinux **NOT RUN** di HP |
 | exFAT | Lulus di VM, termasuk 150 disk yang dirusak acak. Uji menemukan loop tanpa akhir pada direktori yang melingkar, diperbaiki di `8f7658506`. Kartu SD di HP **NOT RUN** |
@@ -76,8 +76,8 @@ Image `2028` memperbaiki Wi-Fi dan uclamp dari image `1958`, serta mematikan
 [ESS](#kecerahan-mengikuti-isi-layar) sejak boot. Wi-Fi [bekerja di HP](#uji-di-hp).
 MD5 `1e83fe71d3b06fef90add2f2af0abb4d`.
 
-Image `1958` berasal dari [merge Linux CIP](CONNECTIVITY.md#merge-linux-cip) dan
-belum masuk `main`. **Wi-Fi tidak bisa dinyalakan**, fungsi lain yang dicoba
+Image `1958` berasal dari [merge Linux CIP](CONNECTIVITY.md#merge-linux-cip).
+**Wi-Fi tidak bisa dinyalakan**, fungsi lain yang dicoba
 [bekerja di HP](#uji-di-hp). MD5 `61d7e6711a55006b987fce23d8f5b140`.
 
 Image `1705` menanam [tujuh driver konektivitas](CONNECTIVITY.md#driver-bawaan-di-kernel)
@@ -91,7 +91,7 @@ tetap `1304`.
 ### Kecerahan mengikuti isi layar
 
 Layanan AAL vendor menjalankan dua fungsi. ESS mengubah lampu latar mengikuti
-isi layar, DRE mengubah kontras. Kernel di `merge/linux-cip` mematikan ESS sejak
+isi layar, DRE mengubah kontras. Kernel mematikan ESS sejak
 boot atas permintaan pengguna. DRE tetap seperti stock. Untuk menyalakan ESS
 sampai restart, jalankan `echo aal:set_ess_en:1 > /proc/mtkfb` sebagai root.
 
