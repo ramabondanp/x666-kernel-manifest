@@ -4,6 +4,7 @@
  * run.py menganggap uji gagal bila baris akhir tidak muncul.
  */
 #define _GNU_SOURCE
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/android/binder.h>
@@ -28,6 +29,8 @@
 #include "vm.h"
 
 #define MB (1024UL * 1024UL)
+/* Opsi yang dipakai vold untuk kartu SD */
+#define EXFAT_OPTIONS "uid=1023,gid=1023,fmask=7,dmask=7"
 
 static int failed;
 
@@ -289,6 +292,133 @@ static int test_fs(const char *type, const char *dev, unsigned long flags,
 	return !umount("/mnt") && ok;
 }
 
+/* Nama panjang, ganti nama, direktori, berkas besar dan hapus. */
+static int test_exfat_files(const char *dev)
+{
+	static char block[MB];
+	char path[300];
+	struct stat st;
+	DIR *dir;
+	int fd, i, count = 0, ok = 1;
+
+	if (mount(dev, "/mnt", "exfat", 0, EXFAT_OPTIONS))
+		return 0;
+	mkdir("/mnt/direktori", 0755);
+	for (i = 0; i < 300 && ok; i++) {
+		snprintf(path, sizeof(path),
+			 "/mnt/direktori/Berkas dengan nama panjang é日本 %d", i);
+		fd = open(path, O_CREAT | O_WRONLY, 0600);
+		ok = fd >= 0 && write(fd, path, 10) == 10;
+		close(fd);
+	}
+	ok = ok && !rename(path, "/mnt/pindah") &&
+	     !stat("/mnt/PINDAH", &st) && st.st_size == 10 &&
+	     st.st_uid == 1023 && (st.st_mode & 0777) == 0770;
+	fd = open("/mnt/besar", O_CREAT | O_RDWR, 0600);
+	for (i = 0; i < 16 && ok; i++) {
+		memset(block, i + 1, sizeof(block));
+		ok = write(fd, block, sizeof(block)) == sizeof(block);
+	}
+	ok = ok && !fsync(fd) && !ftruncate(fd, 5 * MB + 3) &&
+	     pread(fd, block, 1, 4 * MB) == 1 && block[0] == 5;
+	close(fd);
+	dir = opendir("/mnt/direktori");
+	while (dir && readdir(dir))
+		count++;
+	if (dir)
+		closedir(dir);
+	/* 299 berkas, "." dan ".." */
+	ok = ok && count == 301 && !unlink("/mnt/pindah");
+	return !umount("/mnt") && ok;
+}
+
+static uint32_t get32(const unsigned char *at)
+{
+	return at[0] | at[1] << 8 | at[2] << 16 | (uint32_t)at[3] << 24;
+}
+
+/* Rantai cluster direktori akar menunjuk dirinya sendiri, tanpa tabel upcase */
+static void make_exfat_loop(unsigned char *disk)
+{
+	unsigned int sector = 1U << disk[108], cluster = sector << disk[109];
+	uint32_t root = get32(disk + 96), i;
+	unsigned char *fat = disk + get32(disk + 80) * sector + root * 4;
+	unsigned char *dir = disk + get32(disk + 88) * sector +
+			     (root - 2) * cluster;
+
+	for (i = 0; i < 4; i++)
+		fat[i] = root >> (8 * i);
+	for (i = 0; i < cluster; i += 32)
+		if (dir[i] == 0x82)
+			dir[i] = 0x02;
+}
+
+/*
+ * Kartu SD bisa rusak atau dibuat dengan sengaja. Kernel boleh menolak isinya,
+ * tetapi tidak boleh macet atau salah memori. Uji ini merusak /dev/vdd.
+ */
+static int test_exfat_damaged(void)
+{
+	size_t size = 4 * MB;
+	unsigned char *good = malloc(size), *bad = malloc(size);
+	int fd = open("/dev/vdd", O_RDWR), round, i, mounted = 0;
+	struct dirent *entry;
+	char path[300];
+	DIR *dir;
+
+	if (fd < 0 || !good || !bad || pread(fd, good, size, 0) != (ssize_t)size)
+		return 0;
+	memcpy(bad, good, size);
+	make_exfat_loop(bad);
+	if (pwrite(fd, bad, size, 0) != (ssize_t)size || fsync(fd) ||
+	    !mount("/dev/vdd", "/mnt", "exfat", 0, EXFAT_OPTIONS)) {
+		printf("INFO exfat melingkar tidak ditolak\n");
+		return 0;
+	}
+	srand(666);
+	for (round = 0; round < 150; round++) {
+		memcpy(bad, good, size);
+		for (i = 0; i < 1 + round % 24; i++) {
+			size_t at = rand() % (size / 512) * 512;
+
+			/* Sektor kosong tidak menguji apa pun. */
+			while (at < size - 512 && !bad[at] && !bad[at + 32])
+				at += 512;
+			/* Boot sector dijaga checksum, jadi jarang diubah. */
+			if (at < 24 * 512 && round % 10)
+				continue;
+			bad[at + rand() % 512] = rand();
+		}
+		if (pwrite(fd, bad, size, 0) != (ssize_t)size)
+			return 0;
+		fsync(fd);
+		if (mount("/dev/vdd", "/mnt", "exfat", 0, EXFAT_OPTIONS))
+			continue;
+		mounted++;
+		dir = opendir(round & 1 ? "/mnt" : "/mnt/direktori");
+		for (i = 0; dir && i < 1000 && (entry = readdir(dir)); i++) {
+			snprintf(path, sizeof(path), "/mnt/%s%s",
+				 round & 1 ? "" : "direktori/", entry->d_name);
+			if (i % 5 == 4)
+				unlink(path);
+			else
+				access(path, F_OK);
+		}
+		if (dir)
+			closedir(dir);
+		close(open("/mnt/direktori/baru", O_CREAT | O_WRONLY, 0600));
+		if (truncate("/mnt/besar", 7 * MB) || unlink("/mnt/besar"))
+			errno = 0;
+		if (umount("/mnt"))
+			return 0;
+	}
+	close(fd);
+	free(good);
+	free(bad);
+	printf("INFO exfat rusak terpasang %d\n", mounted);
+	return mounted > 20;
+}
+
 /* netd menulis elemen 1 dari peta array. Kernel MediaTek pernah menolaknya. */
 static int test_bpf_array(void)
 {
@@ -338,6 +468,15 @@ static void test_kernel(void)
 		"resgid=1065,tran_gc,inlinecrypt"));
 }
 
+static void test_exfat(void)
+{
+	mkdir("/mnt", 0755);
+	result("exfat", test_fs("exfat", "/dev/vdc", 0, EXFAT_OPTIONS));
+	result("exfat berkas", test_exfat_files("/dev/vdc"));
+	result("exfat rusak", test_exfat_files("/dev/vdd") &&
+	       test_exfat_damaged());
+}
+
 int main(int argc, char **argv)
 {
 	struct utsname name;
@@ -362,6 +501,8 @@ int main(int argc, char **argv)
 	result("pid 1", getpid() == 1);
 	if (argc > 1 && !strcmp(argv[argc - 1], "ksu"))
 		test_ksu();
+	else if (argc > 1 && !strcmp(argv[argc - 1], "exfat"))
+		test_exfat();
 	else
 		test_kernel();
 	printf("SELESAI gagal=%d\n", failed);

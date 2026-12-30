@@ -205,6 +205,15 @@ membutuhkan `qemu-system-aarch64`, `f2fs-tools`, `cpio` dan
 | `ext4`, `f2fs` | Tulis, lepas, pasang lagi dan baca |
 | `f2fs opsi data` | Uji yang sama dengan opsi mount `/data` dari fstab stock |
 
+Tambahkan `--exfat` untuk menguji exFAT saja. Uji ini memakai opsi mount vold
+dan boleh berjalan bersamaan dengan uji lain. Mesin membutuhkan `exfatprogs`.
+
+| Uji exFAT | Yang diperiksa |
+|---|---|
+| `exfat` | Tulis, lepas, pasang lagi dan baca. `fsck.exfat` di host tidak menemukan kesalahan |
+| `exfat berkas` | 300 nama panjang dengan huruf non-Latin, ganti nama, potong berkas, izin dan pemilik |
+| `exfat rusak` | Rantai cluster melingkar ditolak. 150 disk yang dirusak acak tidak membuat kernel macet |
+
 Peringatan kernel di log konsol juga dianggap gagal. Uji Rust Binder, GKI
 dan pemuat Single Boot dari proyek X6871 tidak berlaku.
 

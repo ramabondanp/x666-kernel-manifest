@@ -16,6 +16,7 @@ from pathlib import Path
 
 TESTS = ["anon_vma", "binder", "bpf array", "swap zram", "ext4",
          "f2fs", "f2fs opsi data"]
+EXFAT_TESTS = ["exfat", "exfat berkas", "exfat rusak"]
 KSU_TESTS = ["ksu driver", "ksu tolak", "ksu tolak sistem", "ksu izinkan",
              "ksu seccomp"]
 POLICY_TESTS = ["selinux muat", "ksu policy", "ksu aturan modul",
@@ -61,12 +62,13 @@ def make_initrd(tmp, policy=None):
     return archive
 
 
-def make_disk(tmp, kind):
-    disk = tmp / kind
+def make_disk(tmp, name):
+    disk = tmp / name
+    kind = name.split("-")[0]
     with disk.open("wb") as out:
         os.truncate(out.fileno(), 128 << 20)
-    subprocess.run([f"mkfs.{kind}", "-q", disk], check=True,
-                   stdout=subprocess.DEVNULL)
+    subprocess.run([f"mkfs.{kind}", disk], check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return disk
 
 
@@ -76,6 +78,8 @@ def main():
     parser.add_argument("--log", help="simpan log konsol di luar repo")
     parser.add_argument("--ksu", action="store_true",
                         help="hanya uji KernelSU, lihat ksu.config")
+    parser.add_argument("--exfat", action="store_true",
+                        help="hanya uji exFAT")
     parser.add_argument("--policy",
                         help="dengan --ksu: precompiled_sepolicy dari dump")
     parser.add_argument("--timeout", type=int, default=600)
@@ -89,9 +93,10 @@ def main():
                "-serial", "stdio", "-no-reboot", "-kernel", args.image,
                "-initrd", str(make_initrd(tmp, args.policy)), "-append",
                "console=ttyAMA0 rdinit=/init panic=-1 loglevel=7" +
-               (" -- ksu" if args.ksu else "")]
+               (" -- ksu" if args.ksu else " -- exfat" if args.exfat
+                else "")]
         # virtio-mmio dipasang dari slot terakhir, jadi disk pertama = vda.
-        for i, kind in enumerate(("f2fs", "ext4")):
+        for i, kind in enumerate(("exfat-rusak", "exfat", "f2fs", "ext4")):
             cmd += ["-drive", f"if=none,format=raw,id=d{i},"
                               f"file={make_disk(tmp, kind)}",
                     "-device", f"virtio-blk-device,drive=d{i}"]
@@ -103,14 +108,20 @@ def main():
             raw = done.stdout
         except subprocess.TimeoutExpired as err:
             raw = (err.stdout or b"") + b"\nVM melewati batas waktu\n"
+        fsck = subprocess.run(["fsck.exfat", "-n", tmp / "exfat"],
+                              stdout=subprocess.PIPE, text=True)
     log = raw.decode(errors="replace").replace("\r", "")
     if args.log:
         Path(args.log).write_text(log)
     for line in log.splitlines():
-        if re.search(r"(INIT pid|UJI |KSU |INFO psw|SELESAI|batas waktu)", line):
+        if re.search(r"(INIT pid|UJI |KSU |INFO |SELESAI|batas waktu)", line):
             print(line)
-    problems = judge(log, ["pid 1"] + (KSU_TESTS if args.ksu else TESTS) +
+    tests = (KSU_TESTS if args.ksu else EXFAT_TESTS if args.exfat
+             else TESTS)
+    problems = judge(log, ["pid 1"] + tests +
                      (POLICY_TESTS if args.policy else []))
+    if fsck.returncode:
+        problems.append(f"fsck.exfat: {fsck.stdout.strip()}")
     for problem in problems:
         print("MASALAH", problem)
     print("GAGAL" if problems else "LULUS")
