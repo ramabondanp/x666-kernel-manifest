@@ -162,6 +162,43 @@ static int test_swap(void)
 	       write_file("/cg/cgroup.procs", "1") && !swapoff("/dev/zram0");
 }
 
+/* LZ4 dipakai EROFS dan bisa dipilih untuk zram. Isinya campuran mudah dan sulit. */
+static int test_zram_lz4(void)
+{
+	unsigned int *data = malloc(MB), *back = malloc(MB);
+	size_t words = MB / sizeof(*data), i;
+	int fd, round, ok = 1;
+
+	if (!data || !back || !write_file("/sys/block/zram0/reset", "1") ||
+	    !write_file("/sys/block/zram0/comp_algorithm", "lz4") ||
+	    !write_file("/sys/block/zram0/disksize", "64M"))
+		return 0;
+	fd = open("/dev/zram0", O_RDWR);
+	for (round = 0; round < 128 && ok; round++) {
+		srand(round % 64);
+		for (i = 0; i < words; i++)
+			data[i] = i % (round % 64 + 2) ? i / 7 * round : rand();
+		if (round < 64)
+			ok = pwrite(fd, data, MB, round * MB) == (ssize_t)MB;
+		else
+			ok = pread(fd, back, MB, (round - 64) * MB) ==
+			     (ssize_t)MB;
+		if (round == 63) {
+			fsync(fd);
+			write_file("/proc/sys/vm/drop_caches", "3");
+		}
+		if (round < 64)
+			continue;
+		for (i = 0; i < words && ok; i++)
+			ok = back[i] == (i % (round % 64 + 2) ?
+					 i / 7 * (round - 64) : data[i]);
+	}
+	close(fd);
+	free(data);
+	free(back);
+	return ok && write_file("/sys/block/zram0/reset", "1");
+}
+
 /* Satu transaksi Binder dari anak ke context manager. */
 static int binder_open(void)
 {
@@ -464,6 +501,7 @@ static void test_kernel(void)
 	result("binder", test_binder());
 	result("bpf array", test_bpf_array());
 	result("swap zram", test_swap());
+	result("zram lz4", test_zram_lz4());
 	result("ext4", test_fs("ext4", "/dev/vda", 0, NULL));
 	result("f2fs", test_fs("f2fs", "/dev/vdb", 0, NULL));
 	/* opsi /data di fstab stock X666 */
@@ -510,8 +548,12 @@ int main(int argc, char **argv)
 		sscanf(argv[argc - 1], "exfat:%d/%d", &exfat_part,
 		       &exfat_parts);
 		test_exfat();
-	}
-	else
+	} else if (argc > 1 && !strncmp(argv[argc - 1], "erofs", 5)) {
+		int part = 0, parts = 1;
+
+		sscanf(argv[argc - 1], "erofs:%d/%d", &part, &parts);
+		test_erofs(part, parts);
+	} else
 		test_kernel();
 	printf("SELESAI gagal=%d\n", failed);
 	sync();

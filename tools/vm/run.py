@@ -7,6 +7,7 @@ boot.
 """
 import argparse
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -14,9 +15,11 @@ import sys
 import tempfile
 from pathlib import Path
 
-TESTS = ["anon_vma", "binder", "bpf array", "swap zram", "ext4",
-         "f2fs", "f2fs opsi data"]
+TESTS = ["anon_vma", "binder", "bpf array", "swap zram", "zram lz4",
+         "ext4", "f2fs", "f2fs opsi data"]
 EXFAT_TESTS = ["exfat", "exfat berkas", "exfat rusak"]
+EROFS_TESTS = ["erofs polos", "erofs lz4", "erofs lz4 64K", "erofs tolak"]
+EROFS_LAST_TESTS = ["erofs lz4 lama", "erofs tanpa cache", "erofs readahead"]
 KSU_TESTS = ["ksu driver", "ksu tolak", "ksu tolak sistem", "ksu izinkan",
              "ksu seccomp"]
 POLICY_TESTS = ["selinux muat", "ksu policy", "ksu aturan modul",
@@ -49,7 +52,8 @@ def make_initrd(tmp, policy=None):
     root.mkdir()
     here = Path(__file__).parent
     subprocess.run(["aarch64-linux-gnu-gcc", "-static", "-O2", "-Wall",
-                    "-o", root / "init", here / "init.c", here / "ksu.c"],
+                    "-o", root / "init", here / "init.c", here / "ksu.c",
+                    here / "erofs.c"],
                    check=True)
     files = b"init\n"
     if policy:
@@ -72,6 +76,86 @@ def make_disk(tmp, name):
     return disk
 
 
+def fnv(data):
+    value = 0xcbf29ce484222325
+    for byte in data:
+        value = (value ^ byte) * 0x100000001b3 & 0xffffffffffffffff
+    return value
+
+
+def make_erofs_tree(root):
+    """Isi yang sama untuk semua image. Benih tetap agar bisa diulang."""
+    rand = random.Random(666)
+    words = [bytes(rand.choices(b"abcdefghijklmnop", k=rand.randint(2, 9)))
+             for _ in range(500)]
+
+    def text(size):
+        out = bytearray()
+        while len(out) < size:
+            out += rand.choice(words) + b" "
+        return bytes(out[:size])
+
+    def mixed(size):
+        out = bytearray()
+        while len(out) < size:
+            part = rand.randint(1, 30000)
+            out += rand.choice((text, rand.randbytes, bytes))(part)
+        return bytes(out[:size])
+
+    root.mkdir()
+    sizes = [0, 1, 100, 4000, 4095, 4096, 4097, 8191, 12345, 65536, 65537,
+             200001]
+    data = {f"{name}.{size}": make(size)
+            for name, make in (("nol", bytes), ("teks", text),
+                               ("acak", rand.randbytes), ("campur", mixed))
+            for size in sizes}
+    data["nol.0"] = b""
+    for i in range(150):
+        data[f"kecil.{i}"] = mixed(rand.randint(1, 20000))
+    data["besar.teks"] = text(1500007)
+    data["besar.campur"] = mixed(1500007)
+    lines = []
+    for name, content in data.items():
+        (root / name).write_bytes(content)
+        lines.append(f"{name} {len(content)} {fnv(content):x}\n")
+    (root / "daftar").write_text("".join(lines))
+
+    many = root / "banyak"
+    many.mkdir()
+    for i in range(1500):
+        (many / f"nama-berkas-ke-{i}").touch()
+    (root / "taut").symlink_to("nol.0")
+    long = root / "taut-panjang"
+    long.symlink_to("t" * 3000)
+    os.setxattr(long, "trusted.besar", b"x" * 2000, follow_symlinks=False)
+    mode = root / "mode"
+    mode.write_bytes(b"mode")
+    os.chown(mode, 1000, 3003)
+    mode.chmod(0o4751)
+    os.setxattr(mode, "security.uji", b"u:object_r:system_file:s0\0")
+    os.setxattr(mode, "user.panjang", b"p" * 1500)
+    os.utime(mode, (1234567890, 1234567890))
+
+
+# Disk pertama = vda. Urutannya dipakai erofs.c.
+EROFS_IMAGES = [["-Enoinline_data"], ["-zlz4hc,9"],
+                ["-zlz4hc,12", "-C65536"], ["-zlz4", "-Elegacy-compress"],
+                ["-zlz4hc,9", "-C16384"],
+                ["-zlz4hc,9", "-Eztailpacking,fragments"]]
+
+
+def make_erofs(tmp):
+    tree = tmp / "isi"
+    make_erofs_tree(tree)
+    disks = []
+    for i, options in enumerate(EROFS_IMAGES):
+        disk = tmp / f"erofs{i}"
+        subprocess.run(["mkfs.erofs", "--quiet", "--preserve-mtime", *options,
+                        disk, tree], check=True, stdout=subprocess.DEVNULL)
+        disks.append(disk)
+    return disks
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", help="arch/arm64/boot/Image dengan config VM")
@@ -80,9 +164,11 @@ def main():
                         help="hanya uji KernelSU, lihat ksu.config")
     parser.add_argument("--exfat", action="store_true",
                         help="hanya uji exFAT")
+    parser.add_argument("--erofs", action="store_true",
+                        help="hanya uji EROFS, perlu mkfs.erofs dan root")
     parser.add_argument("--part", type=int, nargs=2, metavar=("I", "N"),
                         default=(0, 1),
-                        help="dengan --exfat: bagian I dari N, mulai dari 0")
+                        help="dengan --exfat atau --erofs: bagian I dari N, mulai dari 0")
     parser.add_argument("--policy",
                         help="dengan --ksu: precompiled_sepolicy dari dump")
     parser.add_argument("--timeout", type=int, default=600)
@@ -99,11 +185,14 @@ def main():
                "-initrd", str(make_initrd(tmp, args.policy)), "-append",
                "console=ttyAMA0 rdinit=/init panic=-1 loglevel=7" +
                (" -- ksu" if args.ksu else " -- exfat:%d/%d" % tuple(args.part)
-                if args.exfat else "")]
+                if args.exfat else " -- erofs:%d/%d" % tuple(args.part)
+                if args.erofs else "")]
         # virtio-mmio dipasang dari slot terakhir, jadi disk pertama = vda.
-        for i, kind in enumerate(("exfat-rusak", "exfat", "f2fs", "ext4")):
-            cmd += ["-drive", f"if=none,format=raw,id=d{i},"
-                              f"file={make_disk(tmp, kind)}",
+        disks = (make_erofs(tmp)[::-1] if args.erofs else
+                 [make_disk(tmp, kind) for kind in
+                  ("exfat-rusak", "exfat", "f2fs", "ext4")])
+        for i, disk in enumerate(disks):
+            cmd += ["-drive", f"if=none,format=raw,id=d{i},file={disk}",
                     "-device", f"virtio-blk-device,drive=d{i}"]
         try:
             done = subprocess.run(cmd, stdout=subprocess.PIPE,
@@ -113,8 +202,10 @@ def main():
             raw = done.stdout
         except subprocess.TimeoutExpired as err:
             raw = (err.stdout or b"") + b"\nVM melewati batas waktu\n"
-        fsck = subprocess.run(["fsck.exfat", "-n", tmp / "exfat"],
-                              stdout=subprocess.PIPE, text=True)
+        fsck = None
+        if not args.erofs:
+            fsck = subprocess.run(["fsck.exfat", "-n", tmp / "exfat"],
+                                  stdout=subprocess.PIPE, text=True)
     log = raw.decode(errors="replace").replace("\r", "")
     if args.log:
         Path(args.log).write_text(log)
@@ -122,10 +213,12 @@ def main():
         if re.search(r"(INIT pid|UJI |KSU |INFO |SELESAI|batas waktu)", line):
             print(line)
     tests = (KSU_TESTS if args.ksu else EXFAT_TESTS if args.exfat
-             else TESTS)
+             else EROFS_TESTS * (args.part[0] == 0) +
+             EROFS_LAST_TESTS * (args.part[0] == args.part[1] - 1) +
+             ["erofs rusak"] if args.erofs else TESTS)
     problems = judge(log, ["pid 1"] + tests +
                      (POLICY_TESTS if args.policy else []))
-    if fsck.returncode:
+    if fsck and fsck.returncode:
         problems.append(f"fsck.exfat: {fsck.stdout.strip()}")
     for problem in problems:
         print("MASALAH", problem)

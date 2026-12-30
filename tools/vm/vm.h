@@ -8,5 +8,6 @@
 void result(const char *name, int ok);
 int write_file(const char *path, const char *text);
 void test_ksu(void);
+void test_erofs(int part, int parts);
 
 #endif

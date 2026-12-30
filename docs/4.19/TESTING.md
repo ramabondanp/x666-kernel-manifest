@@ -229,6 +229,7 @@ membutuhkan `qemu-system-aarch64`, `f2fs-tools`, `cpio` dan
 | `binder` | Satu transaksi dan balasan lewat binderfs |
 | `bpf array` | Semua elemen peta BPF bisa ditulis dan batasnya dijaga |
 | `swap zram` | 192 MB di cgroup 64 MB, isi dibaca kembali |
+| `zram lz4` | 64 MB ditulis dan dibaca kembali dengan kompresor LZ4 |
 | `ext4`, `f2fs` | Tulis, lepas, pasang lagi dan baca |
 | `f2fs opsi data` | Uji yang sama dengan opsi mount `/data` dari fstab stock |
 
@@ -252,6 +253,20 @@ exFAT dengan KASAN dilewati, catat **NOT RUN** di status.
 | `exfat` | Tulis, lepas, pasang lagi dan baca. `fsck.exfat` di host tidak menemukan kesalahan |
 | `exfat berkas` | 300 nama panjang dengan huruf non-Latin, ganti nama, potong berkas, izin dan pemilik |
 | `exfat rusak` | Rantai cluster melingkar ditolak. 150 disk yang dirusak acak tidak membuat kernel macet |
+
+Tambahkan `--erofs` untuk menguji EROFS saja. Uji ini membutuhkan
+`erofs-utils` dan dijalankan sebagai root agar xattr bisa dibuat. `--part` juga
+berlaku. Uji dengan LTO wajib di setiap build untuk HP. Uji dengan KASAN wajib
+bila driver EROFS, pustaka LZ4, VFS, manajemen memori atau block layer berubah.
+
+| Uji EROFS | Yang diperiksa |
+|---|---|
+| `erofs polos`, `erofs lz4`, `erofs lz4 64K`, `erofs lz4 lama` | Hash 200 berkas dari kompresor resmi, dibaca berurutan, dengan potongan ganjil dan lewat page fault. Sisa halaman terakhir harus nol. Izin, xattr `security.` dan `user.`, symlink panjang dan direktori berisi 1500 nama |
+| `erofs tanpa cache`, `erofs readahead` | Uji yang sama dengan opsi cache lain |
+| `erofs tolak` | Image dengan fitur yang belum didukung ditolak dengan `EINVAL` |
+| `erofs rusak` | 200 image yang dirusak acak tidak membuat kernel macet atau salah memori |
+
+Setiap image juga dibaca lima proses sekaligus sementara cache terus dibuang.
 
 Peringatan kernel di log konsol juga dianggap gagal. Uji Rust Binder, GKI
 dan pemuat Single Boot dari proyek X6871 tidak berlaku.
