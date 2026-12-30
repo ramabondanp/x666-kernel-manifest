@@ -51,6 +51,26 @@ membebaskan tabel upcase sendiri dan menjadi dua kali bila ditambah.
 Stock memakai driver Samsung 1.2.9 yang sudah tidak dirawat. Driver ini tidak
 diambil.
 
+## EROFS
+
+Kernel 4.19 hanya punya driver staging lama yang menolak image dari
+`erofs-utils` sekarang. Penggantinya adalah backport driver 5.10 dari source
+[OPPO K10 5G](https://github.com/oppo-source/android_kernel_oppo_mt6833/tree/oppo/mt6833_u_14.0.0_k10_5g)
+Android 14, commit `1ae55703454a5bfe4385b29fb07c18989ad467ac`, dengan SoC dan
+versi kernel yang sama. Cabang Android 15 dari repo itu memakai kernel 6.6.
+
+Di atasnya ada perbaikan dari Linux dan dua koreksi berdasarkan GKI
+`android12-5.10`: dekompresi sinkron untuk bacaan kecil dan pemeriksaan nama
+direktori terakhir. Pustaka LZ4 juga disamakan dengan GKI itu, karena
+dekompresi di tempat membutuhkannya.
+
+| Fitur image | Didukung |
+|---|:---:|
+| Tanpa kompresi, LZ4 dan LZ4HC | ✅ |
+| Blok kompresi besar (`-C65536`) | ✅ |
+| xattr, ACL dan label SELinux | ✅ |
+| `ztailpacking`, `fragments`, `dedupe`, berkas per potongan, LZMA, DEFLATE | ❌ Mount ditolak |
+
 ## Donor driver
 
 Donor pada tabel berasal dari [Xiaomi_Kernel_OpenSource](https://github.com/MiCode/Xiaomi_Kernel_OpenSource).

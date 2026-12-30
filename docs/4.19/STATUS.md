@@ -25,6 +25,7 @@ Diperbarui 30 Desember 2026.
 | KernelSU di VM | Semua [uji KernelSU](TESTING.md#kernelsu-di-vm) lulus dengan LTO dan CFI, juga dengan KASAN dan lockdep, pada `b6998c7b0` ditambah port `761cd89fa`. Uji kernel biasa pada build yang sama lulus. CRC image `-ksu` identik dengan image tanpa akhiran |
 | KernelSU di HP | Bekerja menurut pengguna pada image 1304. Log menunjukkan manager dikenali dan satu aplikasi yang diizinkan mendapat shell root dengan konteks `u:r:ksu:s0`. Penolakan aplikasi, pencabutan izin, modul, umount per aplikasi dan penyembunyian SELinux **NOT RUN** di HP |
 | exFAT | Lulus di VM, termasuk 150 disk yang dirusak acak. Uji menemukan loop tanpa akhir pada direktori yang melingkar, diperbaiki di `8f7658506`. Kartu SD di HP **NOT RUN** |
+| EROFS | Lulus di VM: LZ4, blok 64K, xattr, pembacaan bersamaan dan 200 image rusak, dengan LTO dan dengan KASAN. Partisi EROFS di HP **NOT RUN** |
 | Swap zram di VM saat RAM penuh | Gagal menulis. Terjadi juga pada `5966f69dd`, jadi bukan akibat perubahan struct. Belum ditangani |
 | Uji host parser firmware, batas arus dan suhu | Lulus, lihat [lapis 3](TESTING.md#lapis-3-uji-host) |
 | Kernel HP kandidat di QEMU | Berhenti di titik yang sama dengan stock karena hardware MediaTek tidak ada. Tidak ada galat sebelum itu |
@@ -65,12 +66,20 @@ cadangan yang sudah [diuji di HP](#uji-di-hp), dengan batas baterai 2 A.
 
 | Image | Commit kernel | Port KernelSU | SHA-256 |
 |---|---|---|---|
+| `boot-x666-4.19.325-cip138-20261230-2202-basisB-ksu.img` | `d85960881` | `761cd89fa` | `1eea3a2fdbc58c13890635ac98f385d62f6c4ec1fde263ab924ce872afd87c3f` |
 | `boot-x666-4.19.325-cip138-20261230-2028-basisB-ksu.img` | `3fca1cb20` | `761cd89fa` | `0850cb47fef326cf5638641020c0731a7e8a7b01328bd5b633b4ec62ba7de274` |
 | `boot-x666-4.19.325-cip138-20261230-1958-basisB-ksu.img` | `b6d1fa451` | `761cd89fa` | `23897f91e59d717589d24712fad0266654cae835c99c58df62ffcdec100be2b0` |
 | `boot-x666-4.19.191-20261230-1705-basisB-ksu.img` | `d93524707` | `761cd89fa` | `6ebacd19a2717b17687d4b1781b892d3f6fede3eb3b9d4a22078608eb9c7eb62` |
 | `boot-x666-4.19.191-20261230-1449-basisB-ksu.img` | `8f5643e47` | `761cd89fa` | `4ab786afb9a6859bb0131a5a997e241d22d577c387ec2843a2a485c7a68c114e` |
 | `boot-x666-4.19.191-20261230-1411-basisB-ksu.img` | `9c4541f52` | `761cd89fa` | `9925dec0dc098ea888089142d5868b05346dbdd6a7d9f6a615c03cb75cf7eea9` |
 | `boot-x666-4.19.191-20261230-1304-basisB-ksu.img` | `b6998c7b0` | `761cd89fa` | `cdb3dedf9a4792a7fcec1ae9e09c092e3355fe1a4c09e9b98fa2b5558083f7a0` |
+
+Image `2202` menambah [EROFS](SOURCES.md#erofs) dan lima opsi config yang
+diminta Android 16 dan 17. Kernelnya berada di cabang `erofs-backport`, belum
+di `main`. Semua uji VM lulus, tetapi exFAT dengan KASAN **NOT RUN** karena
+driver dan VFS tidak berubah. Di HP **NOT RUN**. Label SELinux asli dari EROFS
+dan EROFS di atas dm-verity juga belum diuji. MD5
+`81158c9e7a487f016b98bc41b9a39b34`.
 
 Image `2028` memperbaiki Wi-Fi dan uclamp dari image `1958`, serta mematikan
 [ESS](#kecerahan-mengikuti-isi-layar) sejak boot. Wi-Fi [bekerja di HP](#uji-di-hp).
