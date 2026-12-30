@@ -17,7 +17,7 @@ ditinjau lagi hanya bila HAL atau sistem stock terbukti membutuhkannya.
 | [M1](#m1--build-dasar) | Build dasar dan hasil CRC modul stock | Tidak | Selesai |
 | [M2](#m2--alat-uji) | Uji banding dan VM berjalan | Tidak | Selesai |
 | [M3](#m3--boot-layar-dan-sentuh) | Boot, layar dan sentuh | Ya | Bekerja di HP, uji lama belum selesai |
-| [M4](#m4--konektivitas-dan-audio) | Wi-Fi, Bluetooth, GPS, modem dan audio | Ya | Berjalan, CRC modul diperbaiki |
+| [M4](#m4--konektivitas-dan-audio) | Wi-Fi, Bluetooth, GPS, modem dan audio | Ya | Berjalan, tersisa suara dan Bluetooth |
 | [M5](#m5--pengisian-daya) | Pengisian aman | Ya | Belum mulai |
 | [M6](#m6--kamera-flash-dan-fingerprint) | Kamera, flash dan fingerprint | Ya | Belum mulai |
 | [M7](#m7--keamanan-dan-rilis) | Patch keamanan dan rilis | Ya | Belum mulai |
@@ -87,7 +87,7 @@ serta log panic dapat diambil.
 ## M4 — Konektivitas dan audio
 
 Modul Wi-Fi, Bluetooth, GPS dan FM stock dipakai bila CRC cocok pada M1.
-Port juga kontrol amplifier `tran_audio`.
+Kontrol amplifier `tran_audio` sudah diport dan menunggu uji suara.
 
 **Selesai bila** tiap fungsi lulus uji di HP, termasuk setelah suspend.
 

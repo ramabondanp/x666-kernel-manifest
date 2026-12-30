@@ -89,9 +89,8 @@ masuk akal atau tetap mengisi di atas 50 °C.
 
 - Pengisian paling tinggi 5 V 1 A. Pengisian cepat nonaktif sampai
   [M5](PLAN.md#m5--pengisian-daya).
-- Kamera, fingerprint dan amplifier speaker belum diport.
-- Wi-Fi, Bluetooth, GPS dan modem memakai modul stock yang belum pernah
-  dimuat di kernel ini.
+- Kamera dan fingerprint belum diport.
+- Uji suara dengan volume kecil lebih dulu.
 
 ## Membuat image
 

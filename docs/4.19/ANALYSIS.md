@@ -32,7 +32,7 @@ Nama donor merujuk ke [daftar sumber](SOURCES.md#donor-driver).
 | Flash AW36514 | `gold`, hanya referensi | 8 dari 31 nama fungsi cocok | Rendah |
 | Fingerprint `tran_fp` | Tidak ada donor | Vendor CDFinger dan FocalTech | Sedang |
 | Charger MT6360 | OPPO | HVDCP 2.0, TC30, RFC TA dan JEITA Transsion tidak ada | Sedang, berisiko |
-| Audio | OPPO | Kontrol `tran_audio` tidak ada | Rendah-sedang |
+| Audio | OPPO | Kontrol `tran_audio` sudah diport | Rendah-sedang |
 | exFAT | `light` | 95 dari 164 nama fungsi cocok | Rendah |
 
 Kecocokan nama fungsi hanya menunjukkan kemiripan, bukan isi yang sama.

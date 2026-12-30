@@ -55,6 +55,9 @@ membutuhkan paket Python `unicorn` serta Clang r383902 di `PATH`.
 | Panel TD4375 dan bias OCP2130 | 57 | 7.910 | 15 dari 15 | 4 |
 | Sentuh Omnivision TCM, firmware buatan | 45 | 8.811 | 23 dari 23 | 2 |
 | Sentuh Omnivision TCM, firmware asli | 22 | 3.552 | 23 dari 23 | 2 |
+| Amplifier speaker, `tran_audio.py` | 162 | 8.408 kejadian | 8 dari 8 | 0 |
+
+Uji amplifier memakai kernel April 2023 dari HP, bukan dari dump.
 
 ### Antrean eMMC
 
@@ -162,6 +165,7 @@ membutuhkan `qemu-system-aarch64`, `f2fs-tools`, `cpio` dan
 |---|---|
 | `anon_vma` | `fork` bertingkat, pemecahan vma dan isi memori setelahnya |
 | `binder` | Satu transaksi dan balasan lewat binderfs |
+| `bpf array` | Semua elemen peta BPF bisa ditulis dan batasnya dijaga |
 | `swap zram` | 192 MB di cgroup 64 MB, isi dibaca kembali |
 | `ext4`, `f2fs` | Tulis, lepas, pasang lagi dan baca |
 | `f2fs opsi data` | Uji yang sama dengan opsi mount `/data` dari fstab stock |
