@@ -36,4 +36,9 @@ printf 'obj-$(CONFIG_KSU)\t\t+= kernelsu/\n' >> drivers/Makefile
 sed -i '$i source "drivers/kernelsu/Kconfig"\n' drivers/Kconfig
 grep -q kernelsu/Kconfig drivers/Kconfig
 git add -A
-git commit -q -m "drivers: add KernelSU $commit"
+# Identitas tetap supaya jalan tanpa config git. Tanggal mengikuti kernel
+# karena build.sh memakainya sebagai waktu build.
+date=$(git log -1 --format=%cI)
+GIT_AUTHOR_DATE=$date GIT_COMMITTER_DATE=$date \
+	git -c user.name=build -c user.email=build@localhost \
+	commit -q -m "drivers: add KernelSU $commit"
