@@ -75,8 +75,8 @@ cadangan yang sudah [diuji di HP](#uji-di-hp), dengan batas baterai 2 A.
 | `boot-x666-4.19.191-20261230-1304-basisB-ksu.img` | `b6998c7b0` | `761cd89fa` | `cdb3dedf9a4792a7fcec1ae9e09c092e3355fe1a4c09e9b98fa2b5558083f7a0` |
 
 Image `2202` menambah [EROFS](SOURCES.md#erofs) dan lima opsi config yang
-diminta Android 16 dan 17. Kernelnya berada di cabang `erofs-backport`, belum
-di `main`. Semua uji VM lulus, tetapi exFAT dengan KASAN **NOT RUN** karena
+diminta Android 16 dan 17. Kernelnya sudah digabungkan ke
+`main`. Semua uji VM lulus, tetapi exFAT dengan KASAN **NOT RUN** karena
 driver dan VFS tidak berubah. Di HP **NOT RUN**. Label SELinux asli dari EROFS
 dan EROFS di atas dm-verity juga belum diuji. MD5
 `81158c9e7a487f016b98bc41b9a39b34`.

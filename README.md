@@ -18,7 +18,7 @@ MT6833. Versi sekarang 4.19.325 dengan perbaikan dari Linux CIP. Vendor belum te
 | Sentuh | ✅ | |
 | Penyimpanan eMMC | ✅ | Diuji 8 menit, beban berat belum |
 | Kartu SD exFAT | 🧪 | Lulus di VM |
-| Partisi EROFS | 🧪 | Lulus di VM, belum ada di `main` |
+| Partisi EROFS | 🧪 | Lulus di VM |
 | ADB lewat USB | ✅ | |
 | Wi-Fi | ✅ | 5 GHz 802.11ac |
 | Telepon dan data seluler | ✅ | Suara panggilan normal, SMS belum dicek |
