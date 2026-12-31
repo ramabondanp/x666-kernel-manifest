@@ -7,7 +7,7 @@
 | Peran | Repo | Commit |
 |---|---|---|
 | Basis | [OPPO MT6833](https://github.com/oppo-source/android_kernel_oppo_mt6833/tree/62a8ebaf87342fd602eba2c0a8442544284e32d3) | `62a8ebaf87342fd602eba2c0a8442544284e32d3` |
-| X666 | [x666-kernel](https://github.com/ramabondanp/x666-kernel) (privat) | `3fca1cb20ff79ac7d79851beb41dc0cb3810a34d` |
+| X666 | [x666-kernel](https://github.com/ramabondanp/x666-kernel) | `d85960881fb3d87c8d3a918bce76721b86fe085b` |
 | AOSP | [kernel/common](https://android.googlesource.com/kernel/common/+/refs/tags/ASB-2025-01-05_4.19-stable) `ASB-2025-01-05_4.19-stable` | `a8bf86a0e0fa05070897a210d706d5c4d83c26ac` |
 | CIP | [linux-cip](https://gitlab.com/cip-project/cip-kernel/linux-cip/-/tags/v4.19.325-cip138) `v4.19.325-cip138` | `7795bc673e5d802f4eb57a38ec07fdd9f2833fa1` |
 
@@ -21,6 +21,21 @@ hashnya berbeda. Semua hash di dokumen ini memakai riwayat baru.
 
 Riwayat lengkap berukuran sekitar 1,7 GB. GitHub membatasi satu push sampai
 2 GB, jadi cabang basis dikirim bertahap per rilis Linux.
+
+## Pemeriksaan sebelum publik
+
+Riwayat kedua repo diperiksa pada 31 Desember 2026. Pencarian di seluruh
+riwayat manifest dan di commit X666 tidak menemukan kunci, IMEI, path mesin,
+modul stock atau hasil dekompilasi. Empat berkas vendor di `x666-kernel`
+memuat pemberitahuan yang membatasi penyebaran:
+
+| Berkas | Pemberitahuan | Sumber publik |
+|---|---|---|
+| `mgmt/tkip_mic.c` di driver Wi-Fi | Inprocomm, di bawah lisensi ganda GPL dan BSD dari MediaTek | Motorola, juga di rilis BSD terbarunya |
+| Dua `build.bp` di `mali-r25p0` | ARM | Basis OPPO |
+| `future_version.mk` di `gpu_rgx` | Imagination | Basis OPPO |
+
+Isi berkas itu tidak diubah.
 
 ## KernelSU
 
