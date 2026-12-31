@@ -8,6 +8,7 @@
 | CRC modul stock dan struct yang berbeda | [CRC dan struct](4.19/ABI.md) |
 | Progres konektivitas built-in dan merge 4.19.325 | [Konektivitas](4.19/CONNECTIVITY.md) |
 | Metode uji dengan dan tanpa HP | [Strategi uji](4.19/TESTING.md) |
+| Menyiapkan mesin dan membangun kernel | [Build](4.19/BUILD.md) |
 | Memasang, memulihkan dan memeriksa image di HP | [Uji image](4.19/FLASH.md) |
 | Pin source, dump dan hash acuan | [Sumber](4.19/SOURCES.md) |
 

@@ -53,6 +53,7 @@ diambil dari donor lain atau ditulis ulang berdasarkan perilaku kernel stock.
 
 - [Rencana dan keputusan terbuka](docs/4.19/PLAN.md)
 - [Status saat ini](docs/4.19/STATUS.md)
+- [Cara build](docs/4.19/BUILD.md)
 - [Semua dokumen](docs/README.md)
 - [Aturan kerja](AGENTS.md)
 
