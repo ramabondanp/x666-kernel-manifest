@@ -16,12 +16,16 @@
  * menganggur.
  *
  * Bila /x666/probe ada, Android tidak dijalankan. Status perangkat dicatat di
- * log kernel, lalu HP masuk ke fastboot. Tidak ada partisi yang di-mount.
+ * log kernel, lalu kernel dibuat crash. LK hanya menyimpan log ke expdb dan
+ * memulihkannya setelah crash, bukan setelah restart biasa. Boot berikutnya
+ * melihat bahwa uji sudah selesai dan langsung ke fastboot. Tidak ada partisi
+ * yang di-mount.
  *
  * Bila mode uji crash atau macet, boot berikutnya membaca log dari RAM dan
  * melewati modul yang sedang dimuat saat itu. Potongan log tiap percobaan
  * dikumpulkan di pmsg dan dicetak ulang ke log, karena kernel 4.19 menaruh
- * pmsg di alamat lain dan tidak bisa membacanya. Setelah MAX_TRY percobaan, HP langsung ke fastboot.
+ * pmsg di alamat lain dan tidak bisa membacanya. Setelah MAX_TRY percobaan, HP
+ * langsung ke fastboot.
  */
 #include <linux/elf.h>
 #include <linux/reboot.h>
@@ -539,7 +543,7 @@ static void probe(void)
 	say("<5>", "dilewati ", skipped, tries);
 	recall();
 	if (tries >= MAX_TRY) {
-		say("<5>", "percobaan habis, ke fastboot", "", tries);
+		say("<5>", "percobaan berakhir, ke fastboot", "", tries);
 		sleep(1);
 		restart("bootloader");
 	}
@@ -552,8 +556,10 @@ static void probe(void)
 	show("/sys/class/power_supply/battery/temp");
 	show("/sys/class/graphics/fb0/name");
 	show("/sys/kernel/debug/devices_deferred");
-	say("<5>", "uji selesai, ke fastboot", "", 0);
+	say("<5>", "uji selesai, simpan log lewat crash", "", 0);
 	sleep(2);
+	put("/proc/sysrq-trigger", "c");
+	sleep(5);
 	restart("bootloader");
 }
 

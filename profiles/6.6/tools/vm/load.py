@@ -158,24 +158,30 @@ def main():
             boot = place_like_lk(tmp, args.image, initrd, dtb, append)
         else:
             boot = ["-dtb", dtb, "-kernel", args.image, "-initrd", initrd, "-append", append]
-        # RAM bertahan saat VM restart, seperti di HP.
-        qemu = [x for x in QEMU if not args.stall or x != "-no-reboot"]
+        # RAM bertahan saat VM restart. Di HP, LK yang memulihkan log setelah crash.
+        qemu = [x for x in QEMU if not args.probe or x != "-no-reboot"]
         with subprocess.Popen([*qemu, "-M", MACHINE, "-serial", "stdio", *boot],
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as vm:
             timer = threading.Timer(args.timeout, vm.kill)
             timer.start()
-            text = b""
+            text, asked = b"", False
             for line in vm.stdout:
                 text += line
-                if args.stall and b"with command 'bootloader'" in line:
+                if args.probe and b"with command 'bootloader'" in line:
+                    asked = True
                     timer.cancel()
                     vm.kill()
-            late = not timer.is_alive() and not args.stall
+            late = not asked if args.probe else not timer.is_alive()
             timer.cancel()
     text = text.decode(errors="replace")
     args.log.write_text(text)
     trouble = False
-    for line in text.splitlines():
+    # Crash yang disengaja di akhir uji bukan masalah.
+    text, crash, after = text.partition("sysrq: Trigger a crash")
+    after = after.partition("Booting Linux on physical CPU")[2]
+    for line in (text + after).splitlines():
+        if "x666-init: | " in line:
+            continue
         failed = re.search(r"x666-init: gagal (\S+)", line)
         if failed and failed[1] in HARDWARE:
             print("butuh hardware:", failed[1])
@@ -186,8 +192,8 @@ def main():
     done += re.findall(r"x666-init: (kernelsu -?\d+)", text)
     print(", ".join(done) or "init tidak selesai", "(waktu habis)" if late else "")
     complete = len(done) == 2 + bool(args.kernelsu) and (not args.kernelsu or done[-1] == "kernelsu 0")
-    if args.probe and not re.search(r"uji selesai.*reboot: Restarting system with command"
-                                    r" 'bootloader'", text, re.S):
+    if args.probe and not (crash and "x666-init: uji selesai" in text and re.search(
+            r"x666-init: riwayat.*percobaan berakhir.*with command 'bootloader'", after, re.S)):
         print("MASALAH mode uji tidak meminta fastboot")
         trouble = True
     if args.stall and not re.search(rf"muat {re.escape(args.stall)} .*percobaan 1\b.*"
