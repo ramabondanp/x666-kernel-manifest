@@ -1,16 +1,17 @@
 # SPDX-License-Identifier: GPL-2.0-only
-# URL kosong berarti commit X666 baru ada di checkout lokal.
-# AOSP kernel/common 2a6719a1c8d1, cabang android15-6.6-2026-01 (6.6.118),
-# ditambah opsi mount F2FS untuk X666.
-common_url=
-common_commit=6f375382f61aabfdc1d25250b44f8c075c64c421
+# Repo device dan vendor masih privat, jadi sync.sh perlu akun yang punya akses.
+# AOSP kernel/common, cabang android15-6.6-2026-01 (6.6.118). common_tree adalah
+# hasil setelah patches/common diterapkan.
+common_url=https://android.googlesource.com/kernel/common
+common_commit=2a6719a1c8d1df18dc104724e7c18a9330a6e3c7
 common_tree=0ae2454270909f57dd8dec3c77b3507cab4a3043
-# Motorola kernel_device_modules-6.6 1561b421959f ditambah commit X666.
-device_url=
-device_commit=c2c617f0e636f6f13058c94670509185523e4af1
-device_tree=4a4af18d29d819d80a073396b94b0b00e6a404d2
+# Motorola kernel_device_modules-6.6 1561b421959f tanpa berkas uji Mali tertutup,
+# ditambah commit X666.
+device_url=https://github.com/ramabondanp/x666-kernel_device_modules-6.6
+device_commit=1ef32cabb3a18d0baff78d75e4f5686d70fb49cf
+device_tree=bad9a655eecf4fa1ba6dc234d7ff60b3f3ecc445
 # GPU Motorola c5a2c57e6dcd dan konektivitas OPPO fd665efc2233 ditambah commit X666.
-vendor_url=
+vendor_url=https://github.com/ramabondanp/x666-vendor_modules-6.6
 vendor_commit=6a6b909151f584a3c8825cd91333f06c54e6e88a
 vendor_tree=01a10979ef59d938d33e28299afb7ba3871f1ce7
 # Fork KernelSU, cabang v3.3.2-7.3. Dibangun sebagai modul untuk varian -ksu.

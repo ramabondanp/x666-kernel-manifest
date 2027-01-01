@@ -1,0 +1,53 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Rama Bondan Prakoso <ramanarubp@gmail.com>
+Date: Fri, 1 Jan 2027 13:25:19 +0000
+Subject: [PATCH] ANDROID: f2fs: accept the tran_gc mount option
+
+The X666 mounts /data with tran_gc. f2fs does not know this option and
+refuses the mount, so Android reports damaged data and asks for a
+factory reset from recovery.
+
+In the stock kernel a vendor module replaces the schedule of the GC
+thread. When it is not loaded, stock falls back to the normal thread.
+The on-disk format is the same. Accept the option and always use the
+normal thread, because the hooks of that module do not exist here.
+
+Signed-off-by: Rama Bondan Prakoso <ramanarubp@gmail.com>
+---
+ fs/f2fs/super.c | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/fs/f2fs/super.c b/fs/f2fs/super.c
+index 9afc2bba5..7e30acc89 100644
+--- a/fs/f2fs/super.c
++++ b/fs/f2fs/super.c
+@@ -178,6 +178,7 @@ enum {
+ 	Opt_age_extent_cache,
+ 	Opt_errors,
+ 	Opt_lookup_mode,
++	Opt_tran_gc,
+ 	Opt_err,
+ };
+ 
+@@ -259,6 +260,7 @@ static match_table_t f2fs_tokens = {
+ 	{Opt_age_extent_cache, "age_extent_cache"},
+ 	{Opt_errors, "errors=%s"},
+ 	{Opt_lookup_mode, "lookup_mode=%s"},
++	{Opt_tran_gc, "tran_gc"},
+ 	{Opt_err, NULL},
+ };
+ 
+@@ -1339,6 +1341,13 @@ static int parse_options(struct super_block *sb, char *options, bool is_remount)
+ 			}
+ 			kfree(name);
+ 			break;
++		case Opt_tran_gc:
++			/*
++			 * Transsion tunes the GC thread from a vendor module.
++			 * Without it, stock uses the normal thread as well.
++			 */
++			f2fs_info(sbi, "tran_gc: using the default GC thread");
++			break;
+ 		default:
+ 			f2fs_err(sbi, "Unrecognized mount option \"%s\" or missing value",
+ 				 p);

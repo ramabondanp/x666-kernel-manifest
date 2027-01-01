@@ -22,7 +22,16 @@ for row in "${REPOS[@]}"; do
     fi
     # Batas riwayat dangkal harus sama karena commit induknya tidak ada.
     [[ ! -f $WS/$path/.git/shallow ]] || cp "$WS/$path/.git/shallow" "$LAB/$path/.git/shallow"
+    if [[ $(lab_base "$LAB" "$path") == "$commit" &&
+          $(git -C "$LAB/$path" rev-parse 'HEAD^{tree}') == "$(pin "${row#* }tree")" ]]; then
+        continue
+    fi
     git -C "$LAB/$path" checkout -q --detach "$commit"
+    [[ $path == common ]] || continue
+    # Identitas dan tanggal tetap supaya hash commit dan waktu build sama.
+    GIT_COMMITTER_NAME=x666 GIT_COMMITTER_EMAIL=x666@localhost \
+        git -C "$LAB/$path" am -q --no-gpg-sign --committer-date-is-author-date \
+        "${COMMON_PATCHES[@]}" || { git -C "$LAB/$path" am --abort; die "Patch common gagal diterapkan"; }
 done
 cp "$PROFILE/full.lock" "$LAB/"
 verify_lab "$LAB"

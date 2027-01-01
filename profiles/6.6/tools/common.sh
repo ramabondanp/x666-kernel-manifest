@@ -18,12 +18,20 @@ source "$TOOLS/build/env.sh"
 source "$TOOLS/build/kbuild.sh"
 
 REPOS=("common common_" "$TREE device_" "$VENDOR_TREE vendor_")
+# Patch X666 untuk AOSP common, diterapkan hanya di lab.
+COMMON_PATCHES=("$PROFILE"/patches/common/*.patch)
+# Commit dasar sebuah repo di lab. Di common, patch berada di atasnya.
+lab_base() {
+    local above=0
+    [[ $2 != common ]] || above=${#COMMON_PATCHES[@]}
+    git -C "$1/$2" rev-parse -q --verify "HEAD~$above"
+}
 verify_lab() {
     local row path prefix
     cmp -s "$PROFILE/full.lock" "$1/full.lock" || die "Lab belum sesuai full.lock, jalankan tahap source"
     for row in "${REPOS[@]}"; do
         path=${row%% *} prefix=${row#* }
-        [[ $(git -C "$1/$path" rev-parse HEAD) == "$(pin "${prefix}commit")" &&
+        [[ $(lab_base "$1" "$path") == "$(pin "${prefix}commit")" &&
            $(git -C "$1/$path" rev-parse 'HEAD^{tree}') == "$(pin "${prefix}tree")" ]] ||
             die "Commit atau tree $path berbeda dari full.lock"
         [[ -z $(git -C "$1/$path" status --porcelain) ]] || die "Sumber berubah di $1/$path"
@@ -32,7 +40,7 @@ verify_lab() {
 # Hasil tiap tahap terikat pada pin, toolchain, konfigurasi dan skripnya.
 kernel_key() {
     { cat "$PROFILE"/{toolchain.lock,kernel.config} "$TOOLS"/build/{env,kbuild,kernel}.sh
-      pin common_commit; echo "$KERNEL_NAME"; } | sha256sum | cut -d' ' -f1
+      pin common_commit; cat "${COMMON_PATCHES[@]}"; echo "$KERNEL_NAME"; } | sha256sum | cut -d' ' -f1
 }
 modules_key() {
     { kernel_key; pin device_commit; pin vendor_commit; echo "$OVERLAYS"
