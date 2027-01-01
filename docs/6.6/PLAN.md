@@ -9,13 +9,22 @@ Pekerjaan ini dimulai setelah perbaikan memori di 4.19 selesai.
 
 ## Sumber
 
-Keduanya dari `oppo-source`, cabang `oppo/mt6833_v_15.0.0`, untuk OPPO
-CPH2483 dan CPH2495 yang juga memakai MT6833.
-
-| Repo | Commit | Isi |
+| Peran | Repo dan commit | Isi |
 |---|---|---|
-| `android_kernel_oppo_mt6833` | `90ec041f3559` | Kernel 6.6.30 |
-| `android_kernel_modules_oppo_mt6833` | `fd665efc2233` | `kernel_device_modules-6.6`, GPU, kamera dan konektivitas |
+| Basis modul | `MotorolaMobilityLLC/kernel-kernel_device_modules-6.6`, `1561b421959f` | Modul MediaTek 6.6 dengan riwayat commit `ALPS`, tanpa kode OPPO |
+| Pembanding dan pelengkap | `oppo-source/android_kernel_modules_oppo_mt6833`, `fd665efc2233` | Modul 6.6 yang dipakai HP MT6833, ditambah GPU dan konektivitas |
+| Kernel | `oppo-source/android_kernel_oppo_mt6833`, `90ec041f3559` | Kernel 6.6.30 |
+
+Kedua repo OPPO memakai cabang `oppo/mt6833_v_15.0.0` untuk CPH2483 dan
+CPH2495.
+
+**Mengapa basisnya Motorola:** riwayatnya bisa ditelusuri per perbaikan dan
+lebih baru, sampai Januari 2026. Di luar kamera, daftar berkas driver MT6833-nya
+sama dengan OPPO. Yang tidak ada di sana:
+
+- `seninf_mt6833` dan `camera_hw_mt6833` untuk kamera ISP6S. Ambil dari OPPO.
+- DTS dan config papan OPPO. X666 tidak memerlukannya.
+- Source GPU Mali dan konektivitas karena berada di repo lain.
 
 ## Temuan awal
 
@@ -27,7 +36,7 @@ Semua temuan berasal dari membaca source dan dump stock.
 | GPU | Mali r32p1 ada, sama dengan library vendor X666 | Pilih r32p1, bukan versi yang lebih baru |
 | Memori grafis | Driver ION tidak ada. Allocator vendor memuat jalur DMA-BUF dan nama heap `mtk_mm` serta `mtk_mm-uncached` yang ada di 6.6 | Jalur ini perlu dibuktikan saat berjalan |
 | Layar | Dari 46 perintah DRM MediaTek di 4.19, 25 ada di 6.6 dengan nomor sama dan 21 perintah PQ/AAL hilang | HWC dan HAL PQ perlu lapisan kompatibilitas |
-| Kamera | Driver ISP6S MT6833 ada. S5KJN1 dan GC08A3 hanya ada untuk ISP4 | Driver sensor dari 4.19 diport lagi |
+| Kamera | Driver ISP6S MT6833 hanya lengkap di source OPPO. S5KJN1 dan GC08A3 hanya ada untuk ISP4 | Driver sensor dari 4.19 diport lagi |
 | eMMC | `mtk-mmc.c` mendukung `mt6833-mmc` | Bandingkan setelan HS400 dan CQE dengan stock |
 | DTB | 200 dari 441 jenis `compatible` stock ada di `mt6833.dts` 6.6 | DTB stock tidak bisa dipakai langsung |
 | Modul | `mgk_64_k66_defconfig` memilih sekitar 800 modul | Hanya modul yang dipakai X666 yang dikemas |
@@ -50,7 +59,9 @@ tegangan dan suhu stock diport dan diuji seperti di 4.19.
 
 ### K1 — build dan VM
 
-- Bangun dengan config MT6833 tanpa fitur OPPO (`CONFIG_OPLUS_*`).
+- Bangun dengan `mt6833_overlay.config` dari basis Motorola.
+- Periksa kecocokan revisi modul dengan kernel 6.6.30, karena modulnya lebih
+  baru daripada kernel OPPO.
 - Jalankan uji regresi, EROFS, exFAT dan KernelSU di VM. VM hanya menguji
   kernel umum, bukan hardware MT6833.
 - Catat modul yang benar-benar dibutuhkan MT6833.
