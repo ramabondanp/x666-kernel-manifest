@@ -40,7 +40,7 @@ MT6833. Versi sekarang 4.19.325 dengan perbaikan dari Linux CIP. Vendor belum te
 | Kamera depan dan belakang | ✅ | Foto dan video 1080p 30 fps |
 | Autofokus | 🧪 | Lensa bergerak, fokus di tempat redup masih buram |
 | Fingerprint | ✅ | Bisa membuka HP saat layar mati |
-| Root dengan KernelSU | ✅ | Hanya pada image `-ksu`. Manager dan aplikasi yang diizinkan bekerja, modul belum dicek |
+| Root dengan KernelSU | ✅ | Hanya pada image `-ksu`. Manager, aplikasi yang diizinkan dan modul bekerja |
 | Fitur tambahan Transsion | ❌ | GC, memfusion dan sejenisnya |
 
 Image dan bukti uji ada di [status](docs/4.19/STATUS.md). NFC hanya ada di

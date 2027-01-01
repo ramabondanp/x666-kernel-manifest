@@ -79,8 +79,9 @@ cadangan yang sudah [diuji di HP](#uji-di-hp), dengan batas baterai 2 A.
 Image `1824` menambah [pemampatan dan pembekuan aplikasi latar](SOURCES.md#memori)
 dari cabang `memory-backport`. Semua uji VM lulus dengan LTO dan KASAN,
 termasuk [uji memori](TESTING.md#lapis-4-qemu), exFAT dan EROFS. Uji MMC
-**NOT RUN** karena driver MMC tidak berubah. Di HP **NOT RUN**, termasuk
-modul `x666-freezer`. MD5 `bcadb4fbe5c0840dec14ffdff752829f`.
+**NOT RUN** karena driver MMC tidak berubah. Di HP [boot, pemampatan dan
+pembekuan bekerja](#memori-aplikasi-latar) dengan modul `x666-freezer`, baru
+diuji singkat. MD5 `bcadb4fbe5c0840dec14ffdff752829f`.
 
 Image `1504` menambah [sembilan perubahan MMC](SOURCES.md#mmc) yang
 sudah digabungkan ke `main`. Semua uji VM lulus dengan LTO dan
@@ -149,6 +150,7 @@ Matikan umount modul untuk aplikasi itu di manager.
 | `3fca1cb20` dengan KernelSU | Wi-Fi menyala dan tersambung di 5200 MHz, 390 sampai 433 Mbps, RSSI -34. Galat probe dan `WARNING` uclamp tidak muncul selama 2 menit. Ping ke router kehilangan 6 sampai 8% dari 80 dan 120 paket dengan Bluetooth menyala, sedangkan PC pada jaringan yang sama 0% ke internet. `TxFail` dan `TxTimeOut` 0. Pada uji ulang pengguna, 0% hilang dengan Bluetooth menyala maupun mati. Penyebab hasil pertama tidak diketahui. 0 timeout eMMC. ESS sejak boot dan fungsi lain **NOT RUN** |
 | `d85960881` dengan KernelSU | Image `2202` di Android 16: menyala 1 hari 2 jam 48 menit tanpa crash, boot ulang normal. `erofs` dan `exfat` terdaftar. Root KernelSU, Wi-Fi 433 Mbps dan dua SIM LTE bekerja. Baterai 32 sampai 33 °C saat mengisi lewat USB, 0 galat eMMC di log yang diperiksa. Suspend 4693 kali berhasil dan 2978 kali gagal karena [lalu lintas jaringan](#suspend-sering-batal). Ada [11 WARNING saat boot](#warning-saat-boot). Suara panggilan, kamera, GPS, Bluetooth, SD exFAT dan PD 3 A **NOT RUN** |
 | `54f6699cd` dengan KernelSU | Image `1504` di Android 16: boot normal, eMMC Samsung DV6DBB berjalan di HS400 dengan CQE. Selama sekitar 9 menit tidak ada timeout CQE, pemulihan atau galat I/O. Delapan berkas 128 MB yang ditulis paralel cocok SHA-256-nya. Wi-Fi 433 Mbps, dua SIM LTE dan root KernelSU bekerja, dua kamera terdeteksi. 11 WARNING saat boot, jumlahnya sama seperti `2202`. Baca acak kecil [lebih cepat daripada `2202`](#kecepatan-baca-emmc). Suspend, kartu SD, discard, foto, panggilan, Bluetooth, GPS dan PD 3 A **NOT RUN** |
+| `12fea212d` dengan KernelSU | Image `1824` di Android 16: boot normal, [pemampatan dan pembekuan aplikasi latar](#memori-aplikasi-latar) bekerja. Diperiksa sekitar 4 menit setelah boot, lalu empat putaran buka 10 aplikasi. Tidak ada `oom_kill`, ANR atau `FATAL EXCEPTION` di log yang tersisa. Ada `Call trace` pada detik 1,2 sampai 1,8 yang kemungkinan [WARNING lama](#warning-saat-boot), tetapi isinya belum dibandingkan |
 
 ### Modul Wi-Fi dan Bluetooth ditolak
 
@@ -305,6 +307,46 @@ Rentang median tidak tumpang tindih: 235 sampai 255 µs lawan 184 sampai
 [jeda polling CQE](SOURCES.md#mmc), tetapi yang dibandingkan seluruh image,
 jadi pengaruhnya sendiri belum dipisahkan. Baca berurutan naik turun di kedua
 image, penyebabnya belum diketahui.
+
+### Memori aplikasi latar
+
+Diukur pada image `1824` dengan modul `x666-freezer` dan modul ZRAM pihak lain
+(2,59 GB, lz4), swappiness 100. Hasil awal, belum pemakaian seharian.
+
+```
+ActivityManager: Freezer enabled
+```
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Pembekuan | 13 `am_freeze` dan 6 `am_unfreeze` dalam 3 menit. Lima aplikasi berstatus `frozen 1` |
+| Pemampatan | 12 `am_compact`. Contohnya RSS `android.process.acore` turun 7872 kB |
+| zram | 348 MB data disimpan dalam 106 MB RAM |
+
+`watermark_scale_factor` 10 dan 100 dibandingkan dua kali dengan 10 aplikasi
+yang sama. Semua aplikasi tetap hidup di setiap putaran:
+
+| Nilai | `pgsteal_direct` | Dimatikan lmkd | Total waktu buka |
+|---|---|---|---|
+| 10 | 329 dan 128 | 0 dan 1 | 5695 dan 5547 ms |
+| 100 | 0 dan 0 | 0 dan 0 | 5528 dan 5317 ms |
+
+Nilai 100 menghilangkan *direct reclaim*, tetapi manfaat lainnya belum
+terbukti. HP kembali memakai 10.
+
+Yang belum jelas:
+
+- `Too many transaction errors, throttling freezer binder callback` muncul tiga
+  kali sebelum pembekuan pertama. Penyebabnya belum diketahui.
+- Saat boot masih sibuk, lmkd mematikan 8 aplikasi walau sisa swap 2,1 GB.
+- Slab memakai 533 MB, 366 MB di antaranya tidak bisa dilepas. Rinciannya belum
+  diketahui.
+
+`ioctl 40046210 returned -22` berasal dari `BINDER_ENABLE_ONEWAY_SPAM_DETECTION`
+yang tidak ada di kernel ini.
+
+**NOT RUN:** pemakaian seharian, banding dengan image `1504`, notifikasi
+terlambat, musik latar dan suspend dengan USB dilepas.
 
 ### Suspend sering batal
 

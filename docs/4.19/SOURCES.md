@@ -122,7 +122,8 @@ Diambil dari Linux dan disesuaikan untuk 4.19, 22 commit di cabang
 
 `task_profiles.json` vendor mengarahkan status beku ke `frozen/freezer.state`
 dari cgroup v1, padahal Android di HP memasang cgroup v2. Dari analisis dump,
-Android akan menganggap pembekuan tidak didukung. Ini belum dipastikan di HP.
+Android akan menganggap pembekuan tidak didukung. Dengan modul ini pembekuan
+[aktif di HP](STATUS.md#memori-aplikasi-latar). Keadaan tanpa modul belum dicek.
 
 [Modul x666-freezer](../../tools/modul-freezer/post-fs-data.sh) menempelkan
 salinan berkas itu dengan nama profil lama diganti, sehingga profil bawaan
