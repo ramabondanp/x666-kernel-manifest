@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Kemas boot image dari kernel, modul dan DTB build ini.
+set -euo pipefail
+source "$(dirname "$0")/../common.sh"
+[[ $# == 2 ]] || die "Pemakaian: image.sh LAB OUTDIR"
+LAB=$(realpath "$1") out=$(realpath -m "$2")
+here=$TOOLS/image
+exec 8>>"$LAB/.full.lock"
+flock 8
+verify_lab "$LAB"
+require_kernel "$LAB"
+require_modules "$LAB"
+mkdir -p "$out"
+rm -f "$out"/boot-*.img
+release=$(cat "$LAB/kernel/include/config/kernel.release")
+
+python3 -B "$here/dtbo.py" "$STOCK_DTBO" "$out/stock.dtbo"
+DTC=$LAB/kernel/scripts/dtc/dtc "$TOOLS/build/dt.sh" "$LAB/common" "$LAB/$TREE" \
+    "$out/dt" "$out/stock.dtbo"
+python3 -B "$TOOLS/verify/charger.py" "$STOCK_BOOT" "$out/stock.dtbo" "$out/dt/x666-merged.dtb"
+
+kmake "$out/uapi" -s INSTALL_HDR_PATH="$out/uapi/usr" headers_install
+# Pakai: nolibc SUMBER HASIL
+nolibc() {
+    clang --target=aarch64-linux-gnu -nostdlib -nostdinc -static -fuse-ld=lld -Wl,-s \
+        -Os -Wall -Wextra -Werror -Wno-unknown-attributes -fomit-frame-pointer \
+        -fno-stack-protector -fno-asynchronous-unwind-tables \
+        -isystem "$(clang -print-resource-dir)/include" -isystem "$out/uapi/usr/include" \
+        -include "$LAB/common/tools/include/nolibc/nolibc.h" -o "$2" "$1"
+}
+nolibc "$here/modinit.c" "$out/init"
+nolibc "$TOOLS/vm/end.c" "$out/vm-end"
+
+python3 -B "$here/select.py" "$LAB" "$out/dt/x666-merged.dtb" "$PROFILE/devices" "$out/modules"
+"$here/kernelsu.sh" "$LAB" "$out/ksu"
+pack() {
+    python3 -B "$here/pack.py" "$STOCK_BOOT" "$LAB/kernel/arch/arm64/boot/Image.gz" \
+        "$out/dt/x666.dtb" "$out/init" "$out/modules/x666" "$out/boot-x666-$KVER$1.img" \
+        --release "$release" "${@:2}"
+}
+pack ""
+pack -ksu --kernelsu "$out/ksu/kernelsu.ko"

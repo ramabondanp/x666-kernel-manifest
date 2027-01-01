@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Nama, SHA-256 dan URL. Hash LLVM berasal dari sha256sums.asc kernel.org.
+# Clang 18.1.8 paling dekat dengan r510928 (Clang 18) yang dipakai GKI 6.6.
+llvm-18.1.8-x86_64.tar.xz 5fe6c9add76c526b6be848bd40d5bdcb89b382d451d19e4da5d27501b543c141 https://mirrors.edge.kernel.org/pub/tools/llvm/files/llvm-18.1.8-x86_64.tar.xz
+dwarves-1.31.tar.xz 0a7f255ccacf8cc7f8cd119099eb327179b4b3c67cb015af646af6d0cb03054d https://fedorapeople.org/~acme/dwarves/dwarves-1.31.tar.xz
+mkbootimg.py 37d84b3d162e0bc62e36c1f4e1c63c85ea0caa9f29be023eb2f8efe006ad948c https://android.googlesource.com/platform/system/tools/mkbootimg/+/d2bb0af5ba6d3198a3e99529c97eda1be0b5a093/mkbootimg.py?format=TEXT
+unpack_bootimg.py a9d260978a63bd06a24b6347e7dee8a28ff96639793caea15dff6aa491316308 https://android.googlesource.com/platform/system/tools/mkbootimg/+/d2bb0af5ba6d3198a3e99529c97eda1be0b5a093/unpack_bootimg.py?format=TEXT
+gki/generate_gki_certificate.py 1bb1feec68a13da18d581aa2c631798f86f6bc10b55d587b2dd31446a0f8a203 https://android.googlesource.com/platform/system/tools/mkbootimg/+/d2bb0af5ba6d3198a3e99529c97eda1be0b5a093/gki/generate_gki_certificate.py?format=TEXT
+avbtool.py 0251a05b356fe93cb5ff8df07203bfde3b1a469beda4b7ea60613713c660b5a7 https://android.googlesource.com/platform/external/avb/+/88bc0bb245d04768586f8ce478ee363968b8f390/avbtool.py?format=TEXT

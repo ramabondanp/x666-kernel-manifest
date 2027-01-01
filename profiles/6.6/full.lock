@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# URL kosong berarti commit X666 baru ada di checkout lokal.
+# AOSP kernel/common 2a6719a1c8d1, cabang android15-6.6-2026-01 (6.6.118),
+# ditambah opsi mount F2FS untuk X666.
+common_url=
+common_commit=6f375382f61aabfdc1d25250b44f8c075c64c421
+common_tree=0ae2454270909f57dd8dec3c77b3507cab4a3043
+# Motorola kernel_device_modules-6.6 1561b421959f ditambah commit X666.
+device_url=
+device_commit=c2c617f0e636f6f13058c94670509185523e4af1
+device_tree=4a4af18d29d819d80a073396b94b0b00e6a404d2
+# GPU Motorola c5a2c57e6dcd dan konektivitas OPPO fd665efc2233 ditambah commit X666.
+vendor_url=
+vendor_commit=6a6b909151f584a3c8825cd91333f06c54e6e88a
+vendor_tree=01a10979ef59d938d33e28299afb7ba3871f1ce7
+# Fork KernelSU, cabang v3.3.2-7.3. Dibangun sebagai modul untuk varian -ksu.
+ksu_url=https://github.com/ramabondanp/kernelsu.git
+ksu_commit=803701fe8f6f89320c598dad5fdf0525e3700efc

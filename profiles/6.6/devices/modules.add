@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Modul yang dipakai X666 tetapi tidak ditemukan lewat alias DT.
+
+# Clock, daya dan pin
+clk-bringup
+clk-mt6833
+clk-mt6833-audiosys
+clk-mt6833-bus
+clk-mt6833-cam
+clk-mt6833-i2c
+clk-mt6833-img
+clk-mt6833-mfgcfg
+clk-mt6833-mmsys
+clk-mt6833-vcodec
+fhctl
+pinctrl-mt6833
+mtk-scpsys-mt6833
+mt6359p-regulator
+mt6360-regulator
+mt6315-regulator
+regulator-vibrator
+nvmem-mt635x-efuse
+mtk-dvfsrc-start
+mtk_dvfsrc-devfreq
+timer-mediatek
+
+# CPU, hemat daya dan suhu
+CPU_DVFS
+mediatek_eem
+mtk_picachu
+mcupm
+mtk_cm_mgr_mt6833
+mt6833_dcm
+mtk-lpm-plat-v1-legacy
+mtk-lpm-dbg-mt6833-legacy
+scheduler
+load_track
+mtk_perf_common
+mtk_perf_ioctl
+cpufreq_sugov_ext
+mtk_cpu_power_throttling
+mtk_gpu_power_throttling
+
+# Memori dan bus
+mtk_iommu
+cmdq-platform-mt6833
+mmqos_wrapper
+mtk_mmdvfs_ccu
+memory-amms
+device-apc-mt6833
+cache-parity
+zsmalloc
+zram
+
+# Penyimpanan dan keamanan
+sec
+gz_irq_mod
+gz_log_mod
+
+# Layar, kamera dan video
+mdp_drv_mt6833
+mtk_disp_sec
+mtk-pwm
+
+# Pengisian, tombol dan USB
+mtk_battery_manager
+mtk-kpd
+musb_main
+mtk_u_ether
+mtk_usb_f_rndis
+
+# Modem
+ccci_ccif
+ccci_cldma
+ccci_dpmaif
+ccci_fsm_scp
+
+# Sensor dan audio
+scp
+nanohub
+hf_manager
+mt6833-mt6359p
+mtk-scp-vow
+
+# GPU
+mali_mgm_mt6833
+mali_prot_alloc_mt6833
+
+# Wi-Fi, Bluetooth, GPS dan FM
+wmt_drv
+wmt_chrdev_wifi
+wlan_drv_gen4m_6833
+bt_drv_connac1x
+gps_drv_stp
+fmradio_drv_mt6631
+btif_drv
+
+# Diagnosis awal
+mtk_socinfo
+mtk_printk_ctrl
+atf_logger
+aee_hangdet
+aee_rs
+monitor_hang
+
+# Jaringan yang tertanam di kernel 4.19
+ppp_generic
+ppp_mppe
+ppp_deflate
+bsd_comp
+pppox
+l2tp_ppp
+usbnet
+asix
+ax88179_178a
+cdc_ether
+cdc_ncm
+r8152
