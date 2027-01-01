@@ -21,7 +21,8 @@ memakai vendor 230508V1046, jadi versi bootloadernya bisa berbeda.
 | Driver milik LK | Memakai salinan DTB stock di dalam `lk.img` | Tidak terpengaruh |
 | `scp_sramSize` | Dibaca dari DTB kernel sebelum memuat SCP | Ditambahkan di `x666.dts` |
 | Log boot | Alamat ramoops dikirim lewat cmdline | Kernel membacanya tanpa node DTB |
-| Kernel crash | Log disalin ke partisi `expdb` | Sumber log kedua |
+| Kernel crash atau watchdog | Log disalin ke partisi `expdb`, lalu dipulihkan ke RAM di boot berikutnya | pstore terbaca dari 4.19 |
+| Restart biasa | Log tidak disalin | Uji diakhiri dengan crash yang disengaja |
 
 Kecocokan dengan SSPM, MCUPM, SPM, SCP dan TEE lama belum terjawab. Itu hanya
 bisa dilihat di HP.

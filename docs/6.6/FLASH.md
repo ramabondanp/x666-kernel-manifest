@@ -25,11 +25,12 @@ fastboot reboot
 Ganti `boot_a` bila slot aktif adalah `b`. Jangan mem-flash `vbmeta`, `dtbo`
 atau partisi lain.
 
-Image menunggu 90 detik, lalu meminta HP masuk ke fastboot sendiri.
+Image menunggu 90 detik, menyimpan log lewat crash, lalu HP restart sekali dan
+masuk ke fastboot sendiri.
 
 | Yang terlihat | Artinya |
 |---|---|
-| Masuk fastboot sendiri setelah sekitar 2 menit | Kernel berjalan dan modul selesai dimuat |
+| Satu restart, lalu masuk fastboot setelah sekitar 3 menit | Kernel berjalan dan modul selesai dimuat |
 | Restart beberapa kali, lalu masuk fastboot | Ada modul yang crash dan dilewati. Semuanya tercatat di log |
 | Belum masuk fastboot setelah 10 menit | Masuk fastboot dengan tombol |
 
@@ -37,7 +38,7 @@ Layar boleh tetap di logo atau gelap.
 
 ### Bila kernel crash
 
-Biarkan HP restart sendiri. Boot berikutnya membaca log dari RAM, melewati modul
+Biarkan HP restart sendiri. Boot berikutnya membaca log itu, melewati modul
 yang sedang dimuat saat crash, lalu mencoba sisanya. Modul yang macet 40 detik
 juga dihentikan dengan restart. Setelah enam percobaan HP langsung ke fastboot.
 
@@ -48,8 +49,11 @@ dilewati belum tentu penyebabnya, karena driver lain bisa berjalan bersamaan.
 
 ## Ambil log
 
-Pasang kembali `boot` 4.19 **tanpa mematikan HP dulu**, karena log disimpan di
-RAM:
+Bootloader menyimpan log ke `expdb` hanya setelah crash, lalu memulihkannya ke
+RAM di boot berikutnya. Karena itu uji yang selesai diakhiri dengan crash yang
+disengaja. **Satu restart sebelum fastboot adalah hal yang wajar.**
+
+Pasang kembali `boot` 4.19 tanpa mematikan HP dulu:
 
 ```bash
 fastboot flash boot_a boot-4.19.img

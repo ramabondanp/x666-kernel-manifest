@@ -35,9 +35,9 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `5fd95bde0bd52d0dee09f1837df00ccd8449c9d12ac4dff08dc4c06194ee5793` |
-| `boot-x666-6.6-ksu.img` | `e3f5399e1bc202bdc08c5590d3cd471825f1ed228a2aa2f33b4599de11228b9f` |
-| `boot-x666-6.6-ksu-probe.img` | `e49477efbea499299836eaa595ba19a5df83634f1deaa20a60ecb2036ae48189` |
+| `boot-x666-6.6.img` | `eac6fbc096c8206ce756df69c72ece8e216f921047c09a6afba21f644b2d1742` |
+| `boot-x666-6.6-ksu.img` | `85d44f2a838d153f4519c24a3fe1a6b770b92c108f99e07f109a20f01f512603` |
+| `boot-x666-6.6-ksu-probe.img` | `44899a65696e6ab400dff277c213252367a4be32f32f5e3c6170a241ff0be468` |
 
 ## Uji
 
@@ -45,10 +45,10 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 |---|---|---|
 | Memuat 269 modul | Kernel HP | 262 termuat tanpa peringatan. Tujuh [butuh hardware](#modul-yang-gagal-di-vm) |
 | Boot dengan alamat muat bootloader X666 | Kernel HP | Lulus |
-| Image uji boot: menunggu, mencatat status, meminta fastboot | Kernel HP | Lulus |
+| Image uji boot: menunggu, mencatat status, crash, lalu meminta fastboot di boot berikutnya | Kernel HP | Lulus |
 | Image uji boot dengan satu modul yang sengaja macet | Kernel HP | Lulus, dilewati pada boot berikutnya |
 | Enam modul sengaja macet berturut-turut, batas waktu dipendekkan | Kernel HP | Lulus, langsung ke fastboot dan potongan log tersimpan |
-| Penyerahan idle ke MCUPM, dengan firmware tiruan di RAM | Kernel HP | Lulus |
+| Penyerahan idle ke MCUPM, dengan firmware tiruan di RAM | Kernel HP | Lulus. Satu peringatan `spm_cond_init` muncul karena node tiruan tidak punya `constraints`, yang ada di DTB HP |
 | Memuat KernelSU | Kernel HP dan modul dari image `-ksu` | Lulus, semua simbol ditemukan |
 | Fungsi KernelSU dengan SELinux stock | Kernel HP dan modul debug | Lulus, 17 pemeriksaan |
 | Regresi kernel dan opsi mount F2FS | Kernel VM | Lulus |
@@ -76,7 +76,34 @@ suhu dan pemakaian daya.
 | `eb88f45798e1` | Berhenti pada 1,2 detik, 80 modul dimuat | Driver daya tiruan `scpsys-dummy` terpasang menggantikan `mtk-scpsys` |
 | `bfc32e9813dc` | Membeku pada 1,7 detik tanpa pesan, 130 modul dimuat | Belum terbukti, mungkin juga idle dalam. Saat itu regulator MT6360, yang memasok RAM, sedang didaftarkan |
 | `62e201d66279` | 269 dari 270 modul dan KernelSU dimuat, lalu membeku pada 2,7 detik | Idle dalam CPU dipakai sebelum firmware MCUPM diberi tahu |
-| `e49477efbea4` | NOT RUN | — |
+| `e49477efbea4` | Kernel berjalan sekitar 95 detik tanpa membeku, lalu masuk fastboot sendiri | Log kernel tidak ada, lihat [di bawah](#log-hilang-pada-uji-kelima) |
+| `44899a65696e` | NOT RUN | — |
+
+### Log hilang pada uji kelima
+
+Catatan bootloader di `expdb` menunjukkan LK menyalin pstore hanya setelah crash
+atau watchdog, lalu memulihkannya di boot berikutnya. Uji kelima berakhir dengan
+restart biasa, jadi tidak ada yang disimpan:
+
+```text
+[RGU] rst from: kernel
+[RGU] STA from reg:       0x40000000
+[FASTBOOT] reboot to boot loader
+```
+
+Setelah crash, catatannya berbeda:
+
+```text
+[RGU] STA from reg:       0xA0000000
+kedump add: SYS_PSTORE_RAW[1] e0000/e0000@1a00
+kedump: found content in expdb
+kedump: read SYS_PSTORE_RAW from offset 0x1a00 size 0xe0000
+```
+
+Lama boot dihitung dari jam RTC di catatan itu. Image berikutnya mengakhiri uji
+dengan crash yang disengaja. Status driver pada uji kelima tidak diketahui.
+
+### Bukti uji sebelumnya
 
 Bukti dari uji pertama:
 
