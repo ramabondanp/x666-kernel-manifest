@@ -4,7 +4,8 @@
 
 Modul dipilih bila cocok dengan node aktif di DTB gabungan atau tercantum di
 modules.add. Ketergantungannya ikut dibawa. modules.skip menang atas keduanya.
-modinit.c memuat modul menurut urutan modules.load.
+modinit.c memuat modul menurut urutan modules.load. modules.first dan
+modules.last hanya mengatur urutan modul yang sudah terpilih.
 """
 import argparse
 import fnmatch
@@ -96,7 +97,9 @@ def main():
     names = compatibles(args.dtb)
     add = [x.replace("-", "_") for x in read_list(args.lists / "modules.add")]
     skip = [x.replace("-", "_") for x in read_list(args.lists / "modules.skip")]
-    unknown = [x for x in add + skip if x not in paths]
+    first = [x.replace("-", "_") for x in read_list(args.lists / "modules.first")]
+    last = [x.replace("-", "_") for x in read_list(args.lists / "modules.last")]
+    unknown = [x for x in add + skip + first + last if x not in paths]
     if unknown:
         sys.exit("Tidak ada modul bernama: " + " ".join(unknown))
 
@@ -133,9 +136,14 @@ def main():
         load.append(name)
         why.setdefault(name, f"untuk {parents[-1]}" if parents else "")
 
-    for name in order:
+    missing = [x for x in first + last if x not in why]
+    if missing:
+        sys.exit("Modul yang diatur urutannya tidak terpilih: " + " ".join(missing))
+    for name in [*first, *(x for x in order if x not in last), *last]:
         if name in why:
             visit(name)
+    if load[-len(last):] != last:
+        sys.exit("Modul di modules.last dibutuhkan modul lain")
 
     target = args.out / "x666"
     shutil.rmtree(args.out, ignore_errors=True)

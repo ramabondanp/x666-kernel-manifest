@@ -96,6 +96,7 @@ fmradio_drv_mt6631
 btif_drv
 
 # Diagnosis awal
+mrdump
 mtk_socinfo
 mtk_printk_ctrl
 atf_logger
