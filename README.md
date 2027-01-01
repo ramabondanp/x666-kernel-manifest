@@ -18,7 +18,7 @@ MT6833. Versi sekarang 4.19.325 dengan perbaikan dari Linux CIP. Vendor belum te
 | Sentuh | ✅ | |
 | Penyimpanan eMMC | ✅ | Diuji 8 menit, beban berat belum |
 | Kartu SD exFAT | 🧪 | Lulus di VM |
-| Partisi EROFS | 🧪 | Lulus di VM |
+| Partisi EROFS | 🧪 | Lulus di VM. Driver aktif di HP, belum ada partisi yang dipasang |
 | ADB lewat USB | ✅ | |
 | Wi-Fi | ✅ | 5 GHz 802.11ac |
 | Telepon dan data seluler | ✅ | Suara panggilan normal, SMS belum dicek |
@@ -32,7 +32,7 @@ MT6833. Versi sekarang 4.19.325 dengan perbaikan dari Linux CIP. Vendor belum te
 | Gestur saat layar mati | 🧪 | |
 | Lampu flash dan senter | ✅ | Flash untuk kamera depan belum diuji |
 | Sensor | 🧪 | |
-| Suspend tanpa USB | ✅ | 5 menit, belum diuji dengan Wi-Fi aktif |
+| Suspend tanpa USB | ✅ | Bekerja dalam pemakaian satu hari, tetapi sering gagal lalu dicoba lagi. Belum dibandingkan dengan stock |
 | Pengisian 5 V 1 A | ✅ | Lewat charger dinding, sekitar 34 °C |
 | Pengisian 5 V 2 A | ✅ | 15 menit dengan layar mati, puncak 38,4 °C |
 | Pengisian USB PD 5 V 3 A | 🧪 | Seperti stock. Lulus uji host |

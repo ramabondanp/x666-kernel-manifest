@@ -77,7 +77,8 @@ cadangan yang sudah [diuji di HP](#uji-di-hp), dengan batas baterai 2 A.
 Image `2202` menambah [EROFS](SOURCES.md#erofs) dan lima opsi config yang
 diminta Android 16 dan 17. Kernelnya sudah digabungkan ke
 `main`. Semua uji VM lulus, tetapi exFAT dengan KASAN **NOT RUN** karena
-driver dan VFS tidak berubah. Di HP **NOT RUN**. Label SELinux asli dari EROFS
+driver dan VFS tidak berubah. Di HP menyala lebih dari satu hari tanpa crash,
+lihat [Uji di HP](#uji-di-hp). Label SELinux asli dari EROFS
 dan EROFS di atas dm-verity juga belum diuji. MD5
 `81158c9e7a487f016b98bc41b9a39b34`.
 
@@ -132,6 +133,7 @@ Matikan umount modul untuk aplikasi itu di manager.
 | `b6998c7b0` dengan KernelSU | Boot selesai, manager v3.3.2 (32767) dikenali dan diberi root: `KernelSU: allow root for: 10204`. Aplikasi yang diizinkan mendapat shell `uid 0` dengan konteks `u:r:ksu:s0`, sedangkan proses utamanya tetap `untrusted_app`. SELinux tetap enforcing. 9 modul termuat, Wi-Fi tersambung, dua kamera terdeteksi, sidik jari 2 diterima dan 0 ditolak. 0 timeout eMMC, tidak ada WARNING, Oops atau CFI. Uptime baru sekitar 3 menit dan awal boot tidak terekam. Suspend lama, pengisian 2 A dan foto belum diuji pada varian ini |
 | `b6d1fa451` dengan KernelSU | Boot selesai dan `/data` terpasang. Wi-Fi gagal: `wlan: probe of 18000000.wifi failed with error -16`. Kedua SIM aktif di LTE. Kamera dan suara aman menurut pengguna. Sidik jari 4 diterima dan 0 ditolak. Layar mati 3 menit tanpa USB dengan suspend 30,8 detik, bangun normal. 0 timeout eMMC dan 0 galat I/O, satu `WARNING` dari uclamp. ESS dimatikan lewat `/proc/mtkfb`, kecerahan tidak lagi mengikuti isi layar menurut pengguna. Panggilan, data seluler, pengisian, Bluetooth, GPS dan suspend lama **NOT RUN** |
 | `3fca1cb20` dengan KernelSU | Wi-Fi menyala dan tersambung di 5200 MHz, 390 sampai 433 Mbps, RSSI -34. Galat probe dan `WARNING` uclamp tidak muncul selama 2 menit. Ping ke router kehilangan 6 sampai 8% dari 80 dan 120 paket dengan Bluetooth menyala, sedangkan PC pada jaringan yang sama 0% ke internet. `TxFail` dan `TxTimeOut` 0. Pada uji ulang pengguna, 0% hilang dengan Bluetooth menyala maupun mati. Penyebab hasil pertama tidak diketahui. 0 timeout eMMC. ESS sejak boot dan fungsi lain **NOT RUN** |
+| `d85960881` dengan KernelSU | Image `2202` di Android 16: menyala 1 hari 2 jam 48 menit tanpa crash, boot ulang normal. `erofs` dan `exfat` terdaftar. Root KernelSU, Wi-Fi 433 Mbps dan dua SIM LTE bekerja. Baterai 32 sampai 33 °C saat mengisi lewat USB, 0 galat eMMC di log yang diperiksa. Suspend 4693 kali berhasil dan 2978 kali gagal, belum dibandingkan dengan stock. Ada [11 WARNING saat boot](#warning-saat-boot). Suara panggilan, kamera, GPS, Bluetooth, SD exFAT dan PD 3 A **NOT RUN** |
 
 ### Modul Wi-Fi dan Bluetooth ditolak
 
@@ -241,6 +243,34 @@ beban I/O berat belum diuji.
 
 Stock juga menurunkan kecepatan eMMC bila tuning ulang gagal dan memberi batas
 waktu pada `msdc_reset_hw()`. Keduanya belum diport.
+
+### WARNING saat boot
+
+Image `2202` mencatat 11 WARNING pada dua detik pertama. **Kode pada jalur ini
+sama dengan stock**, jadi kemungkinan besar stock juga mencatatnya. Log boot
+stock belum ada untuk membuktikannya.
+
+| Asal | Jumlah | Penyebab |
+|---|---|---|
+| `trusty_irq_init_one` | 6 | IRQ dipetakan tanpa tipe |
+| `lvts_config_all_tc_hw_protect` | 2 | `get_wd_api` tidak tersedia |
+| `eas_ctrl_init`, `musb_init_debugfs` | 2 | Nama yang sama didaftarkan dua kali di `/proc` |
+| `nfc_request_eint_irq` | 1 | IRQ diaktifkan lagi setelah didaftarkan |
+
+Di kernel stock, `get_wd_api` juga hanya fungsi weak yang mengembalikan `-1`,
+dan `lvts_config_all_tc_hw_protect` memanggilnya dengan cara yang sama.
+Akibatnya kernel tidak mengatur reset perangkat keras saat terlalu panas:
+
+```text
+[Thermal/TZ/LVTS]1865 FAILED TO GET WD API
+```
+
+Apakah bootloader sudah mengaktifkan reset itu belum diketahui, baik pada stock
+maupun kernel ini. Batas perangkat lunak 117 °C tetap terpasang. Driver tidak
+diubah karena perilakunya sama dengan stock.
+
+Probe `lens_actuator_main_af` (`-16`) dan `pca_dv2_algo` (`-22`) juga gagal.
+Penyebabnya belum dipastikan.
 
 ### Masalah lain
 
