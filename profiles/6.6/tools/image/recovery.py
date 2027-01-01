@@ -65,7 +65,9 @@ def entries(ramdisk, firmware):
     props = swap(props.decode(), ("\nro.secure=1\n", "\nro.secure=0\n"),
                  ("\nro.adb.secure=1\n", "\nro.adb.secure=0\n"),
                  ("\nro.debuggable=0\n", "\nro.debuggable=1\n"))
-    usb = swap(usb.decode(), ("on fs && property:ro.debuggable=0", "on fs"))
+    # cmode 2 memaksa USB menjadi host, sehingga adb tidak pernah terlihat.
+    usb = swap(usb.decode(), ("on fs && property:ro.debuggable=0", "on fs"),
+               ("    write /sys/class/udc/musb-hdrc/device/cmode 2\n", ""))
     # Domain su tidak ada di policy build user.
     rc = swap(rc.decode(), ("--root_seclabel=u:r:su:s0", "--root_seclabel=u:r:adbd:s0"))
     changed = (props.encode(), usb.encode(), rc.encode(), permissive(policy))

@@ -67,6 +67,8 @@ def main():
                         help="boot biasa, pastikan HP diminta pindah ke recovery")
     parser.add_argument("--finished", action="store_true",
                         help="dengan --normal: uji sudah selesai, pastikan HP ke fastboot")
+    parser.add_argument("--leave", action="store_true",
+                        help="keluar lewat menu restart, pastikan log tetap disimpan")
     parser.add_argument("--replace", action="append", default=[], metavar="NAMA=BERKAS",
                         help="ganti berkas ramdisk untuk mencoba perubahan tanpa mengemas ulang")
     parser.add_argument("--seconds", type=int, default=60, help="lama uji di loader")
@@ -113,14 +115,20 @@ def main():
             # Area pmsg diikuti 4 KB ftrace. Kepalanya: tanda, awal dan ukuran isi.
             (tmp / "pmsg").write_bytes(struct.pack("<3I", 0x43474244, len(mark), len(mark)) + mark)
             command += ["-device", f"loader,file={tmp / 'pmsg'},addr=0x4815f000,force-raw=on"]
+        # Laporan pertama harus sudah tercatat sebelum keluar lewat menu.
+        ready = (b"x666-init: akhir ringkasan" if args.leave else
+                 b"x666-init: recovery berjalan 30")
         with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as vm:
             def capture():
                 """Foto menu, pilih hapus data dan setujui, lalu foto hasilnya."""
                 with socket.socket(socket.AF_UNIX) as link:
                     link.connect(str(monitor))
-                    for step in (f"screendump {args.screen}", *["sendkey down"] * 4, "sendkey ret", "", "",
-                                 "sendkey down", "sendkey ret", "", "", "",
-                                 f"screendump {args.screen.with_suffix('.wipe.ppm')}", ""):
+                    wipe = (*["sendkey down"] * 4, "sendkey ret", "", "",
+                            "sendkey down", "sendkey ret", "", "", "",
+                            f"screendump {args.screen.with_suffix('.wipe.ppm')}", "")
+                    # Pilihan pertama di menu adalah restart.
+                    for step in (f"screendump {args.screen}",
+                                 *(("sendkey ret",) if args.leave else wipe)):
                         link.sendall(f"{step}\n".encode())
                         time.sleep(1)
 
@@ -129,8 +137,8 @@ def main():
             text = b""
             for line in vm.stdout:
                 text += line
-                if b"x666-init: recovery berjalan 30" in line and b"| " not in line:
-                    threading.Timer(10, capture).start()
+                if ready in line and b"| " not in line:
+                    threading.Timer(3 if args.leave else 10, capture).start()
                 if b"with command 'recovery'" in line or b"with command 'bootloader'" in line:
                     asked = True
                     timer.cancel()
@@ -140,6 +148,7 @@ def main():
     args.log.write_text(text)
     wrong = [] if asked else ["restart yang diharapkan tidak diminta"]
     asked = re.findall("with command '(.*?)'", text)
+    saved = "sysrq: Trigger a crash" in text
     # Crash yang disengaja di akhir uji bukan masalah. Ringkasan mengulang baris lama.
     text = re.sub(r"sysrq: Trigger a crash.*?Booting Linux on physical CPU", "", text, flags=re.S)
     text = re.sub(r".*x666-init: \| .*\n", "", text)
@@ -155,7 +164,14 @@ def main():
             wrong.append("partisi tidak dikunci")
         if "sys.usb.config=adb)" not in text:
             wrong.append("recovery tidak sampai menyalakan adb")
-        if "-- Wiping data..." not in text:
+        if not saved:
+            wrong.append("log tidak disimpan di akhir uji")
+        if "x666-init: akhir ringkasan" not in text:
+            wrong.append("laporan keadaan tidak dicatat")
+        if args.leave:
+            if "Received sys.powerctl=" not in text:
+                wrong.append("menu restart tidak sempat dicoba")
+        elif "-- Wiping data..." not in text:
             wrong.append("menu hapus data tidak sempat dicoba")
         if re.search(r"Service 'recovery'.*(exited|received signal)", text):
             wrong.append("recovery berhenti")

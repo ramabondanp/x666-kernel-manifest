@@ -45,6 +45,8 @@
 #define MARK "x666-probe"
 /* Ringkasan log ditaruh di konsol 256 KB bersama jejak crash. */
 #define SUMMARY 160000
+/* Detik laporan pertama sejak recovery berjalan. */
+#define REPORT_AT 30
 #define PSTORE "/sys/fs/pstore/"
 #define FINISHED " selesai\n"
 
@@ -551,6 +553,13 @@ static void record_log(void)
 			break;
 		record[got] = 0;
 		text = strchr(record, ';');
+		/*
+		 * Restart dari menu atau adb tidak menyimpan log, jadi crash dulu.
+		 * init memanggil reboot dalam puluhan milidetik.
+		 */
+		if (text && !find(text, "x666-init: ") &&
+		    find(text, "init: Received sys.powerctl="))
+			put("/proc/sysrq-trigger", "c");
 		end = text ? strchr(text, '\n') : NULL;
 		if (!end || end - record + 2 > SUMMARY - len)
 			continue;
@@ -577,10 +586,12 @@ static void summarize(void)
 		return;
 	say("<5>", "ringkasan", "", strlen(line));
 	for (; (end = strchr(line, '\n')); line = end + 1) {
-		*end = 0;
-		if (strlen(line) > 200)
-			line[200] = 0;
+		int size = end - line < 200 ? end - line : 200;
+		char keep = line[size];
+
+		line[size] = 0;
 		say("<5>", "| ", line, 0);
+		line[size] = keep;
 	}
 	say("<5>", "akhir ringkasan", "", 0);
 }
@@ -773,8 +784,8 @@ static int lock_storage(void)
 	return -1;
 }
 
-/* Catat keadaan perangkat ke log, lalu simpan log lewat crash. */
-static void end_test(void)
+/* Catat keadaan perangkat ke log. */
+static void report(void)
 {
 	mount("proc", "/proc", "proc", 0, 0);
 	mount("sysfs", "/sys", "sysfs", 0, 0);
@@ -788,8 +799,15 @@ static void end_test(void)
 	show("/sys/class/udc/musb-hdrc/state");
 	show("/sys/kernel/debug/dri/0/state");
 	show("/sys/kernel/debug/devices_deferred");
+	show("/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq");
+	show("/sys/devices/system/cpu/cpufreq/policy6/scaling_cur_freq");
 	show("/tmp/recovery.log");
 	summarize();
+}
+
+/* Simpan log lewat crash. */
+static void end_test(void)
+{
 	finish();
 	say("<5>", "uji selesai, simpan log lewat crash", "", 0);
 	sleep(2);
@@ -823,8 +841,12 @@ static void start_recovery(void)
 			 * Crash sejak titik ini langsung berakhir di fastboot.
 			 */
 			finish();
+			/* Menu bisa dipakai keluar lebih awal, jadi catat juga di awal. */
+			if (i == REPORT_AT)
+				report();
 			sleep(30);
 		}
+		report();
 		end_test();
 	}
 	umount2("/sys/kernel/debug", MNT_DETACH);
