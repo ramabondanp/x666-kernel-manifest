@@ -25,7 +25,7 @@ Diperbarui 1 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `1ef32cabb3a1`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `74cc04184075`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `6a6b909151f5` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -35,9 +35,9 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `2c281042c5670b0332b5d590e5416362022e0124f5c23484e42f724b7060734e` |
-| `boot-x666-6.6-ksu.img` | `f9cf352886e46bc239cc8cc94231c417c462cd4f288d9cf2fdd043fb38270964` |
-| `boot-x666-6.6-ksu-probe.img` | `eb88f45798e17b0df351bd17e045ec62f19134b1528f114aef40fa3549f8a629` |
+| `boot-x666-6.6.img` | `cca15dd5c92fbb6a9a046e74f80aebb4382026440f22e1206f17fe60263fe9c6` |
+| `boot-x666-6.6-ksu.img` | `53b5c386c795f7eeda5999e5bd2ca438fb96cdf946e07b0fa7a4f81ea889adec` |
+| `boot-x666-6.6-ksu-probe.img` | `bfc32e9813dce4a20f2a55c5ff0f0967d41935d7303a487d5c8799364fcdc37b` |
 
 ## Uji
 
@@ -70,7 +70,8 @@ suhu dan pemakaian daya.
 | Image `-probe` | Hasil | Penyebab |
 |---|---|---|
 | `87a565739ea1` | Kernel berjalan 3,2 detik, 48 modul dimuat, lalu restart berulang | `clk-disable-unused` dimuat terlalu awal dan membaca register I2C yang clock-nya mati |
-| `eb88f45798e1` | NOT RUN | — |
+| `eb88f45798e1` | Berhenti pada 1,2 detik, 80 modul dimuat | Driver daya tiruan `scpsys-dummy` terpasang menggantikan `mtk-scpsys` |
+| `bfc32e9813dc` | NOT RUN | — |
 
 Bukti dari uji pertama:
 
@@ -87,6 +88,20 @@ log bisa dibaca dari 4.19 sesudahnya. Urutan muat kini diatur di
 [`modules.first`](../../profiles/6.6/devices/modules.first) dan
 [`modules.last`](../../profiles/6.6/devices/modules.last). VM tidak bisa
 menangkap bug seperti ini karena register MT6833 tidak ada di sana.
+
+Bukti dari uji kedua:
+
+```text
+x666-init: muat scpsys-dummy.ko 52
+[DEVAPC]: Vio Addr:0x15020004, High:0x0, Bus ID:0x132, Dom ID:0x0
+[DEVAPC]: Reason: power/clock is not enabled
+kernel BUG at ../kernel_device_modules-6.6/drivers/soc/mediatek/devapc/devapc-mtk-multi-ao.c:1016!
+```
+
+`scpsys-dummy` hanya mencatat urutan daya tanpa menyalakan blok apa pun.
+Simbolnya sama dengan `mtk-scpsys`, dan modpost memilih yang tiruan. Driver itu
+tidak lagi dibangun. Audit kini gagal bila driver tiruan menggantikan driver
+asli. Register, bit status dan bit proteksi bus driver asli sama dengan 4.19.
 
 ### Modul yang gagal di VM
 
@@ -120,4 +135,6 @@ Dua bug KernelSU itu sudah diperbaiki di port 4.19. Fork utamanya belum diubah.
   driver 6.6. Struktur data untuk layanan `fuelgauged` belum dibandingkan.
 - **Lompatan frekuensi.** `fhctl` gagal karena jalur MCUPM mati di config.
   Protokolnya perlu dibandingkan dengan firmware stock sebelum dinyalakan.
+- **GPU.** Domain daya `mfg1` di 4.19 punya satu langkah proteksi bus tambahan
+  (`MFG1_PROT_STEP0_WAY_EN`) yang tidak ada di 6.6. Periksa sebelum uji GPU.
 - **RAM.** Buffer `trace_printk` memakai sekitar 11 MB.
