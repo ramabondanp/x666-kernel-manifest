@@ -490,6 +490,10 @@ static int wanted(int level, char *text)
 
 	if (find(text, "x666-init: "))
 		return !find(text, "x666-init: | ");
+	/* Urutan saat driver layar mengambil alih dari bootloader. */
+	if (level <= 6 && (find(text, "SMI]") || find(text, "smi init") ||
+			   find(text, "_first_enable") || find(text, "x666 ")))
+		return 1;
 	if (level > 4 && !(find(text, "returned -") && !find(text, "returned -517")))
 		return 0;
 	/* Baris yang hanya berbeda angka atau heksanya cukup dicatat empat kali. */
