@@ -4,8 +4,9 @@
 
 **K1 sampai K3 selesai.** Di HP semua 269 modul termuat, eMMC terbaca, logo
 bootloader tetap tampil dan log tersimpan. Android belum pernah dijalankan dengan
-kernel ini. Sentuh, USB, GPU, pengisian dan fungsi lain belum terbukti.
-K4 dimulai dengan [uji recovery](RECOVERY.md), yang sejauh ini baru lulus di VM.
+kernel ini. K4 berjalan lewat [uji recovery](RECOVERY.md): menu recovery tampil
+dan tombol volume serta daya bekerja. Sentuh, USB, GPU, pengisian dan fungsi
+lain belum terbukti.
 Diperbarui 2 Januari 2027.
 
 ## Ringkasan
@@ -26,7 +27,7 @@ Diperbarui 2 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `a2393fd802e7`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `b3ef4084c937`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `6a6b909151f5` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -36,10 +37,10 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `bf7e4e9049e24d3ea6bae953e4a29ae1e57b26fea5361d65da09f5744f8ed895` |
-| `boot-x666-6.6-ksu.img` | `bf0caf10b499d05351baefe53542b8c2f26736e374c946efd054e817bcad08a0` |
-| `boot-x666-6.6-ksu-probe.img` | `4746fc8d18f8d2ee702316d056f14606aabc3296f912c45fff09b54285e296cf` |
-| `boot-x666-6.6-recovery.img` | `4ffc9fdd5877ccd372165dc746b0a073c91698888ccd2d7b8c80362212ff391c` |
+| `boot-x666-6.6.img` | `552bd6fcb40ba1cd16d64e35a5b3febfc22fe1f1fcc32e2b7835ae10d4a37923` |
+| `boot-x666-6.6-ksu.img` | `89c10868eb0bbcc92f2f8b80526541bd78aa64a778b71f4d68f0fa2f5ef32aa9` |
+| `boot-x666-6.6-ksu-probe.img` | `844cb6fdefa306e6ad8a960fbb0057d7fd56aad182623da0499a65076a0664ec` |
+| `boot-x666-6.6-recovery.img` | `6dfaac39e996437de4b8cb92c8971c1008b845eee5f3b98a39e81b673501c4c9` |
 
 ## Uji
 
@@ -51,6 +52,7 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 | Image uji boot dengan satu modul yang sengaja macet | Kernel HP | Lulus, dilewati pada boot berikutnya |
 | Enam modul sengaja macet berturut-turut, batas waktu dipendekkan | Kernel HP | Lulus, langsung ke fastboot dan potongan log tersimpan |
 | Image `-recovery`: partisi dikunci, menu recovery stock tampil, hapus data ditolak, lalu fastboot | Kernel HP dengan layar, tombol dan eMMC tiruan | Lulus, isi disk tidak berubah |
+| Image `-recovery`: restart lewat menu | Kernel HP dengan layar, tombol dan eMMC tiruan | Lulus, log tersimpan lalu ke fastboot |
 | Image `-recovery` pada boot biasa, sebelum dan sesudah uji selesai | Kernel HP | Lulus, ke recovery lalu ke fastboot |
 | Penyerahan idle ke MCUPM, dengan firmware tiruan di RAM | Kernel HP | Lulus. Satu peringatan `spm_cond_init` muncul karena node tiruan tidak punya `constraints`, yang ada di DTB HP |
 | Memuat KernelSU | Kernel HP dan modul dari image `-ksu` | Lulus, semua simbol ditemukan |
@@ -74,6 +76,10 @@ suhu dan pemakaian daya.
 
 ## Uji di HP
 
+| Image `-recovery` | Hasil | Penyebab |
+|---|---|---|
+| `4ffc9fdd5877` | Menu tampil, tombol daya bekerja. Volume terbalik dan terasa lambat. adb tidak terbaca dan log tidak tersimpan | [Uraian](#uji-recovery-pertama) |
+
 | Image `-probe` | Hasil | Penyebab |
 |---|---|---|
 | `87a565739ea1` | Kernel berjalan 3,2 detik, 48 modul dimuat, lalu restart berulang | `clk-disable-unused` dimuat terlalu awal dan membaca register I2C yang clock-nya mati |
@@ -84,6 +90,18 @@ suhu dan pemakaian daya.
 | `44899a65696e` | Kernel bertahan sampai akhir uji di setiap putaran, tetapi uji berulang dan tidak masuk fastboot | Log penuh oleh [underflow layar](#layar-pada-uji-keenam), jadi tanda selesai tertimpa |
 | `1f5d81b2998b` | Semua 269 modul termuat dan eMMC terbaca. Uji selesai lalu masuk fastboot sendiri | [Layar macet karena fault IOMMU](#layar-macet-saat-serah-terima), data baterai kosong, GPU belum aktif |
 | `7f94baddfcb1` | Logo tetap normal, tidak ada fault IOMMU, suhu dan tegangan baterai terbaca. Uji selesai lalu masuk fastboot sendiri | Image diagnostik: pin saat ini ditambah pelacak sementara |
+
+### Uji recovery pertama
+
+| Masalah | Penyebab | Perbaikan |
+|---|---|---|
+| adb tidak terbaca | Init stock menulis `cmode 2`, yang berarti mode host. Biasanya hanya berjalan pada `ro.debuggable=0`, tetapi syarat itu dihapus saat image dibuat | Baris `cmode` dihapus dari image |
+| USB bisa tidak aktif bila kabel terpasang sejak boot | Driver extcon hanya menunggu perubahan dari driver pengisi daya. Ditemukan dari kode, belum terbukti di HP | Keadaan kabel diperiksa sekali saat probe |
+| Volume terbalik | DTB memakai peta tombol papan referensi | Peta tombol mengikuti DTBO stock |
+| Log tidak tersimpan | HP restart biasa sekitar 3,5 menit setelah boot, sebelum crash yang disengaja | Restart dari menu atau adb sekarang menyimpan log |
+| Tombol terasa lambat | Belum diketahui, perlu log | — |
+
+Menu recovery digambar oleh kernel 6.6, jadi jalur layar terbukti bekerja.
 
 ### Layar macet saat serah terima
 

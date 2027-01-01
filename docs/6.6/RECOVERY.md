@@ -40,9 +40,14 @@ Skrip itu meminta layar disentuh dan tombol volume ditekan selama 15 detik.
 Geser naik turun saja. Geseran ke samping dan tombol daya berarti memilih menu.
 Jangan pilih apa pun.
 
-Enam menit sejak recovery dimulai, HP menyimpan log lewat crash yang disengaja,
-restart, lalu masuk fastboot sendiri. Ambil log seperti di
-[uji boot pertama](FLASH.md#ambil-log).
+Log tersimpan lewat crash yang disengaja, lalu HP masuk fastboot sendiri:
+
+- otomatis enam menit sejak recovery dimulai, atau
+- saat restart diminta lewat menu atau `adb reboot`. Tunggu minimal satu menit
+  setelah menu tampil, supaya laporan keadaan sudah tercatat.
+
+Jangan menahan tombol daya untuk restart, karena log akan hilang. Ambil log
+seperti di [uji boot pertama](FLASH.md#ambil-log).
 
 | Yang terlihat | Artinya |
 |---|---|
