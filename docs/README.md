@@ -11,6 +11,7 @@
 | Menyiapkan mesin dan membangun kernel | [Build](4.19/BUILD.md) |
 | Memasang, memulihkan dan memeriksa image di HP | [Uji image](4.19/FLASH.md) |
 | Pin source, dump dan hash acuan | [Sumber](4.19/SOURCES.md) |
+| Kelayakan dan tahap port ke kernel 6.6 | [Rencana 6.6](6.6/PLAN.md) |
 
 Tambahkan dokumen baru ke tabel ini, lalu jalankan
 `python3 tools/check-doc-links.py`.
