@@ -2,8 +2,9 @@
 
 [Rencana](PLAN.md) · [Cara build](BUILD.md) · [Status 4.19](../4.19/STATUS.md)
 
-**K1 dan K2 selesai tanpa HP. Belum ada image 6.6 yang pernah dipasang di HP,
-jadi boot, layar, sentuh, pengisian dan fungsi lain belum terbukti.**
+**K1 dan K2 selesai tanpa HP. K3 berjalan: kernel sudah hidup di HP, tetapi
+boot pertama crash sebelum semua modul dimuat.** Layar, sentuh, pengisian dan
+fungsi lain belum terbukti.
 Diperbarui 1 Januari 2027.
 
 ## Ringkasan
@@ -34,9 +35,9 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `1a4d12619e4e68bcadfc73d05daa189a5a26d1908a57f9f8e666cf410c6fd456` |
-| `boot-x666-6.6-ksu.img` | `f0bf98e1aea364680451cf6b7e7c1970523f774006c5d56dc766f8b4f38cb085` |
-| `boot-x666-6.6-ksu-probe.img` | `87a565739ea19941a1a197c35f28bbee84364773e798808dfa8105057d647750` |
+| `boot-x666-6.6.img` | `2c281042c5670b0332b5d590e5416362022e0124f5c23484e42f724b7060734e` |
+| `boot-x666-6.6-ksu.img` | `f9cf352886e46bc239cc8cc94231c417c462cd4f288d9cf2fdd043fb38270964` |
+| `boot-x666-6.6-ksu-probe.img` | `eb88f45798e17b0df351bd17e045ec62f19134b1528f114aef40fa3549f8a629` |
 
 ## Uji
 
@@ -61,8 +62,31 @@ tambahan driver disk QEMU.
 Hash image berubah di setiap build dari nol. Kunci tanda tangan modul dibuat
 baru dan driver Wi-Fi menyimpan waktu build.
 
-**NOT RUN:** boot di HP, semua fungsi hardware, KASAN untuk 6.6, pengisian,
+**NOT RUN:** image terbaru di HP, semua fungsi hardware, KASAN untuk 6.6, pengisian,
 suhu dan pemakaian daya.
+
+## Uji di HP
+
+| Image `-probe` | Hasil | Penyebab |
+|---|---|---|
+| `87a565739ea1` | Kernel berjalan 3,2 detik, 48 modul dimuat, lalu restart berulang | `clk-disable-unused` dimuat terlalu awal dan membaca register I2C yang clock-nya mati |
+| `eb88f45798e1` | NOT RUN | — |
+
+Bukti dari uji pertama:
+
+```text
+Machine model: MT6833V/PNZA
+x666-init: muat clk-mt6833-bus.ko 47
+Kernel panic - not syncing: Asynchronous SError Interrupt
+ mtk_cg_bit_is_cleared+0x68/0xb8 [clk_common]
+ disable_unused_probe+0xe8/0x224 [clk_disable_unused]
+```
+
+Uji itu membuktikan bootloader menerima kernel, DTB, DTBO dan ramdisk kita, dan
+log bisa dibaca dari 4.19 sesudahnya. Urutan muat kini diatur di
+[`modules.first`](../../profiles/6.6/devices/modules.first) dan
+[`modules.last`](../../profiles/6.6/devices/modules.last). VM tidak bisa
+menangkap bug seperti ini karena register MT6833 tidak ada di sana.
 
 ### Modul yang gagal di VM
 
@@ -94,4 +118,6 @@ Dua bug KernelSU itu sudah diperbaiki di port 4.19. Fork utamanya belum diubah.
   mungkin gagal.
 - **Baterai.** Tiga opsi perkiraan penuaan baterai aktif di stock tetapi mati di
   driver 6.6. Struktur data untuk layanan `fuelgauged` belum dibandingkan.
+- **Lompatan frekuensi.** `fhctl` gagal karena jalur MCUPM mati di config.
+  Protokolnya perlu dibandingkan dengan firmware stock sebelum dinyalakan.
 - **RAM.** Buffer `trace_printk` memakai sekitar 11 MB.
