@@ -115,16 +115,22 @@ def main():
             text, late = error.stdout or b"", True
     text = text.decode(errors="replace")
     args.log.write_text(text)
+    trouble = False
     for line in text.splitlines():
         failed = re.search(r"x666-init: gagal (\S+)", line)
         if failed and failed[1] in HARDWARE:
             print("butuh hardware:", failed[1])
         elif failed or TROUBLE.search(line):
             print("MASALAH", line.strip())
+            trouble = True
     done = re.findall(r"x666-init: (modul (?:dimuat|gagal) \d+)", text)
     done += re.findall(r"x666-init: (kernelsu -?\d+)", text)
     print(", ".join(done) or "init tidak selesai", "(waktu habis)" if late else "")
+    complete = len(done) == 2 + bool(args.kernelsu) and (not args.kernelsu or done[-1] == "kernelsu 0")
+    passed = complete and not late and not trouble
+    print("LULUS" if passed else "GAGAL")
+    return not passed
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
