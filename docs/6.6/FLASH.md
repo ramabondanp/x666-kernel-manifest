@@ -30,10 +30,19 @@ Image menunggu 90 detik, lalu meminta HP masuk ke fastboot sendiri.
 | Yang terlihat | Artinya |
 |---|---|
 | Masuk fastboot sendiri setelah sekitar 2 menit | Kernel berjalan dan modul selesai dimuat |
-| Restart berulang sebelum 90 detik | Kernel crash atau watchdog aktif |
-| Diam lebih dari 5 menit | Kernel berhenti. Tahan tombol daya untuk mematikan |
+| Restart beberapa kali, lalu masuk fastboot | Ada modul yang crash dan dilewati. Semuanya tercatat di log |
+| Belum masuk fastboot setelah 10 menit | Masuk fastboot dengan tombol |
 
 Layar boleh tetap di logo atau gelap.
+
+### Bila kernel crash
+
+Biarkan HP restart sendiri. Boot berikutnya membaca log dari RAM, melewati modul
+yang sedang dimuat saat crash, lalu mencoba sisanya. Modul yang macet 40 detik
+juga dihentikan dengan restart. Setelah enam percobaan HP langsung ke fastboot.
+
+Sekitar 10 KB log terakhir dari tiap percobaan disimpan di pmsg. Modul yang
+dilewati belum tentu penyebabnya, karena driver lain bisa berjalan bersamaan.
 
 ## Ambil log
 

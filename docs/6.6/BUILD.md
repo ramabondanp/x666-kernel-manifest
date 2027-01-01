@@ -81,7 +81,8 @@ python3 "$P/tools/vm/load.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/init 
 ```
 
 `--lk` memakai alamat muat [bootloader X666](BOOTLOADER.md). Tambahkan `--probe`
-untuk menguji image uji boot.
+untuk menguji image uji boot. `--probe --stall mtk-kpd.ko` membuat satu modul
+macet dan memastikan boot berikutnya melewatinya.
 
 Uji umum memakai kernel VM dan alat yang sama dengan
 [4.19](../4.19/TESTING.md#lapis-4-qemu):

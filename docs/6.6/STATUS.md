@@ -25,7 +25,7 @@ Diperbarui 1 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `74cc04184075`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `ec7cc369ea70`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `6a6b909151f5` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -35,9 +35,9 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `cca15dd5c92fbb6a9a046e74f80aebb4382026440f22e1206f17fe60263fe9c6` |
-| `boot-x666-6.6-ksu.img` | `53b5c386c795f7eeda5999e5bd2ca438fb96cdf946e07b0fa7a4f81ea889adec` |
-| `boot-x666-6.6-ksu-probe.img` | `bfc32e9813dce4a20f2a55c5ff0f0967d41935d7303a487d5c8799364fcdc37b` |
+| `boot-x666-6.6.img` | `983525809b21db20a92e8bda2e6698d839aad8224fac3259fbe2203d63e4a592` |
+| `boot-x666-6.6-ksu.img` | `c15f7b747d13acbb5fe2143138f557ce8fea43e1f46b9b70573dd0aad9b12f65` |
+| `boot-x666-6.6-ksu-probe.img` | `62e201d66279bd70e6a4ff7e39f0f2e267a42a795f8014c68608ec8b300c2d82` |
 
 ## Uji
 
@@ -46,6 +46,8 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 | Memuat 270 modul | Kernel HP | 263 termuat tanpa peringatan. Tujuh [butuh hardware](#modul-yang-gagal-di-vm) |
 | Boot dengan alamat muat bootloader X666 | Kernel HP | Lulus |
 | Image uji boot: menunggu, mencatat status, meminta fastboot | Kernel HP | Lulus |
+| Image uji boot dengan satu modul yang sengaja macet | Kernel HP | Lulus, dilewati pada boot berikutnya |
+| Enam modul sengaja macet berturut-turut, batas waktu dipendekkan | Kernel HP | Lulus, langsung ke fastboot dan potongan log tersimpan |
 | Memuat KernelSU | Kernel HP dan modul dari image `-ksu` | Lulus, semua simbol ditemukan |
 | Fungsi KernelSU dengan SELinux stock | Kernel HP dan modul debug | Lulus, 17 pemeriksaan |
 | Regresi kernel dan opsi mount F2FS | Kernel VM | Lulus |
@@ -71,7 +73,8 @@ suhu dan pemakaian daya.
 |---|---|---|
 | `87a565739ea1` | Kernel berjalan 3,2 detik, 48 modul dimuat, lalu restart berulang | `clk-disable-unused` dimuat terlalu awal dan membaca register I2C yang clock-nya mati |
 | `eb88f45798e1` | Berhenti pada 1,2 detik, 80 modul dimuat | Driver daya tiruan `scpsys-dummy` terpasang menggantikan `mtk-scpsys` |
-| `bfc32e9813dc` | NOT RUN | — |
+| `bfc32e9813dc` | Membeku pada 1,7 detik tanpa pesan, 130 modul dimuat | Belum terbukti. Saat itu regulator MT6360, yang memasok RAM, sedang didaftarkan |
+| `62e201d66279` | NOT RUN | — |
 
 Bukti dari uji pertama:
 
@@ -102,6 +105,20 @@ kernel BUG at ../kernel_device_modules-6.6/drivers/soc/mediatek/devapc/devapc-mt
 Simbolnya sama dengan `mtk-scpsys`, dan modpost memilih yang tiruan. Driver itu
 tidak lagi dibangun. Audit kini gagal bila driver tiruan menggantikan driver
 asli. Register, bit status dan bit proteksi bus driver asli sama dengan 4.19.
+
+Baris terakhir dari uji ketiga:
+
+```text
+x666-init: muat i2c-mt65xx.ko 130
+mt6360-regulator mt6360-regulator.4.auto: mt6360_regulator_probe, sdcard_hlact: 1
+```
+
+Driver 6.6 membaca bit perintah untuk mengetahui apakah sebuah rel menyala,
+sedangkan 4.19 membaca bit status. Rel RAM yang dinyalakan oleh urutan daya chip
+bisa terlihat mati, lalu dinyalakan ulang. Perilakunya kini disamakan dengan
+4.19, dan register tiap rel dicatat sebelum didaftarkan.
+
+Image uji kini [melanjutkan sendiri](FLASH.md#bila-kernel-crash) setelah crash.
 
 ### Modul yang gagal di VM
 
