@@ -41,3 +41,4 @@ pack() {
 }
 pack ""
 pack -ksu --kernelsu "$out/ksu/kernelsu.ko"
+pack -ksu-probe --kernelsu "$out/ksu/kernelsu.ko" --probe

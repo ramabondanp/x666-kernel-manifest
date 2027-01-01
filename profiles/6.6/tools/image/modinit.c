@@ -10,8 +10,12 @@
  * Varian KernelSU membawa /x666/kernelsu.ko. Modul itu memakai simbol yang
  * tidak diekspor, jadi alamatnya diisi dulu dari /proc/kallsyms seperti yang
  * dilakukan ksuinit.
+ *
+ * Bila /x666/probe ada, Android tidak dijalankan. Status perangkat dicatat di
+ * log kernel, lalu HP masuk ke fastboot. Tidak ada partisi yang di-mount.
  */
 #include <linux/elf.h>
+#include <linux/reboot.h>
 
 #define MNT_DETACH 2
 
@@ -226,9 +230,54 @@ static void load_kernelsu(void)
 	say("<5>", "kernelsu", "", my_syscall3(__NR_init_module, elf, len, ""));
 }
 
+/* Salin berkas kecil ke log, satu catatan per baris. */
+static void show(const char *path)
+{
+	static char buf[4096];
+	char *line = buf, *end;
+	int fd = open(path, O_RDONLY), got;
+
+	got = fd < 0 ? -errno : read(fd, buf, sizeof(buf) - 1);
+	if (fd >= 0)
+		close(fd);
+	say("<5>", "isi ", path, got);
+	if (got <= 0)
+		return;
+	buf[got] = 0;
+	for (; (end = strchr(line, '\n')); line = end + 1) {
+		*end = 0;
+		if (*line)
+			say("<5>", "  ", line, 0);
+	}
+}
+
+/* Kembali hanya bila restart ditolak kernel. */
+static void probe(void)
+{
+	int i;
+
+	mount("sysfs", "/sys", "sysfs", 0, 0);
+	mount("debugfs", "/sys/kernel/debug", "debugfs", 0, 0);
+	put("/proc/sys/kernel/printk", "7 4 1 7\n");
+	for (i = 0; i < 9; i++) {
+		say("<5>", "uji berjalan", "", i * 10);
+		sleep(10);
+	}
+	show("/proc/partitions");
+	show("/sys/class/power_supply/battery/capacity");
+	show("/sys/class/power_supply/battery/temp");
+	show("/sys/class/graphics/fb0/name");
+	show("/sys/kernel/debug/devices_deferred");
+	say("<5>", "uji selesai, ke fastboot", "", 0);
+	sleep(2);
+	my_syscall4(__NR_reboot, LINUX_REBOOT_MAGIC1, LINUX_REBOOT_MAGIC2,
+		    LINUX_REBOOT_CMD_RESTART2, "bootloader");
+}
+
 int main(int argc __attribute__((unused)), char **argv, char **envp)
 {
 	static const char *const init = "/system/bin/init";
+	struct stat st;
 
 	mknod("/dev/kmsg", S_IFCHR | 0600, makedev(1, 11));
 	kmsg = open("/dev/kmsg", O_WRONLY);
@@ -237,6 +286,12 @@ int main(int argc __attribute__((unused)), char **argv, char **envp)
 	put(RATELIMIT, "on\n");
 	load_all();
 	load_kernelsu();
+	if (!stat(DIR "probe", &st)) {
+		probe();
+		say("<0>", "restart ditolak", "", -errno);
+		for (;;)
+			sleep(60);
+	}
 	put(RATELIMIT, "ratelimit\n");
 	umount2("/proc", MNT_DETACH);
 	argv[0] = (char *)init;

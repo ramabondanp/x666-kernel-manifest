@@ -65,6 +65,8 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--release", required=True)
     parser.add_argument("--kernelsu", type=Path, help="kernelsu.ko untuk varian -ksu")
+    parser.add_argument("--probe", action="store_true",
+                        help="uji kernel tanpa menjalankan Android")
     args = parser.parse_args()
 
     repack = load_boot()
@@ -83,7 +85,8 @@ def main():
         sys.exit("Kernel bukan " + args.release)
     files = sorted(args.modules.iterdir()) + [x for x in [args.kernelsu] if x]
     extra = newc([("init", 0o100755, args.init.read_bytes()), ("x666", 0o40755, b""),
-                  *((f"x666/{x.name}", 0o100644, x.read_bytes()) for x in files)])
+                  *((f"x666/{x.name}", 0o100644, x.read_bytes()) for x in files),
+                  *([("x666/probe", 0o100644, b"")] if args.probe else [])])
     # Kernel membaca arsip berurutan, jadi /init ini menggantikan symlink stock.
     stock = gzip.decompress(boot.parts[RAMDISK])
     ramdisk = subprocess.run(["zstd", "-19", "-T0", "-q", "-c"], input=stock + extra,

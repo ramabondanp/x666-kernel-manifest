@@ -179,6 +179,9 @@ def audit(args, path, report):
             have[symbol] = (name, built.get((symbol, name.replace("-", "_"))))
     if kernelsu or "-ksu" in path.name:
         report.check("KernelSU", check_kernelsu(args, kernelsu, release, have_kernel))
+    report.check("mode uji sesuai nama image", []
+                 if ("x666/probe" in files) == image_name.endswith("-probe.img")
+                 else ["penanda uji salah"])
     report.check("vermagic modul", magic)
     report.check(f"simbol tersedia saat modul dimuat ({imports} impor)", missing)
     report.check("CRC simbol sama", crc_bad)
