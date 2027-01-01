@@ -66,6 +66,7 @@ cadangan yang sudah [diuji di HP](#uji-di-hp), dengan batas baterai 2 A.
 
 | Image | Commit kernel | Port KernelSU | SHA-256 |
 |---|---|---|---|
+| `boot-x666-4.19.325-cip138-20270101-1824-basisB-ksu.img` | `12fea212d` | `761cd89fa` | `598b9c3dbbe710d7e3f43dea23718e0421fe65ec1866d31828d9bac642c2ff6c` |
 | `boot-x666-4.19.325-cip138-20270101-1504-basisB-ksu.img` | `54f6699cd` | `761cd89fa` | `eaa88115c490486479df2510ccb7828454ef45d1477398cbdb48b5e3eae32ed1` |
 | `boot-x666-4.19.325-cip138-20261230-2202-basisB-ksu.img` | `d85960881` | `761cd89fa` | `1eea3a2fdbc58c13890635ac98f385d62f6c4ec1fde263ab924ce872afd87c3f` |
 | `boot-x666-4.19.325-cip138-20261230-2028-basisB-ksu.img` | `3fca1cb20` | `761cd89fa` | `0850cb47fef326cf5638641020c0731a7e8a7b01328bd5b633b4ec62ba7de274` |
@@ -74,6 +75,12 @@ cadangan yang sudah [diuji di HP](#uji-di-hp), dengan batas baterai 2 A.
 | `boot-x666-4.19.191-20261230-1449-basisB-ksu.img` | `8f5643e47` | `761cd89fa` | `4ab786afb9a6859bb0131a5a997e241d22d577c387ec2843a2a485c7a68c114e` |
 | `boot-x666-4.19.191-20261230-1411-basisB-ksu.img` | `9c4541f52` | `761cd89fa` | `9925dec0dc098ea888089142d5868b05346dbdd6a7d9f6a615c03cb75cf7eea9` |
 | `boot-x666-4.19.191-20261230-1304-basisB-ksu.img` | `b6998c7b0` | `761cd89fa` | `cdb3dedf9a4792a7fcec1ae9e09c092e3355fe1a4c09e9b98fa2b5558083f7a0` |
+
+Image `1824` menambah [pemampatan dan pembekuan aplikasi latar](SOURCES.md#memori)
+dari cabang `memory-backport`. Semua uji VM lulus dengan LTO dan KASAN,
+termasuk [uji memori](TESTING.md#lapis-4-qemu), exFAT dan EROFS. Uji MMC
+**NOT RUN** karena driver MMC tidak berubah. Di HP **NOT RUN**, termasuk
+modul `x666-freezer`. MD5 `bcadb4fbe5c0840dec14ffdff752829f`.
 
 Image `1504` menambah [sembilan perubahan MMC](SOURCES.md#mmc) yang
 sudah digabungkan ke `main`. Semua uji VM lulus dengan LTO dan
