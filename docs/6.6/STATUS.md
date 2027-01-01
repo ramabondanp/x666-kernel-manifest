@@ -78,7 +78,27 @@ suhu dan pemakaian daya.
 | `62e201d66279` | 269 dari 270 modul dan KernelSU dimuat, lalu membeku pada 2,7 detik | Idle dalam CPU dipakai sebelum firmware MCUPM diberi tahu |
 | `e49477efbea4` | Kernel berjalan sekitar 95 detik tanpa membeku, lalu masuk fastboot sendiri | Log kernel tidak ada, lihat [di bawah](#log-hilang-pada-uji-kelima) |
 | `44899a65696e` | Kernel bertahan sampai akhir uji di setiap putaran, tetapi uji berulang dan tidak masuk fastboot | Log penuh oleh [underflow layar](#layar-pada-uji-keenam), jadi tanda selesai tertimpa |
-| `1f5d81b2998b` | NOT RUN | — |
+| `1f5d81b2998b` | Semua 269 modul termuat dan eMMC terbaca. Uji selesai lalu masuk fastboot sendiri | [Layar macet karena fault IOMMU](#layar-macet-saat-serah-terima), data baterai kosong, GPU belum aktif |
+| `7f94baddfcb1` | NOT RUN | Image diagnostik dengan pelacak sementara, tidak sama dengan pin |
+
+### Layar macet saat serah terima
+
+Ringkasan log dari uji ketujuh menunjukkan awal macetnya:
+
+```text
+translation fault:port=L1_OVL_2L_RDMA0,mva=0x76b69000,pa=0x0
+[DISP][E][IRQ] OVL0_2L: frame underflow! 4 reqs are smi hang, cnt=0
+```
+
+`0x76b69000` berada di framebuffer bootloader (`0x769b0000`). Jadi IOMMU
+sudah aktif saat OVL masih membaca alamat fisik. Calon perbaikannya memetakan
+framebuffer itu 1:1 selama serah terima, seperti yang dilakukan driver untuk
+MT6989. Perbaikan ini belum diuji di HP. Yang menyalakan port di luar jeda
+antar frame juga belum diketahui.
+
+Manajer baterai juga berhenti permanen karena probe lebih dulu daripada gauge.
+Calon perbaikannya menunda probe. GPU menunggu `fhctl`, yang belum diaktifkan
+karena protokol MCUPM pada firmware HP belum dicocokkan.
 
 ### Layar pada uji keenam
 
@@ -95,9 +115,8 @@ OVL tidak menerima data dari RAM. Sekitar 9.800 underflow tercatat:
 ```
 
 `0xfe000000` adalah alamat IOMMU, bukan alamat framebuffer bootloader. Clock SMI
-dan IOMMU menyala menurut register MMSYS. Penyebab macetnya belum diketahui
-karena pesan awal boot tertimpa. Image berikutnya membatasi log underflow dan
-mencetak ringkasan error sebelum crash.
+dan IOMMU menyala menurut register MMSYS. Pesan awal boot tertimpa. Penyebabnya
+baru terlihat pada [uji ketujuh](#layar-macet-saat-serah-terima).
 
 ### Log hilang pada uji kelima
 
