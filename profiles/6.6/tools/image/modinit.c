@@ -36,7 +36,10 @@
 /* Sisa log yang disimpan tiap percobaan. Total harus muat di pmsg 64 KB. */
 #define TAIL 10000
 #define MARK "x666-probe"
+/* Ringkasan log ditaruh di konsol 256 KB bersama jejak crash. */
+#define SUMMARY 160000
 #define PSTORE "/sys/fs/pstore/"
+#define FINISHED " selesai\n"
 
 #define DIR "/x666/"
 #define LPM_PLAT "mtk-lpm-plat-v1-legacy.ko"
@@ -45,6 +48,8 @@
 
 static int kmsg;
 static char list[32768];
+static char probe_id[32];
+static char *summary;
 
 static void say(const char *level, const char *what, const char *name, int value)
 {
@@ -404,10 +409,13 @@ static void resume(const char *id)
 	static char log[300000];
 	char *old = history;
 	char mark[64] = MARK " ", *at, *end;
+	char done[64] = MARK " ";
 	int fd, len, again;
 
 	strlcat(mark, id, sizeof(mark));
 	strlcat(mark, " coba ", sizeof(mark));
+	strlcat(done, id, sizeof(done));
+	strlcat(done, FINISHED, sizeof(done));
 	mount("pstore", PSTORE, "pstore", 0, 0);
 	slurp(PSTORE "pmsg-ramoops-0", history, sizeof(history));
 	len = slurp(PSTORE "console-ramoops-0", log, sizeof(log));
@@ -425,7 +433,9 @@ static void resume(const char *id)
 		}
 		tries++;
 		at = last(log, "x666-init: ");
-		if (at && !strncmp(at, "x666-init: muat ", 16)) {
+		if (last(old, done))
+			tries = MAX_TRY;
+		else if (at && !strncmp(at, "x666-init: muat ", 16)) {
 			at += 16;
 			end = strchr(at, ' ');
 			if (end && end - at < 64) {
@@ -471,6 +481,105 @@ static void resume(const char *id)
 	say("<5>", "dilewati ", skipped, 0);
 }
 
+/* Pesan yang layak dibawa pulang: error, baris /init dan hasil probe. */
+static int wanted(int level, char *text)
+{
+	static unsigned char seen[16384];
+	unsigned int hash = 5381;
+	char *at;
+
+	if (find(text, "x666-init: "))
+		return !find(text, "x666-init: | ");
+	if (level > 4 && !(find(text, "returned -") && !find(text, "returned -517")))
+		return 0;
+	/* Baris yang hanya berbeda angka atau heksanya cukup dicatat empat kali. */
+	for (at = text; *at; at++)
+		if (!(*at >= '0' && *at <= '9') && !(*at >= 'a' && *at <= 'f'))
+			hash = hash * 33 + *at;
+	hash %= sizeof(seen);
+	if (seen[hash] >= 4)
+		return 0;
+	seen[hash]++;
+	return 1;
+}
+
+/*
+ * Buffer log kernel hanya 128 KB, jadi proses terpisah membacanya sejak awal
+ * dan menyimpan pesan penting di memori bersama.
+ */
+static void record_log(void)
+{
+	static char record[9000];
+	char *text, *end;
+	int fd, got, len = 0;
+
+	summary = mmap(NULL, SUMMARY, PROT_READ | PROT_WRITE,
+		       MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+	if (summary == MAP_FAILED) {
+		summary = NULL;
+		return;
+	}
+	if (fork())
+		return;
+	close(idle_hold);
+	fd = open("/dev/kmsg", O_RDONLY);
+	while (fd >= 0) {
+		got = read(fd, record, sizeof(record) - 1);
+		/* EPIPE berarti ada pesan yang sudah tertimpa. */
+		if (got < 0 && errno == EPIPE)
+			continue;
+		if (got <= 0)
+			break;
+		record[got] = 0;
+		text = strchr(record, ';');
+		end = text ? strchr(text, '\n') : NULL;
+		if (!end || end - record + 2 > SUMMARY - len)
+			continue;
+		*end = 0;
+		if (!wanted(atoi(record) & 7, text))
+			continue;
+		/* Simpan waktu dan isi: "prioritas,nomor,waktu,tanda;isi". */
+		end = strchr(record, ',');
+		end = end ? strchr(end + 1, ',') : NULL;
+		if (!end)
+			continue;
+		strlcpy(summary + len, end + 1, SUMMARY - len);
+		len += strlen(summary + len);
+		summary[len++] = '\n';
+	}
+	exit(0);
+}
+
+static void summarize(void)
+{
+	char *line = summary, *end;
+
+	if (!line)
+		return;
+	say("<5>", "ringkasan", "", strlen(line));
+	for (; (end = strchr(line, '\n')); line = end + 1) {
+		*end = 0;
+		if (strlen(line) > 200)
+			line[200] = 0;
+		say("<5>", "| ", line, 0);
+	}
+	say("<5>", "akhir ringkasan", "", 0);
+}
+
+/* Catat di pmsg juga, karena log konsol bisa penuh oleh pesan driver. */
+static void finish(void)
+{
+	char line[64] = "\n" MARK " ";
+	int fd = open("/dev/pmsg0", O_WRONLY);
+
+	strlcat(line, probe_id, sizeof(line));
+	strlcat(line, FINISHED, sizeof(line));
+	if (fd < 0)
+		return;
+	write(fd, line, strlen(line));
+	close(fd);
+}
+
 /* Restart bila satu modul tidak selesai dimuat dalam 40 detik. */
 static void watch(void)
 {
@@ -502,16 +611,15 @@ static void watch(void)
 
 static void probe_start(void)
 {
-	static char id[32];
-
 	mount("sysfs", "/sys", "sysfs", 0, 0);
 	mount("debugfs", "/sys/kernel/debug", "debugfs", 0, 0);
 	/* Catat juga setiap probe, supaya driver yang macet diketahui. */
 	put("/proc/sys/kernel/printk", "8 4 1 8\n");
 	node("/sys/class/pmsg/pmsg0/dev", "/dev/pmsg0");
-	slurp(DIR "probe", id, sizeof(id));
+	slurp(DIR "probe", probe_id, sizeof(probe_id));
 	probing = 1;
-	resume(id);
+	record_log();
+	resume(probe_id);
 	watch();
 }
 
@@ -555,7 +663,10 @@ static void probe(void)
 	show("/sys/class/power_supply/battery/capacity");
 	show("/sys/class/power_supply/battery/temp");
 	show("/sys/class/graphics/fb0/name");
+	show("/proc/bus/input/devices");
 	show("/sys/kernel/debug/devices_deferred");
+	summarize();
+	finish();
 	say("<5>", "uji selesai, simpan log lewat crash", "", 0);
 	sleep(2);
 	put("/proc/sysrq-trigger", "c");

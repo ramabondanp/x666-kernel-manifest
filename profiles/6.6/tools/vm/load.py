@@ -179,9 +179,9 @@ def main():
     # Crash yang disengaja di akhir uji bukan masalah.
     text, crash, after = text.partition("sysrq: Trigger a crash")
     after = after.partition("Booting Linux on physical CPU")[2]
+    # Ringkasan dan riwayat mengulang baris lama.
+    text, after = (re.sub(r".*x666-init: \| .*\n", "", x) for x in (text, after))
     for line in (text + after).splitlines():
-        if "x666-init: | " in line:
-            continue
         failed = re.search(r"x666-init: gagal (\S+)", line)
         if failed and failed[1] in HARDWARE:
             print("butuh hardware:", failed[1])
@@ -192,7 +192,8 @@ def main():
     done += re.findall(r"x666-init: (kernelsu -?\d+)", text)
     print(", ".join(done) or "init tidak selesai", "(waktu habis)" if late else "")
     complete = len(done) == 2 + bool(args.kernelsu) and (not args.kernelsu or done[-1] == "kernelsu 0")
-    if args.probe and not (crash and "x666-init: uji selesai" in text and re.search(
+    if args.probe and not (crash and re.search(
+            r"x666-init: ringkasan.*akhir ringkasan.*uji selesai", text, re.S) and re.search(
             r"x666-init: riwayat.*percobaan berakhir.*with command 'bootloader'", after, re.S)):
         print("MASALAH mode uji tidak meminta fastboot")
         trouble = True
