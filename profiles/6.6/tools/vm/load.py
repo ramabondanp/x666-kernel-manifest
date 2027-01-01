@@ -14,6 +14,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "image"))
@@ -26,8 +27,21 @@ QEMU = ["qemu-system-aarch64", "-cpu", "cortex-a76", "-smp", "8", "-m", "3072",
 # mesin virt, yang selalu terbaca nol. Driver TEE tetap terdaftar meskipun
 # probe gagal, seperti di HP. atag,boot menyatakan eMMC.
 CONSYS = Path(__file__).resolve().parents[4] / "tools/vm/consys.dtsi"
+# Alamat log di RAM yang diberikan LK.
+RAMOOPS = ("ramoops.mem_address=0x48090000 ramoops.mem_size=0xe0000"
+           " ramoops.pmsg_size=0x10000 ramoops.console_size=0x40000")
 NODES = """
 / {
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		log@48090000 {
+			reg = <0 0x48090000 0 0xe0000>;
+			no-map;
+		};
+	};
 	mobicore {
 		compatible = "trustonic,mobicore";
 	};
@@ -118,6 +132,8 @@ def main():
     parser.add_argument("--append", default="")
     parser.add_argument("--lk", action="store_true", help="alamat muat seperti LK X666")
     parser.add_argument("--probe", action="store_true", help="uji mode probe di /init")
+    parser.add_argument("--stall", metavar="MODUL", help="dengan --probe: buat satu modul"
+                        " macet, lalu pastikan boot berikutnya melewatinya")
     args = parser.parse_args()
 
     entries = [(name, 0o40755, b"") for name in ("dev", "proc", "sys", "system",
@@ -127,25 +143,35 @@ def main():
     entries += [(f"x666/{x.name}", 0o100644, x.read_bytes())
                 for x in [*sorted(args.modules.iterdir()), args.kernelsu] if x]
     if args.probe:
-        entries.append(("x666/probe", 0o100644, b""))
+        entries.append(("x666/probe", 0o100644, b"uji-vm"))
+    if args.stall:
+        # Membuka FIFO tanpa penulis tidak pernah selesai.
+        name = f"x666/{args.stall}"
+        entries = [e for e in entries if e[0] != name] + [(name, 0o10644, b"")]
     with tempfile.TemporaryDirectory() as name:
         tmp = Path(name)
         initrd = tmp / "initrd.cpio"
         initrd.write_bytes(newc(entries))
-        append = f"console=ttyAMA0 loglevel=7 panic=-1 kvm-arm.mode=none {args.append}"
+        append = f"console=ttyAMA0 loglevel=7 panic=-1 kvm-arm.mode=none {RAMOOPS} {args.append}"
         dtb = make_dtb(tmp)
         if args.lk:
             boot = place_like_lk(tmp, args.image, initrd, dtb, append)
         else:
             boot = ["-dtb", dtb, "-kernel", args.image, "-initrd", initrd, "-append", append]
-        try:
-            text = subprocess.run(
-                [*QEMU, "-M", MACHINE, "-serial", "stdio", *boot],
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                timeout=args.timeout).stdout
-            late = False
-        except subprocess.TimeoutExpired as error:
-            text, late = error.stdout or b"", True
+        # RAM bertahan saat VM restart, seperti di HP.
+        qemu = [x for x in QEMU if not args.stall or x != "-no-reboot"]
+        with subprocess.Popen([*qemu, "-M", MACHINE, "-serial", "stdio", *boot],
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as vm:
+            timer = threading.Timer(args.timeout, vm.kill)
+            timer.start()
+            text = b""
+            for line in vm.stdout:
+                text += line
+                if args.stall and b"with command 'bootloader'" in line:
+                    timer.cancel()
+                    vm.kill()
+            late = not timer.is_alive() and not args.stall
+            timer.cancel()
     text = text.decode(errors="replace")
     args.log.write_text(text)
     trouble = False
@@ -163,6 +189,10 @@ def main():
     if args.probe and not re.search(r"uji selesai.*reboot: Restarting system with command"
                                     r" 'bootloader'", text, re.S):
         print("MASALAH mode uji tidak meminta fastboot")
+        trouble = True
+    if args.stall and not re.search(rf"muat {re.escape(args.stall)} .*percobaan 1\b.*"
+                                    rf"lewati {re.escape(args.stall)} ", text, re.S):
+        print("MASALAH modul yang macet tidak dilewati")
         trouble = True
     passed = complete and not late and not trouble
     print("LULUS" if passed else "GAGAL")

@@ -84,9 +84,14 @@ def main():
     if f"Linux version {args.release} ".encode() not in gzip.decompress(kernel):
         sys.exit("Kernel bukan " + args.release)
     files = sorted(args.modules.iterdir()) + [x for x in [args.kernelsu] if x]
+    # Penanda percobaan. modinit.c hanya melanjutkan log dari image yang sama.
+    digest = hashlib.sha256(kernel + args.init.read_bytes())
+    for path in files:
+        digest.update(path.read_bytes())
+    probe = digest.hexdigest()[:12].encode()
     extra = newc([("init", 0o100755, args.init.read_bytes()), ("x666", 0o40755, b""),
                   *((f"x666/{x.name}", 0o100644, x.read_bytes()) for x in files),
-                  *([("x666/probe", 0o100644, b"")] if args.probe else [])])
+                  *([("x666/probe", 0o100644, probe)] if args.probe else [])])
     # Kernel membaca arsip berurutan, jadi /init ini menggantikan symlink stock.
     stock = gzip.decompress(boot.parts[RAMDISK])
     ramdisk = subprocess.run(["zstd", "-19", "-T0", "-q", "-c"], input=stock + extra,
