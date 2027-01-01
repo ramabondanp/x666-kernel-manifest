@@ -20,6 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "image"))
+import recovery  # noqa: E402
 from pack import DTB, KERNEL, RAMDISK, load_boot  # noqa: E402
 
 NEEDED = ("MODVERSIONS", "CFI_CLANG", "SHADOW_CALL_STACK", "PSTORE_CONSOLE",
@@ -131,6 +132,11 @@ def audit(args, path, report):
     raw = subprocess.run(["zstd", "-dc"], input=boot.parts[RAMDISK], check=True,
                          stdout=subprocess.PIPE).stdout
     files = cpio(raw)
+    if "x666/recovery" in files and stock_path:
+        # Hanya perubahan untuk uji recovery yang boleh ada, dengan isi yang sama.
+        firmware = Path(os.environ["STOCK_TOUCH_FW"]).read_bytes()
+        changed = recovery.entries(gzip.decompress(stock.parts[RAMDISK]), firmware)
+        stock_files.update((name, (mode, data)) for name, mode, data in changed)
     wrong += [f"berkas stock berubah: {n}" for n, v in stock_files.items()
               if n != "init" and files.get(n) != v]
     wrong += [f"berkas tambahan: {n}" for n in files
@@ -180,7 +186,8 @@ def audit(args, path, report):
     if kernelsu or "-ksu" in path.name:
         report.check("KernelSU", check_kernelsu(args, kernelsu, release, have_kernel))
     report.check("mode uji sesuai nama image", []
-                 if ("x666/probe" in files) == image_name.endswith("-probe.img")
+                 if ("x666/probe" in files) == image_name.endswith(("-probe.img", "-recovery.img"))
+                 and ("x666/recovery" in files) == image_name.endswith("-recovery.img")
                  else ["penanda uji salah"])
     report.check("vermagic modul", magic)
     report.check(f"simbol tersedia saat modul dimuat ({imports} impor)", missing)

@@ -2,7 +2,8 @@
 
 [Rencana](PLAN.md) · [Status](STATUS.md) · [Bootloader](BOOTLOADER.md)
 
-**Pakai hanya image berakhiran `-probe`.** Image ini tidak menjalankan Android
+**Pakai hanya image berakhiran `-probe`, atau `-recovery` dengan
+[prosedurnya sendiri](RECOVERY.md).** Image `-probe` tidak menjalankan Android
 dan tidak me-mount partisi apa pun, jadi `userdata` tidak disentuh. Image 6.6
 lainnya belum boleh dipasang.
 

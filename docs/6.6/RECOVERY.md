@@ -1,0 +1,56 @@
+# Uji hardware lewat recovery (K4)
+
+[Rencana](PLAN.md) · [Status](STATUS.md) · [Uji boot pertama](FLASH.md)
+
+Image berakhiran `-recovery` menjalankan recovery bawaan dengan kernel 6.6.
+Recovery memakai layar, sentuh, tombol dan USB tanpa GPU dan tanpa membuka
+`userdata`, jadi cocok untuk langkah pertama K4. **Android tidak dijalankan.**
+
+## Perlindungan data
+
+- Sebelum recovery berjalan, loader mengunci eMMC dan semua partisinya menjadi
+  baca-saja. Bila ada yang gagal dikunci, recovery tidak dijalankan.
+- Di VM, menu hapus data dipilih dengan sengaja. Kernel menolaknya dan isi disk
+  tidak berubah. **Tetap jangan memilihnya di HP.**
+- Jangan menjalankan `blockdev --setrw` atau menulis partisi lewat adb. Akses
+  root bisa membuka kunci itu.
+
+Image ini memberi adb akses root dan membuat SELinux permisif. Pakai hanya
+untuk uji, lalu pasang kembali `boot` 4.19.
+
+## Jalankan
+
+Siapkan seperti di [uji boot pertama](FLASH.md#siapkan), lalu:
+
+```bash
+adb reboot bootloader
+fastboot flash boot_a boot-x666-recovery.img
+fastboot reboot
+```
+
+HP restart sekali lagi dengan sendirinya untuk masuk ke mode recovery. Setelah
+menu tampil, biarkan kabel USB terpasang dan jalankan:
+
+```bash
+adb devices
+adb shell sh /x666/laporan.sh > laporan.txt
+```
+
+Skrip itu meminta layar disentuh dan tombol volume ditekan selama 15 detik.
+Geser naik turun saja. Geseran ke samping dan tombol daya berarti memilih menu.
+Jangan pilih apa pun.
+
+Enam menit sejak recovery dimulai, HP menyimpan log lewat crash yang disengaja,
+restart, lalu masuk fastboot sendiri. Ambil log seperti di
+[uji boot pertama](FLASH.md#ambil-log).
+
+| Yang terlihat | Artinya |
+|---|---|
+| Menu tampil dan adb terbaca | Layar dan USB bekerja |
+| Menu tampil, adb tidak terbaca | Masalah di USB. Log dari fastboot tetap berguna |
+| Logo atau layar gelap, adb terbaca | Masalah di layar. Tetap ambil laporan |
+| Langsung ke fastboot setelah sekitar 3 menit | Partisi tidak bisa dikunci atau kernel crash |
+| Restart terus tanpa henti | Masuk fastboot dengan tombol, lalu pasang `boot` 4.19 |
+
+`laporan.txt` dan log bisa memuat nomor perangkat, jadi jangan dimasukkan ke
+repo.

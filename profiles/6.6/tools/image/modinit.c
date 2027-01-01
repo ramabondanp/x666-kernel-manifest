@@ -26,8 +26,15 @@
  * dikumpulkan di pmsg dan dicetak ulang ke log, karena kernel 4.19 menaruh
  * pmsg di alamat lain dan tidak bisa membacanya. Setelah MAX_TRY percobaan, HP
  * langsung ke fastboot.
+ *
+ * Bila /x666/recovery juga ada, recovery dari ramdisk dijalankan setelah modul
+ * dimuat. Semua partisi eMMC dikunci baca-saja dulu. LK meminta boot Android
+ * lewat cmdline, jadi pada boot biasa HP di-restart ke mode recovery. Satu
+ * proses tetap tinggal untuk mencatat status dan mengakhiri uji. Lamanya dalam
+ * detik ditulis di /x666/recovery.
  */
 #include <linux/elf.h>
+#include <linux/fs.h>
 #include <linux/reboot.h>
 
 #define MNT_DETACH 2
@@ -87,6 +94,10 @@ static char *find(char *text, const char *key)
 }
 
 static int probing, tries;
+/* Cukup muat modul yang diperlukan untuk restart. */
+static int to_reboot;
+/* Partisi sudah dikunci dan recovery boleh berjalan. */
+static int ready;
 /* Selama berkas ini terbuka, CPU hanya memakai WFI. */
 static int idle_hold = -1;
 /* Catatan semua percobaan sebelumnya. */
@@ -97,7 +108,7 @@ static char skipped[1024] = ",";
 static volatile int *progress;
 
 /* Buat simpul perangkat dari nomor "mayor:minor" di sysfs. */
-static int node(const char *dev, const char *path)
+static int node(const char *dev, const char *path, mode_t type)
 {
 	char id[32];
 	int fd = open(dev, O_RDONLY), len;
@@ -115,7 +126,7 @@ static int node(const char *dev, const char *path)
 	major = atoi(id);
 	minor = atoi(strchr(id, ':') + 1);
 	/* makedev dari nolibc memotong minor di atas 255. */
-	if (mknod(path, S_IFCHR | 0600,
+	if (mknod(path, type | 0600,
 		  (minor & 0xff) | major << 8 | (minor & ~0xffU) << 12))
 		return -errno;
 	return 0;
@@ -127,7 +138,7 @@ static void hold_idle(void)
 	int limit = 2, ret;
 
 	mount("sysfs", "/sys", "sysfs", 0, 0);
-	ret = node(LATENCY, path);
+	ret = node(LATENCY, path, S_IFCHR);
 	umount2("/sys", MNT_DETACH);
 	if (!ret) {
 		idle_hold = open(path, O_RDWR);
@@ -195,7 +206,8 @@ static void load_all(void)
 				idle_hold = -1;
 			}
 			/* Modul berikutnya tidak perlu untuk restart ke fastboot. */
-			if (tries >= MAX_TRY && !strcmp(name, "syscon-reboot-mode.ko"))
+			if ((to_reboot || tries >= MAX_TRY) &&
+			    !strcmp(name, "syscon-reboot-mode.ko"))
 				return;
 			continue;
 		}
@@ -345,7 +357,7 @@ static void load_kernelsu(void)
 /* Salin berkas kecil ke log, satu catatan per baris. */
 static void show(const char *path)
 {
-	static char buf[4096];
+	static char buf[65536];
 	char *line = buf, *end;
 	int fd = open(path, O_RDONLY), got;
 
@@ -421,7 +433,10 @@ static void resume(const char *id)
 	len = slurp(PSTORE "console-ramoops-0", log, sizeof(log));
 	at = last(old, mark);
 	again = !!at;
-	if (again) {
+	if (!again && last(old, done)) {
+		/* Log recovery bisa menimpa catatan percobaan di pmsg. */
+		tries = MAX_TRY;
+	} else if (again) {
 		at += strlen(mark);
 		tries = atoi(at);
 		at = strchr(at, ',');
@@ -492,7 +507,7 @@ static int wanted(int level, char *text)
 		return !find(text, "x666-init: | ");
 	/* Urutan saat driver layar mengambil alih dari bootloader. */
 	if (level <= 6 && (find(text, "SMI]") || find(text, "smi init") ||
-			   find(text, "_first_enable") || find(text, "x666 ")))
+			   find(text, "_first_enable")))
 		return 1;
 	if (level > 4 && !(find(text, "returned -") && !find(text, "returned -517")))
 		return 0;
@@ -619,7 +634,7 @@ static void probe_start(void)
 	mount("debugfs", "/sys/kernel/debug", "debugfs", 0, 0);
 	/* Catat juga setiap probe, supaya driver yang macet diketahui. */
 	put("/proc/sys/kernel/printk", "8 4 1 8\n");
-	node("/sys/class/pmsg/pmsg0/dev", "/dev/pmsg0");
+	node("/sys/class/pmsg/pmsg0/dev", "/dev/pmsg0", S_IFCHR);
 	slurp(DIR "probe", probe_id, sizeof(probe_id));
 	probing = 1;
 	record_log();
@@ -631,6 +646,7 @@ static void probe_start(void)
 static void recall(void)
 {
 	char *line = find(history, MARK), *end;
+	int i;
 
 	if (!line)
 		return;
@@ -639,6 +655,10 @@ static void recall(void)
 		*end = 0;
 		if (strlen(line) > 200)
 			line[200] = 0;
+		/* Catatan logd di pmsg berbentuk biner. */
+		for (i = 0; line[i]; i++)
+			if (line[i] < ' ' || line[i] > '~')
+				line[i] = '.';
 		if (*line)
 			say("<5>", "| ", line, 0);
 	}
@@ -678,23 +698,171 @@ static void probe(void)
 	restart("bootloader");
 }
 
+/* Setelah crash, LK meminta boot Android lagi. Uji yang selesai tidak diulang. */
+static int finished(void)
+{
+	char done[64] = MARK " ";
+
+	mount("sysfs", "/sys", "sysfs", 0, 0);
+	mount("pstore", PSTORE, "pstore", 0, 0);
+	slurp(DIR "probe", probe_id, sizeof(probe_id));
+	strlcat(done, probe_id, sizeof(done));
+	strlcat(done, FINISHED, sizeof(done));
+	slurp(PSTORE "pmsg-ramoops-0", history, sizeof(history));
+	return !!last(history, done);
+}
+
+/* LK menambah tanda ini ke cmdline hanya saat meminta boot Android. */
+static int normal_boot(void)
+{
+	static char cmdline[8192];
+
+	slurp("/proc/cmdline", cmdline, sizeof(cmdline));
+	return !!find(cmdline, "androidboot.force_normal_boot=1");
+}
+
+/*
+ * Kunci eMMC dan semua partisinya, supaya menu hapus data di recovery ditolak
+ * kernel. Kembalikan jumlah yang terkunci bila userdata termasuk di dalamnya.
+ */
+static int lock_storage(void)
+{
+	static const char path[] = "/dev/x666-block";
+	static char entries[8192], event[1024];
+	int wait, fd, got, at, locked, userdata, on = 1;
+	struct linux_dirent64 *entry;
+	char name[128];
+
+	/* eMMC dikenali di latar belakang. */
+	for (wait = 0; wait < 20; wait++, sleep(1)) {
+		locked = userdata = 0;
+		fd = open("/sys/class/block", O_RDONLY | O_DIRECTORY);
+		while (fd >= 0 && (got = getdents64(fd, (void *)entries, sizeof(entries))) > 0) {
+			for (at = 0; at < got; at += entry->d_reclen) {
+				int dev;
+
+				entry = (void *)(entries + at);
+				if (strncmp(entry->d_name, "mmcblk", 6))
+					continue;
+				strlcpy(name, "/sys/class/block/", sizeof(name));
+				strlcat(name, entry->d_name, sizeof(name));
+				strlcat(name, "/uevent", sizeof(name));
+				slurp(name, event, sizeof(event));
+				name[strlen(name) - 6] = 0;
+				strlcat(name, "dev", sizeof(name));
+				unlink(path);
+				if (node(name, path, S_IFBLK))
+					return -1;
+				dev = open(path, O_RDONLY);
+				if (dev < 0 || ioctl(dev, BLKROSET, &on)) {
+					say("<3>", "tidak terkunci ", entry->d_name, -errno);
+					return -1;
+				}
+				close(dev);
+				locked++;
+				if (find(event, "PARTNAME=userdata\n"))
+					userdata = 1;
+			}
+		}
+		if (fd >= 0)
+			close(fd);
+		unlink(path);
+		if (userdata)
+			return locked;
+	}
+	return -1;
+}
+
+/* Catat keadaan perangkat ke log, lalu simpan log lewat crash. */
+static void end_test(void)
+{
+	mount("proc", "/proc", "proc", 0, 0);
+	mount("sysfs", "/sys", "sysfs", 0, 0);
+	mount("debugfs", "/sys/kernel/debug", "debugfs", 0, 0);
+	/* init Android membatasi lagi laju pesan dari userspace. */
+	put(RATELIMIT, "on\n");
+	show("/proc/partitions");
+	show("/sys/class/power_supply/battery/capacity");
+	show("/sys/class/power_supply/battery/temp");
+	show("/proc/bus/input/devices");
+	show("/sys/class/udc/musb-hdrc/state");
+	show("/sys/kernel/debug/dri/0/state");
+	show("/sys/kernel/debug/devices_deferred");
+	show("/tmp/recovery.log");
+	summarize();
+	finish();
+	say("<5>", "uji selesai, simpan log lewat crash", "", 0);
+	sleep(2);
+	put("/proc/sysrq-trigger", "c");
+	sleep(5);
+	restart("bootloader");
+}
+
+/* Jalankan recovery di proses pemanggil. Kembali bila tidak aman. */
+static void start_recovery(void)
+{
+	char text[16];
+	int locked, limit, i;
+
+	*progress = -1;
+	put("/proc/sys/kernel/printk", "7 4 1 7\n");
+	if (tries >= MAX_TRY)
+		return;
+	recall();
+	slurp(DIR "recovery", text, sizeof(text));
+	limit = atoi(text);
+	locked = lock_storage();
+	say(locked < 0 ? "<3>" : "<5>", "partisi dikunci", "", locked);
+	if (locked < 0)
+		return;
+	if (!fork()) {
+		for (i = 0; i < limit; i += 30) {
+			say("<5>", "recovery berjalan", "", i);
+			/*
+			 * adbd juga menulis ke pmsg dan bisa menimpa penanda.
+			 * Crash sejak titik ini langsung berakhir di fastboot.
+			 */
+			finish();
+			sleep(30);
+		}
+		end_test();
+	}
+	umount2("/sys/kernel/debug", MNT_DETACH);
+	umount2(PSTORE, MNT_DETACH);
+	umount2("/sys", MNT_DETACH);
+	ready = 1;
+}
+
 int main(int argc __attribute__((unused)), char **argv, char **envp)
 {
 	static const char *const init = "/system/bin/init";
 	struct stat st;
+	int recovery, android;
 
 	mknod("/dev/kmsg", S_IFCHR | 0600, makedev(1, 11));
-	kmsg = open("/dev/kmsg", O_WRONLY);
+	kmsg = open("/dev/kmsg", O_WRONLY | O_CLOEXEC);
 	/* Tanpa ini kernel membuang sebagian besar baris di bawah. */
 	mount("proc", "/proc", "proc", 0, 0);
 	put(RATELIMIT, "on\n");
 	hold_idle();
-	if (!stat(DIR "probe", &st))
+	recovery = !stat(DIR "recovery", &st);
+	android = recovery && normal_boot();
+	if (android) {
+		to_reboot = 1;
+		say("<5>", "boot biasa, pindah ke recovery", "", 0);
+	} else if (!stat(DIR "probe", &st)) {
 		probe_start();
+	}
 	load_all();
-	if (tries < MAX_TRY)
+	if (android) {
+		sleep(1);
+		restart(finished() ? "bootloader" : "recovery");
+	}
+	if (recovery)
+		start_recovery();
+	else if (tries < MAX_TRY)
 		load_kernelsu();
-	if (probing) {
+	if (probing && (!recovery || tries >= MAX_TRY || !ready)) {
 		probe();
 		say("<0>", "restart ditolak", "", -errno);
 		for (;;)

@@ -57,6 +57,9 @@ Hasilnya ada di `out-6.6/image`:
 
 - `boot-x666-6.6.img` tanpa KernelSU.
 - `boot-x666-6.6-ksu.img` dengan KernelSU sebagai modul.
+- `boot-x666-6.6-ksu-probe.img` untuk [uji boot pertama](FLASH.md).
+- `boot-x666-6.6-recovery.img` untuk [uji hardware](RECOVERY.md). Dibuat bila
+  `STOCK_TOUCH_FW` menunjuk ke `vendor/firmware/hdl_firmware.img` dari dump stock.
 
 ## Cara image bekerja
 
@@ -83,6 +86,18 @@ python3 "$P/tools/vm/load.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/init 
 `--lk` memakai alamat muat [bootloader X666](BOOTLOADER.md). Tambahkan `--probe`
 untuk menguji image uji boot. `--probe --stall mtk-kpd.ko` membuat satu modul
 macet dan memastikan boot berikutnya melewatinya.
+
+Image `-recovery` dijalankan utuh dengan layar, tombol dan eMMC tiruan. Uji ini
+juga memilih menu hapus data dan memastikan isi disk tidak berubah:
+
+```bash
+"$P/tools/vm/modules.sh" $O/lab $O/vm-modules
+python3 "$P/tools/vm/recovery.py" $O/image/boot-x666-6.6-recovery.img $O/vm-modules \
+    --log recovery.log --screen menu.ppm
+```
+
+`--normal` memastikan boot biasa dialihkan ke mode recovery. Tambahkan
+`--finished` untuk memastikan uji yang sudah selesai berakhir di fastboot.
 
 Uji umum memakai kernel VM dan alat yang sama dengan
 [4.19](../4.19/TESTING.md#lapis-4-qemu):

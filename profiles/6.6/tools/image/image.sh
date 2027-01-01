@@ -42,3 +42,5 @@ pack() {
 pack ""
 pack -ksu --kernelsu "$out/ksu/kernelsu.ko"
 pack -ksu-probe --kernelsu "$out/ksu/kernelsu.ko" --probe
+# Uji hardware lewat recovery. Firmware sentuh diambil dari vendor stock.
+[[ -z ${STOCK_TOUCH_FW:-} ]] || pack -recovery --recovery "$STOCK_TOUCH_FW"

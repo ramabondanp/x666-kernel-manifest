@@ -93,6 +93,12 @@ tegangan dan suhu stock diport dan diuji seperti di 4.19.
   supaya kunci dan data lama tidak tersentuh.
 - Periksa kecocokan dengan ATF, TEE, SSPM, MCUPM, SPM dan SCP lama.
 
+### K4 — layar, sentuh, USB dan data
+
+- Uji dulu lewat [recovery bawaan](RECOVERY.md) dengan semua partisi terkunci.
+- Jalankan Android hanya setelah layar, sentuh, tombol dan USB terbukti, dan
+  setelah ada cara memeriksa kunci enkripsi tanpa menulis ke `userdata`.
+
 ## Driver X666 yang diport ulang
 
 | Driver | Basis |

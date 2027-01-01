@@ -16,6 +16,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import recovery
+
 KERNEL, RAMDISK, DTB = 0, 1, 4
 SIZES = {KERNEL: 8, RAMDISK: 16, DTB: 1648}
 
@@ -67,6 +69,8 @@ def main():
     parser.add_argument("--kernelsu", type=Path, help="kernelsu.ko untuk varian -ksu")
     parser.add_argument("--probe", action="store_true",
                         help="uji kernel tanpa menjalankan Android")
+    parser.add_argument("--recovery", type=Path, metavar="HDL_FIRMWARE",
+                        help="uji hardware lewat recovery, dengan firmware layar sentuh stock")
     args = parser.parse_args()
 
     repack = load_boot()
@@ -85,15 +89,17 @@ def main():
         sys.exit("Kernel bukan " + args.release)
     files = sorted(args.modules.iterdir()) + [x for x in [args.kernelsu] if x]
     # Penanda percobaan. modinit.c hanya melanjutkan log dari image yang sama.
-    digest = hashlib.sha256(kernel + args.init.read_bytes())
+    digest = hashlib.sha256(kernel + args.init.read_bytes() + bytes([bool(args.recovery)]))
     for path in files:
         digest.update(path.read_bytes())
     probe = digest.hexdigest()[:12].encode()
+    stock = gzip.decompress(boot.parts[RAMDISK])
     extra = newc([("init", 0o100755, args.init.read_bytes()), ("x666", 0o40755, b""),
                   *((f"x666/{x.name}", 0o100644, x.read_bytes()) for x in files),
-                  *([("x666/probe", 0o100644, probe)] if args.probe else [])])
+                  *([("x666/probe", 0o100644, probe)] if args.probe or args.recovery else []),
+                  *(recovery.entries(stock, args.recovery.read_bytes()) if args.recovery
+                    else [])])
     # Kernel membaca arsip berurutan, jadi /init ini menggantikan symlink stock.
-    stock = gzip.decompress(boot.parts[RAMDISK])
     ramdisk = subprocess.run(["zstd", "-19", "-T0", "-q", "-c"], input=stock + extra,
                              stdout=subprocess.PIPE, check=True).stdout
 
