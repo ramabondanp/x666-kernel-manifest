@@ -78,8 +78,9 @@ cadangan yang sudah [diuji di HP](#uji-di-hp), dengan batas baterai 2 A.
 Image `1504` menambah [sembilan perubahan MMC](SOURCES.md#mmc) dari cabang
 `mmc-backport`, belum digabungkan ke `main`. Semua uji VM lulus dengan LTO dan
 KASAN, termasuk exFAT dan [uji MMC](TESTING.md#lapis-4-qemu). Controller MSDC
-tidak ada di VM, jadi boot, DMA dan [kecepatan baca](TESTING.md#kecepatan-baca-emmc)
-di HP **NOT RUN**. MD5 `9b417836d8d60bcb90b31944dfb152bc`.
+tidak ada di VM. Di HP [boot dan eMMC bekerja](#uji-di-hp), tetapi
+[kecepatan baca](TESTING.md#kecepatan-baca-emmc) belum dibandingkan dengan
+`2202` dan suspend **NOT RUN**. MD5 `9b417836d8d60bcb90b31944dfb152bc`.
 
 Image `2202` menambah [EROFS](SOURCES.md#erofs) dan lima opsi config yang
 diminta Android 16 dan 17. Kernelnya sudah digabungkan ke
@@ -141,6 +142,7 @@ Matikan umount modul untuk aplikasi itu di manager.
 | `b6d1fa451` dengan KernelSU | Boot selesai dan `/data` terpasang. Wi-Fi gagal: `wlan: probe of 18000000.wifi failed with error -16`. Kedua SIM aktif di LTE. Kamera dan suara aman menurut pengguna. Sidik jari 4 diterima dan 0 ditolak. Layar mati 3 menit tanpa USB dengan suspend 30,8 detik, bangun normal. 0 timeout eMMC dan 0 galat I/O, satu `WARNING` dari uclamp. ESS dimatikan lewat `/proc/mtkfb`, kecerahan tidak lagi mengikuti isi layar menurut pengguna. Panggilan, data seluler, pengisian, Bluetooth, GPS dan suspend lama **NOT RUN** |
 | `3fca1cb20` dengan KernelSU | Wi-Fi menyala dan tersambung di 5200 MHz, 390 sampai 433 Mbps, RSSI -34. Galat probe dan `WARNING` uclamp tidak muncul selama 2 menit. Ping ke router kehilangan 6 sampai 8% dari 80 dan 120 paket dengan Bluetooth menyala, sedangkan PC pada jaringan yang sama 0% ke internet. `TxFail` dan `TxTimeOut` 0. Pada uji ulang pengguna, 0% hilang dengan Bluetooth menyala maupun mati. Penyebab hasil pertama tidak diketahui. 0 timeout eMMC. ESS sejak boot dan fungsi lain **NOT RUN** |
 | `d85960881` dengan KernelSU | Image `2202` di Android 16: menyala 1 hari 2 jam 48 menit tanpa crash, boot ulang normal. `erofs` dan `exfat` terdaftar. Root KernelSU, Wi-Fi 433 Mbps dan dua SIM LTE bekerja. Baterai 32 sampai 33 °C saat mengisi lewat USB, 0 galat eMMC di log yang diperiksa. Suspend 4693 kali berhasil dan 2978 kali gagal karena [lalu lintas jaringan](#suspend-sering-batal). Ada [11 WARNING saat boot](#warning-saat-boot). Suara panggilan, kamera, GPS, Bluetooth, SD exFAT dan PD 3 A **NOT RUN** |
+| `54f6699cd` dengan KernelSU | Image `1504` di Android 16: boot normal, eMMC Samsung DV6DBB berjalan di HS400 dengan CQE. Selama sekitar 9 menit tidak ada timeout CQE, pemulihan atau galat I/O. Delapan berkas 128 MB yang ditulis paralel cocok SHA-256-nya. Wi-Fi 433 Mbps, dua SIM LTE dan root KernelSU bekerja, dua kamera terdeteksi. 11 WARNING saat boot, jumlahnya sama seperti `2202`. Baca acak 4K: median 184 sampai 188 µs, p99 450 sampai 501 µs. Baca berurutan tidak stabil, 97 sampai 212 MB/s, penyebabnya belum diketahui. Layar redup dan pembanding `2202` **NOT RUN**, jadi perubahan kecepatan belum terbukti. Suspend, kartu SD, discard, foto, panggilan, Bluetooth, GPS dan PD 3 A **NOT RUN** |
 
 ### Modul Wi-Fi dan Bluetooth ditolak
 
