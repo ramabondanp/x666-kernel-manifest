@@ -18,6 +18,7 @@ from pathlib import Path
 TESTS = ["anon_vma", "binder", "bpf array", "swap zram", "zram lz4",
          "ext4", "f2fs", "f2fs opsi data"]
 EXFAT_TESTS = ["exfat", "exfat berkas", "exfat rusak"]
+MMC_TESTS = ["mmc kartu", "mmc pulih", "mmc beban error"]
 EROFS_TESTS = ["erofs polos", "erofs lz4", "erofs lz4 64K", "erofs tolak"]
 EROFS_LAST_TESTS = ["erofs lz4 lama", "erofs tanpa cache", "erofs readahead"]
 KSU_TESTS = ["ksu driver", "ksu tolak", "ksu tolak sistem", "ksu izinkan",
@@ -53,7 +54,7 @@ def make_initrd(tmp, policy=None):
     here = Path(__file__).parent
     subprocess.run(["aarch64-linux-gnu-gcc", "-static", "-O2", "-Wall",
                     "-o", root / "init", here / "init.c", here / "ksu.c",
-                    here / "erofs.c"],
+                    here / "erofs.c", here / "mmc.c"],
                    check=True)
     files = b"init\n"
     if policy:
@@ -166,6 +167,8 @@ def main():
                         help="hanya uji exFAT")
     parser.add_argument("--erofs", action="store_true",
                         help="hanya uji EROFS, perlu mkfs.erofs dan root")
+    parser.add_argument("--mmc", action="store_true",
+                        help="hanya uji kartu SD, lihat mmc.config")
     parser.add_argument("--part", type=int, nargs=2, metavar=("I", "N"),
                         default=(0, 1),
                         help="dengan --exfat atau --erofs: bagian I dari N, mulai dari 0")
@@ -184,9 +187,10 @@ def main():
                "-serial", "stdio", "-no-reboot", "-kernel", args.image,
                "-initrd", str(make_initrd(tmp, args.policy)), "-append",
                "console=ttyAMA0 rdinit=/init panic=-1 loglevel=7" +
-               (" -- ksu" if args.ksu else " -- exfat:%d/%d" % tuple(args.part)
-                if args.exfat else " -- erofs:%d/%d" % tuple(args.part)
-                if args.erofs else "")]
+               (" -- ksu" if args.ksu else " -- mmc" if args.mmc
+                else " -- exfat:%d/%d" % tuple(args.part) if args.exfat
+                else " -- erofs:%d/%d" % tuple(args.part) if args.erofs
+                else "")]
         # virtio-mmio dipasang dari slot terakhir, jadi disk pertama = vda.
         disks = (make_erofs(tmp)[::-1] if args.erofs else
                  [make_disk(tmp, kind) for kind in
@@ -194,6 +198,13 @@ def main():
         for i, disk in enumerate(disks):
             cmd += ["-drive", f"if=none,format=raw,id=d{i},file={disk}",
                     "-device", f"virtio-blk-device,drive=d{i}"]
+        if args.mmc:
+            card = tmp / "sd"
+            with card.open("wb") as out:
+                os.truncate(out.fileno(), 128 << 20)
+            cmd += ["-device", "sdhci-pci", "-drive",
+                    f"if=none,format=raw,id=sd,file={card}",
+                    "-device", "sd-card,drive=sd"]
         try:
             done = subprocess.run(cmd, stdout=subprocess.PIPE,
                                   stderr=subprocess.STDOUT,
@@ -212,7 +223,8 @@ def main():
     for line in log.splitlines():
         if re.search(r"(INIT pid|UJI |KSU |INFO |SELESAI|batas waktu)", line):
             print(line)
-    tests = (KSU_TESTS if args.ksu else EXFAT_TESTS if args.exfat
+    tests = (KSU_TESTS if args.ksu else MMC_TESTS if args.mmc
+             else EXFAT_TESTS if args.exfat
              else EROFS_TESTS * (args.part[0] == 0) +
              EROFS_LAST_TESTS * (args.part[0] == args.part[1] - 1) +
              ["erofs rusak"] if args.erofs else TESTS)

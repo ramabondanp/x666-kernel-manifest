@@ -544,6 +544,8 @@ int main(int argc, char **argv)
 	result("pid 1", getpid() == 1);
 	if (argc > 1 && !strcmp(argv[argc - 1], "ksu"))
 		test_ksu();
+	else if (argc > 1 && !strcmp(argv[argc - 1], "mmc"))
+		test_mmc();
 	else if (argc > 1 && !strncmp(argv[argc - 1], "exfat", 5)) {
 		sscanf(argv[argc - 1], "exfat:%d/%d", &exfat_part,
 		       &exfat_parts);

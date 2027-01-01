@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Bangun Image untuk VM: build.sh KERNEL OUT [debug|ksu|lto]...
+# Bangun Image untuk VM: build.sh KERNEL OUT [debug|ksu|lto|mmc]...
 # Clang r383902 dan LD_LIBRARY_PATH-nya harus sudah ada di lingkungan.
 set -euo pipefail
 
