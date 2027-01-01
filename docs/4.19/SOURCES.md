@@ -86,6 +86,25 @@ dekompresi di tempat membutuhkannya.
 | xattr, ACL dan label SELinux | ✅ |
 | `ztailpacking`, `fragments`, `dedupe`, berkas per potongan, LZMA, DEFLATE | ❌ Mount ditolak |
 
+## MMC
+
+Diambil dari Linux, dipilih dari 656 commit MMC antara Agustus 2018 dan
+Desember 2026 yang jalurnya aktif di X666. Cabang kernel `mmc-backport`.
+
+| Commit Linux | Manfaat |
+|---|---|
+| `f2764e1f795c` | Jeda cek kesiapan eMMC pada antrean perintah turun dari sekitar 150 µs ke 2,35 µs. Diharapkan mempercepat baca acak kecil |
+| `43e5fee317f4`, `89bcd9a64b84` | Menunggu DMA berhenti sebelum reset, dengan batas waktu |
+| `cc5d16926006` | Interrupt sisa dibersihkan saat antrean dimatikan |
+| `ec54c0a20709` | Request lama tidak tertinggal bila persiapan DMA gagal |
+| `dac0fab3a9dd` | Transfer tidak lagi terpecah per 512 byte sampai reboot setelah satu error |
+| `901084c51a0a` | Flag host tidak lagi saling menimpa |
+| `85908c371a5a` | Perpindahan partisi menunggu pemulihan error selesai |
+| Nilai dari `88bd652b3c74` | Batas waktu baca antrean 1 detik, sebelumnya 100 ms seperti stock |
+
+Host Software Queue tidak dipakai karena eMMC sudah memakai CQE. Tuning HS400
+daring dan *enhanced strobe* tidak diaktifkan di DT stock.
+
 ## Donor driver
 
 Donor pada tabel berasal dari [Xiaomi_Kernel_OpenSource](https://github.com/MiCode/Xiaomi_Kernel_OpenSource).

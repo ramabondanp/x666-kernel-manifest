@@ -80,6 +80,18 @@ Uji amplifier, kamera dan sidik jari memakai kernel April 2023 dari HP, bukan da
 bit `HALT` masih aktif. Stock dan kernel ini harus menghapus `HALT`. Kode tanpa
 perbaikan wajib gagal. Register ditiru dengan memori biasa.
 
+### Kecepatan baca eMMC
+
+`tools/baca-emmc.c` mengukur latensi baca acak 4K dan kecepatan baca
+berurutan. Alat ini hanya membaca dan perlu root. Ukur kedua kernel tiga kali
+dengan layar menyala, tanpa aplikasi berat, lalu bandingkan mediannya:
+
+```bash
+adb push baca-emmc /data/local/tmp/
+adb shell su -c "chmod 755 /data/local/tmp/baca-emmc"
+adb shell su -c /data/local/tmp/baca-emmc
+```
+
 ### Perbedaan yang disengaja
 
 Pada driver flash, perbedaan yang disengaja memperbaiki kesalahan stock:
@@ -267,6 +279,20 @@ bila driver EROFS, pustaka LZ4, VFS, manajemen memori atau block layer berubah.
 | `erofs rusak` | 200 image yang dirusak acak tidak membuat kernel macet atau salah memori |
 
 Setiap image juga dibaca lima proses sekaligus sementara cache terus dibuang.
+
+Tambahkan `--mmc` untuk menguji inti MMC pada kartu SD QEMU. Kernelnya
+memerlukan `mmc.config`, misalnya `build.sh KERNEL out debug mmc`. Uji ini wajib
+bila `drivers/mmc/core` berubah. Driver MSDC dan antrean CQE **tidak ikut
+teruji** karena QEMU tidak meniru controller MediaTek.
+
+| Uji MMC | Yang diperiksa |
+|---|---|
+| `mmc kartu` | Tulis dan baca kembali 8 MB dengan `O_DIRECT` |
+| `mmc pulih` | 128 error tulis disuntikkan dan pulih. Setelah itu transfer besar tidak boleh tetap dipecah per 512 byte |
+| `mmc beban error` | Baca, tulis, flush dan discard dari empat proses sementara 5% transfer gagal. Isi harus tetap benar |
+
+Tanpa [perbaikan pemulihan](SOURCES.md#mmc), membaca 8 MB setelah error
+membutuhkan 16384 interrupt. Dengan perbaikan tetap 32.
 
 Peringatan kernel di log konsol juga dianggap gagal. Uji Rust Binder, GKI
 dan pemuat Single Boot dari proyek X6871 tidak berlaku.
