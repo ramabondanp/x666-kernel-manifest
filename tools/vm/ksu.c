@@ -74,11 +74,16 @@ static int run_su(uid_t uid, int allowed)
 
 static int copy_self(const char *path)
 {
-	int in = open("/init", O_RDONLY);
-	int out = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0755);
+	int in = open("/proc/self/exe", O_RDONLY), out;
+	struct stat self, old;
 	char buf[4096];
 	ssize_t len = 0;
 
+	/* Dengan --loader, program ini sudah berjalan dari /system/bin/init. */
+	if (!fstat(in, &self) && !stat(path, &old) && self.st_ino == old.st_ino &&
+	    self.st_dev == old.st_dev)
+		return !close(in);
+	out = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0755);
 	while (in >= 0 && out >= 0 && (len = read(in, buf, sizeof(buf))) > 0)
 		if (write(out, buf, len) != len)
 			return 0;

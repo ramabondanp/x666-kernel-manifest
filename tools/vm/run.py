@@ -50,18 +50,24 @@ def judge(log, tests):
     return problems
 
 
-def make_initrd(tmp, policy=None):
+def make_initrd(tmp, policy=None, loader=None, kernelsu=None):
+    """loader menjadi /init, memuat kernelsu, lalu menjalankan uji sebagai init."""
     root = tmp / "root"
-    root.mkdir()
+    target = "system/bin/init" if loader else "init"
+    (root / target).parent.mkdir(parents=True)
     here = Path(__file__).parent
     subprocess.run(["aarch64-linux-gnu-gcc", "-static", "-O2", "-Wall",
-                    "-o", root / "init", here / "init.c", here / "ksu.c",
+                    "-o", root / target, here / "init.c", here / "ksu.c",
                     here / "erofs.c", here / "mmc.c", here / "mem.c"],
                    check=True)
-    files = b"init\n"
     if policy:
         shutil.copyfile(policy, root / "policy")
-        files += b"policy\n"
+    if loader:
+        for name in ("dev", "proc", "sys", "x666"):
+            (root / name).mkdir()
+        shutil.copy(loader, root / "init")
+        shutil.copyfile(kernelsu, root / "x666/kernelsu.ko")
+    files = "".join(f"{x.relative_to(root)}\n" for x in sorted(root.rglob("*"))).encode()
     archive = tmp / "initrd"
     with archive.open("wb") as out:
         subprocess.run(["cpio", "-o", "-H", "newc", "--quiet"], cwd=root,
@@ -178,10 +184,15 @@ def main():
                         help="dengan --exfat atau --erofs: bagian I dari N, mulai dari 0")
     parser.add_argument("--policy",
                         help="dengan --ksu: precompiled_sepolicy dari dump")
+    parser.add_argument("--loader", type=Path,
+                        help="dengan --ksu dan --module: /init boot image 6.6")
+    parser.add_argument("--module", type=Path, help="kernelsu.ko untuk --loader")
     parser.add_argument("--timeout", type=int, default=600)
     args = parser.parse_args()
     if not 0 <= args.part[0] < args.part[1] <= 15:
         parser.error("bagian tidak valid")
+    if bool(args.loader) != bool(args.module) or args.loader and not args.ksu:
+        parser.error("--loader dan --module dipakai bersama --ksu")
 
     with tempfile.TemporaryDirectory() as name:
         tmp = Path(name)
@@ -189,7 +200,7 @@ def main():
                "-cpu", "cortex-a76", "-smp", "4", "-m", "512",
                "-nic", "none", "-display", "none", "-monitor", "none",
                "-serial", "stdio", "-no-reboot", "-kernel", args.image,
-               "-initrd", str(make_initrd(tmp, args.policy)), "-append",
+               "-initrd", str(make_initrd(tmp, args.policy, args.loader, args.module)), "-append",
                "console=ttyAMA0 rdinit=/init panic=-1 loglevel=7" +
                (" -- ksu" if args.ksu else " -- mmc" if args.mmc
                 else " -- mem" if args.mem

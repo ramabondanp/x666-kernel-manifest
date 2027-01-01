@@ -42,6 +42,8 @@ struct frozen_info { uint32_t pid, sync_recv, async_recv; };
 #define UJI_BINDER_FREEZE _IOW('b', 14, struct freeze_info)
 #define UJI_BINDER_GET_FROZEN_INFO _IOWR('b', 15, struct frozen_info)
 #define UJI_BR_FROZEN_REPLY _IO('r', 18)
+/* Kernel 6.6: panggilan satu arah diterima, tetapi tujuannya sedang beku. */
+#define UJI_BR_TRANSACTION_PENDING_FROZEN _IO('r', 20)
 
 static long advise(int pidfd, const struct iovec *vec, size_t count,
 		   int advice, unsigned int flags)
@@ -313,8 +315,12 @@ static int binder_io(int fd, void *out, size_t out_len, char *in, size_t in_len,
 		.write_size = out_len, .write_buffer = (uintptr_t)out,
 		.read_size = in_len, .read_buffer = (uintptr_t)in,
 	};
-	int ret = ioctl(fd, BINDER_WRITE_READ, &bwr);
+	int ret;
 
+	/* Pembekuan bisa memotong ioctl. libbinder juga mengulanginya. */
+	do {
+		ret = ioctl(fd, BINDER_WRITE_READ, &bwr);
+	} while (ret < 0 && errno == EINTR);
 	*got = bwr.read_consumed;
 	return ret;
 }
@@ -358,6 +364,8 @@ static int call(int fd, int oneway)
 		    find(buf, got, BR_FAILED_REPLY))
 			return 0;
 		if (find(buf, got, oneway ? BR_TRANSACTION_COMPLETE : BR_REPLY))
+			return 1;
+		if (oneway && find(buf, got, UJI_BR_TRANSACTION_PENDING_FROZEN))
 			return 1;
 		if (binder_io(fd, NULL, 0, buf, sizeof(buf), &got))
 			return 0;

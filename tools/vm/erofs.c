@@ -205,12 +205,15 @@ static int check_image(const char *dev, const char *options)
 	return !umount("/mnt") && ok;
 }
 
-/* Image dengan fitur yang belum didukung harus ditolak dengan rapi. */
+/*
+ * Image dengan fitur baru harus ditolak dengan rapi. Kernel yang mendukungnya
+ * harus membaca isinya dengan benar.
+ */
 static int check_rejected(const char *dev)
 {
 	if (!mount(dev, "/mnt", "erofs", MS_RDONLY, NULL)) {
 		umount("/mnt");
-		return 0;
+		return check_image(dev, NULL);
 	}
 	return errno == EINVAL;
 }
