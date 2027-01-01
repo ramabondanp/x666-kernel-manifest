@@ -186,6 +186,15 @@ def audit(args, path, report):
     report.check(f"simbol tersedia saat modul dimuat ({imports} impor)", missing)
     report.check("CRC simbol sama", crc_bad)
     report.check("tidak ada ekspor ganda", signed)
+    # modpost memilih salah satu bila driver asli dan tiruannya sama-sama dibangun.
+    owners = {}
+    for symbol, owner in built:
+        owners.setdefault(symbol, set()).add(owner)
+    report.check("tidak ada driver tiruan yang menggantikan driver asli", sorted(
+        f"{name}: {symbol} juga ada di {' '.join(sorted(owners[symbol] - {own}))}"
+        for name in load if re.search("dummy|stub", name)
+        for own in [name.replace("-", "_")]
+        for symbol in found[name][1] if len(owners.get(symbol, ())) > 1))
     report.check("lisensi modul", [f"{n}: {found[n][3].get('license')}" for n in load
                                    if "GPL" not in " ".join(found[n][3].get("license", []))])
     print(f"{len(load)} modul, {image_name} {hashlib.sha256(data).hexdigest()}")
