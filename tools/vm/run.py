@@ -19,6 +19,8 @@ TESTS = ["anon_vma", "binder", "bpf array", "swap zram", "zram lz4",
          "ext4", "f2fs", "f2fs opsi data"]
 EXFAT_TESTS = ["exfat", "exfat berkas", "exfat rusak"]
 MMC_TESTS = ["mmc kartu", "mmc pulih", "mmc beban error"]
+MEM_TESTS = ["mem swap", "mem pageout", "mem bersama", "mem balapan",
+             "mem beku", "mem swapoff"]
 EROFS_TESTS = ["erofs polos", "erofs lz4", "erofs lz4 64K", "erofs tolak"]
 EROFS_LAST_TESTS = ["erofs lz4 lama", "erofs tanpa cache", "erofs readahead"]
 KSU_TESTS = ["ksu driver", "ksu tolak", "ksu tolak sistem", "ksu izinkan",
@@ -54,7 +56,7 @@ def make_initrd(tmp, policy=None):
     here = Path(__file__).parent
     subprocess.run(["aarch64-linux-gnu-gcc", "-static", "-O2", "-Wall",
                     "-o", root / "init", here / "init.c", here / "ksu.c",
-                    here / "erofs.c", here / "mmc.c"],
+                    here / "erofs.c", here / "mmc.c", here / "mem.c"],
                    check=True)
     files = b"init\n"
     if policy:
@@ -169,6 +171,8 @@ def main():
                         help="hanya uji EROFS, perlu mkfs.erofs dan root")
     parser.add_argument("--mmc", action="store_true",
                         help="hanya uji kartu SD, lihat mmc.config")
+    parser.add_argument("--mem", action="store_true",
+                        help="hanya uji pemampatan dan pembekuan aplikasi")
     parser.add_argument("--part", type=int, nargs=2, metavar=("I", "N"),
                         default=(0, 1),
                         help="dengan --exfat atau --erofs: bagian I dari N, mulai dari 0")
@@ -188,6 +192,7 @@ def main():
                "-initrd", str(make_initrd(tmp, args.policy)), "-append",
                "console=ttyAMA0 rdinit=/init panic=-1 loglevel=7" +
                (" -- ksu" if args.ksu else " -- mmc" if args.mmc
+                else " -- mem" if args.mem
                 else " -- exfat:%d/%d" % tuple(args.part) if args.exfat
                 else " -- erofs:%d/%d" % tuple(args.part) if args.erofs
                 else "")]
@@ -224,6 +229,7 @@ def main():
         if re.search(r"(INIT pid|UJI |KSU |INFO |SELESAI|batas waktu)", line):
             print(line)
     tests = (KSU_TESTS if args.ksu else MMC_TESTS if args.mmc
+             else MEM_TESTS if args.mem
              else EXFAT_TESTS if args.exfat
              else EROFS_TESTS * (args.part[0] == 0) +
              EROFS_LAST_TESTS * (args.part[0] == args.part[1] - 1) +

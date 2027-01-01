@@ -294,6 +294,17 @@ teruji** karena QEMU tidak meniru controller MediaTek.
 Tanpa [perbaikan pemulihan](SOURCES.md#mmc), membaca 8 MB setelah error
 membutuhkan 16384 interrupt. Dengan perbaikan tetap 32.
 
+Tambahkan `--mem` untuk menguji pemampatan dan pembekuan aplikasi. Uji ini
+wajib bila manajemen memori, zram atau Binder berubah.
+
+| Uji memori | Yang diperiksa |
+|---|---|
+| `mem swap`, `mem swapoff` | Swap ke zram dinyalakan dan dimatikan |
+| `mem pageout` | 32 MB memori proses lain dipindah ke zram lewat `process_madvise` lalu dibaca kembali |
+| `mem bersama` | Halaman yang dipakai bersama setelah `fork` tidak ikut dikeluarkan |
+| `mem balapan` | Enam proses terus dimampatkan sambil menulis, `fork`, `munmap` dan keluar. Isi harus tetap benar |
+| `mem beku` | Urutan beku Android: Binder, lalu cgroup v2. Panggilan ke proses beku ditolak, pesan satu arah ditahan sampai dicairkan, dan pembekuan di tengah panggilan tidak merusak transaksi |
+
 Peringatan kernel di log konsol juga dianggap gagal. Uji Rust Binder, GKI
 dan pemuat Single Boot dari proyek X6871 tidak berlaku.
 
