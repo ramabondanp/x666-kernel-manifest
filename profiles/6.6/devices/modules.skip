@@ -7,3 +7,6 @@ mtk-lpm-dbg-common-v2
 usb_boost
 # MT6833 memakai mtk-lpm-legacy. Keduanya mengekspor simbol yang sama.
 mtk-lpm
+# Driver charger versi mainline. Memakai node yang sama dengan mt6360_pmu_chg,
+# tetapi tidak menyediakan perangkat charger yang dicari driver Type-C.
+mt6360_charger

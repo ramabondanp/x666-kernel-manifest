@@ -11,12 +11,17 @@
  * tidak diekspor, jadi alamatnya diisi dulu dari /proc/kallsyms seperti yang
  * dilakukan ksuinit.
  *
+ * Idle dalam CPU ditahan sampai mtk-lpm-plat dimuat. Modul itu meneruskan
+ * penahanan sampai firmware MCUPM siap. Tanpa itu HP beku saat semua CPU
+ * menganggur.
+ *
  * Bila /x666/probe ada, Android tidak dijalankan. Status perangkat dicatat di
  * log kernel, lalu HP masuk ke fastboot. Tidak ada partisi yang di-mount.
  *
  * Bila mode uji crash atau macet, boot berikutnya membaca log dari RAM dan
  * melewati modul yang sedang dimuat saat itu. Potongan log tiap percobaan
- * dikumpulkan di pmsg. Setelah MAX_TRY percobaan, HP langsung ke fastboot.
+ * dikumpulkan di pmsg dan dicetak ulang ke log, karena kernel 4.19 menaruh
+ * pmsg di alamat lain dan tidak bisa membacanya. Setelah MAX_TRY percobaan, HP langsung ke fastboot.
  */
 #include <linux/elf.h>
 #include <linux/reboot.h>
@@ -30,6 +35,8 @@
 #define PSTORE "/sys/fs/pstore/"
 
 #define DIR "/x666/"
+#define LPM_PLAT "mtk-lpm-plat-v1-legacy.ko"
+#define LATENCY "/sys/class/misc/cpu_dma_latency/dev"
 #define RATELIMIT "/proc/sys/kernel/printk_devkmsg"
 
 static int kmsg;
@@ -71,10 +78,57 @@ static char *find(char *text, const char *key)
 }
 
 static int probing, tries;
+/* Selama berkas ini terbuka, CPU hanya memakai WFI. */
+static int idle_hold = -1;
+/* Catatan semua percobaan sebelumnya. */
+static char history[80000];
 /* Modul yang dilewati, dipisah dan diapit koma. */
 static char skipped[1024] = ",";
 /* Urutan modul yang sedang dimuat. Dibaca proses pengawas. */
 static volatile int *progress;
+
+/* Buat simpul perangkat dari nomor "mayor:minor" di sysfs. */
+static int node(const char *dev, const char *path)
+{
+	char id[32];
+	int fd = open(dev, O_RDONLY), len;
+	unsigned int major, minor;
+
+	if (fd < 0)
+		return -errno;
+	len = read(fd, id, sizeof(id) - 1);
+	close(fd);
+	if (len <= 0)
+		return -EIO;
+	id[len] = 0;
+	if (!strchr(id, ':'))
+		return -EINVAL;
+	major = atoi(id);
+	minor = atoi(strchr(id, ':') + 1);
+	/* makedev dari nolibc memotong minor di atas 255. */
+	if (mknod(path, S_IFCHR | 0600,
+		  (minor & 0xff) | major << 8 | (minor & ~0xffU) << 12))
+		return -errno;
+	return 0;
+}
+
+static void hold_idle(void)
+{
+	static const char path[] = "/dev/x666-latency";
+	int limit = 2, ret;
+
+	mount("sysfs", "/sys", "sysfs", 0, 0);
+	ret = node(LATENCY, path);
+	umount2("/sys", MNT_DETACH);
+	if (!ret) {
+		idle_hold = open(path, O_RDWR);
+		if (idle_hold < 0 ||
+		    write(idle_hold, &limit, sizeof(limit)) != sizeof(limit))
+			ret = -errno;
+		unlink(path);
+	}
+	say(ret ? "<3>" : "<5>", "idle dalam ditahan", "", ret);
+}
 
 static int load(const char *name)
 {
@@ -111,6 +165,10 @@ static void load_all(void)
 		if (probing) {
 			char key[128] = ",";
 
+			/* Awal log bisa tertimpa, jadi ulangi sesekali. */
+			if (!((loaded + failed) % 50))
+				say("<5>", "dilewati ", skipped, tries);
+
 			strlcat(key, name, sizeof(key));
 			strlcat(key, ",", sizeof(key));
 			if (find(skipped, key)) {
@@ -123,6 +181,10 @@ static void load_all(void)
 		ret = load(name);
 		if (!ret || ret == -EEXIST) {
 			loaded++;
+			if (!strcmp(name, LPM_PLAT) && idle_hold >= 0) {
+				close(idle_hold);
+				idle_hold = -1;
+			}
 			/* Modul berikutnya tidak perlu untuk restart ke fastboot. */
 			if (tries >= MAX_TRY && !strcmp(name, "syscon-reboot-mode.ko"))
 				return;
@@ -335,14 +397,15 @@ static char *last(char *text, const char *key)
  */
 static void resume(const char *id)
 {
-	static char old[70000], log[300000];
+	static char log[300000];
+	char *old = history;
 	char mark[64] = MARK " ", *at, *end;
 	int fd, len, again;
 
 	strlcat(mark, id, sizeof(mark));
 	strlcat(mark, " coba ", sizeof(mark));
 	mount("pstore", PSTORE, "pstore", 0, 0);
-	slurp(PSTORE "pmsg-ramoops-0", old, sizeof(old));
+	slurp(PSTORE "pmsg-ramoops-0", history, sizeof(history));
 	len = slurp(PSTORE "console-ramoops-0", log, sizeof(log));
 	at = last(old, mark);
 	again = !!at;
@@ -374,6 +437,8 @@ static void resume(const char *id)
 	} else {
 		char path[] = PSTORE "dmesg-ramoops-0";
 
+		history[0] = 0;
+
 		/* Crash dari kernel lain hanya membingungkan. */
 		for (; path[sizeof(path) - 2] <= '9'; path[sizeof(path) - 2]++)
 			unlink(path);
@@ -381,10 +446,12 @@ static void resume(const char *id)
 	fd = open("/dev/pmsg0", O_WRONLY);
 	if (fd >= 0) {
 		if (again) {
+			strlcat(old, "\n--- akhir log percobaan itu ---\n",
+				sizeof(history));
+			strlcat(old, len > TAIL ? log + len - TAIL : log,
+				sizeof(history));
+			strlcat(old, "\n", sizeof(history));
 			at = find(old, MARK);
-			write(fd, at, strlen(at));
-			write(fd, "\n--- akhir log percobaan itu ---\n", 33);
-			at = len > TAIL ? log + len - TAIL : log;
 			write(fd, at, strlen(at));
 		}
 		strlcpy(log, "\n", sizeof(log));
@@ -415,6 +482,7 @@ static void watch(void)
 	}
 	if (fork())
 		return;
+	close(idle_hold);
 	for (before = 0; *progress >= 0; before = *progress) {
 		sleep(5);
 		same = *progress == before ? same + 1 : 0;
@@ -436,13 +504,29 @@ static void probe_start(void)
 	mount("debugfs", "/sys/kernel/debug", "debugfs", 0, 0);
 	/* Catat juga setiap probe, supaya driver yang macet diketahui. */
 	put("/proc/sys/kernel/printk", "8 4 1 8\n");
-	if (slurp("/sys/class/pmsg/pmsg0/dev", id, sizeof(id)) && strchr(id, ':'))
-		mknod("/dev/pmsg0", S_IFCHR | 0600,
-		      makedev(atoi(id), atoi(strchr(id, ':') + 1)));
+	node("/sys/class/pmsg/pmsg0/dev", "/dev/pmsg0");
 	slurp(DIR "probe", id, sizeof(id));
 	probing = 1;
 	resume(id);
 	watch();
+}
+
+/* Cetak potongan log percobaan sebelumnya. */
+static void recall(void)
+{
+	char *line = find(history, MARK), *end;
+
+	if (!line)
+		return;
+	say("<5>", "riwayat percobaan", "", tries);
+	for (; (end = strchr(line, '\n')); line = end + 1) {
+		*end = 0;
+		if (strlen(line) > 200)
+			line[200] = 0;
+		if (*line)
+			say("<5>", "| ", line, 0);
+	}
+	say("<5>", "akhir riwayat", "", tries);
 }
 
 /* Kembali hanya bila restart ditolak kernel. */
@@ -452,6 +536,8 @@ static void probe(void)
 
 	*progress = -1;
 	put("/proc/sys/kernel/printk", "7 4 1 7\n");
+	say("<5>", "dilewati ", skipped, tries);
+	recall();
 	if (tries >= MAX_TRY) {
 		say("<5>", "percobaan habis, ke fastboot", "", tries);
 		sleep(1);
@@ -481,6 +567,7 @@ int main(int argc __attribute__((unused)), char **argv, char **envp)
 	/* Tanpa ini kernel membuang sebagian besar baris di bawah. */
 	mount("proc", "/proc", "proc", 0, 0);
 	put(RATELIMIT, "on\n");
+	hold_idle();
 	if (!stat(DIR "probe", &st))
 		probe_start();
 	load_all();

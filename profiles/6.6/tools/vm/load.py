@@ -194,6 +194,9 @@ def main():
                                     rf"lewati {re.escape(args.stall)} ", text, re.S):
         print("MASALAH modul yang macet tidak dilewati")
         trouble = True
+    if "x666-init: idle dalam ditahan 0" not in text:
+        print("MASALAH idle dalam tidak ditahan")
+        trouble = True
     passed = complete and not late and not trouble
     print("LULUS" if passed else "GAGAL")
     return not passed
