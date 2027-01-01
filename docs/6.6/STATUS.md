@@ -2,8 +2,8 @@
 
 [Rencana](PLAN.md) · [Cara build](BUILD.md) · [Status 4.19](../4.19/STATUS.md)
 
-**K1 dan K2 selesai tanpa HP. K3 berjalan: kernel sudah hidup di HP, tetapi
-boot pertama crash sebelum semua modul dimuat.** Layar, sentuh, pengisian dan
+**K1 dan K2 selesai tanpa HP. K3 berjalan: semua modul kecuali satu sudah
+termuat di HP, lalu kernel membeku saat mulai menganggur.** Layar, sentuh, pengisian dan
 fungsi lain belum terbukti.
 Diperbarui 1 Januari 2027.
 
@@ -12,7 +12,7 @@ Diperbarui 1 Januari 2027.
 | Bagian | Hasil |
 |---|---|
 | Kernel | 6.6.118, terbangun dengan CFI dan tanpa LTO, sama seperti config GKI |
-| Modul | 485 terbangun, 270 dikemas |
+| Modul | 484 terbangun, 269 dikemas |
 | Ukuran `boot` | Tersisa 6,2 MB dari 41,9 MB. Varian KernelSU tersisa 6,1 MB |
 | Audit | Semua simbol dan CRC modul cocok dengan kernel dan modul build yang sama |
 | DTB | Overlay stock dapat digabung |
@@ -25,7 +25,7 @@ Diperbarui 1 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `ec7cc369ea70`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `e7a7ef4f2a85`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `6a6b909151f5` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -35,19 +35,20 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `983525809b21db20a92e8bda2e6698d839aad8224fac3259fbe2203d63e4a592` |
-| `boot-x666-6.6-ksu.img` | `c15f7b747d13acbb5fe2143138f557ce8fea43e1f46b9b70573dd0aad9b12f65` |
-| `boot-x666-6.6-ksu-probe.img` | `62e201d66279bd70e6a4ff7e39f0f2e267a42a795f8014c68608ec8b300c2d82` |
+| `boot-x666-6.6.img` | `5fd95bde0bd52d0dee09f1837df00ccd8449c9d12ac4dff08dc4c06194ee5793` |
+| `boot-x666-6.6-ksu.img` | `e3f5399e1bc202bdc08c5590d3cd471825f1ed228a2aa2f33b4599de11228b9f` |
+| `boot-x666-6.6-ksu-probe.img` | `e49477efbea499299836eaa595ba19a5df83634f1deaa20a60ecb2036ae48189` |
 
 ## Uji
 
 | Uji | Kernel yang dipakai | Hasil |
 |---|---|---|
-| Memuat 270 modul | Kernel HP | 263 termuat tanpa peringatan. Tujuh [butuh hardware](#modul-yang-gagal-di-vm) |
+| Memuat 269 modul | Kernel HP | 262 termuat tanpa peringatan. Tujuh [butuh hardware](#modul-yang-gagal-di-vm) |
 | Boot dengan alamat muat bootloader X666 | Kernel HP | Lulus |
 | Image uji boot: menunggu, mencatat status, meminta fastboot | Kernel HP | Lulus |
 | Image uji boot dengan satu modul yang sengaja macet | Kernel HP | Lulus, dilewati pada boot berikutnya |
 | Enam modul sengaja macet berturut-turut, batas waktu dipendekkan | Kernel HP | Lulus, langsung ke fastboot dan potongan log tersimpan |
+| Penyerahan idle ke MCUPM, dengan firmware tiruan di RAM | Kernel HP | Lulus |
 | Memuat KernelSU | Kernel HP dan modul dari image `-ksu` | Lulus, semua simbol ditemukan |
 | Fungsi KernelSU dengan SELinux stock | Kernel HP dan modul debug | Lulus, 17 pemeriksaan |
 | Regresi kernel dan opsi mount F2FS | Kernel VM | Lulus |
@@ -73,8 +74,9 @@ suhu dan pemakaian daya.
 |---|---|---|
 | `87a565739ea1` | Kernel berjalan 3,2 detik, 48 modul dimuat, lalu restart berulang | `clk-disable-unused` dimuat terlalu awal dan membaca register I2C yang clock-nya mati |
 | `eb88f45798e1` | Berhenti pada 1,2 detik, 80 modul dimuat | Driver daya tiruan `scpsys-dummy` terpasang menggantikan `mtk-scpsys` |
-| `bfc32e9813dc` | Membeku pada 1,7 detik tanpa pesan, 130 modul dimuat | Belum terbukti. Saat itu regulator MT6360, yang memasok RAM, sedang didaftarkan |
-| `62e201d66279` | NOT RUN | — |
+| `bfc32e9813dc` | Membeku pada 1,7 detik tanpa pesan, 130 modul dimuat | Belum terbukti, mungkin juga idle dalam. Saat itu regulator MT6360, yang memasok RAM, sedang didaftarkan |
+| `62e201d66279` | 269 dari 270 modul dan KernelSU dimuat, lalu membeku pada 2,7 detik | Idle dalam CPU dipakai sebelum firmware MCUPM diberi tahu |
+| `e49477efbea4` | NOT RUN | — |
 
 Bukti dari uji pertama:
 
@@ -117,6 +119,32 @@ Driver 6.6 membaca bit perintah untuk mengetahui apakah sebuah rel menyala,
 sedangkan 4.19 membaca bit status. Rel RAM yang dinyalakan oleh urutan daya chip
 bisa terlihat mati, lalu dinyalakan ulang. Perilakunya kini disamakan dengan
 4.19, dan register tiap rel dicatat sebelum didaftarkan.
+
+Bukti dari uji keempat:
+
+```text
+x666-init: modul dimuat 269
+x666-init: modul gagal 0
+x666-init: kernelsu 0
+x666-init: uji berjalan 0
+mt6359p-sound mt6359p-sound: get_hp_dctrim_offset(), get on_valueR
+```
+
+Log berhenti 45 ms setelah program uji mulai tidur. Modul yang dilewati adalah
+`omnivision_tcm`, yang saat probe tidur sekitar 220 ms. Jadi kernel membeku dua
+kali saat semua CPU menganggur, bukan karena driver tertentu.
+
+Kernel 4.19 hanya memakai WFI sampai firmware MCUPM menerima pengaturannya,
+menyatakan siap, dan HP sudah menyala 60 detik. Driver 6.6 melakukannya untuk
+MT6781 saja. Ia juga memanggil fungsi firmware nomor 5 untuk tujuan lain,
+padahal di firmware X666 nomor itu berarti alamat mailbox. Keduanya kini
+disamakan dengan 4.19. `/init` menahan idle dalam sampai driver itu dimuat.
+Jendela antara 0,07 detik dan `/init` belum tertutup, tetapi keempat boot
+melewatinya. Sebab ini masih dugaan sampai image berikutnya diuji.
+
+Charger juga salah driver: versi mainline `mt6360_charger` merebut node dari
+`mt6360_pmu_chg`, sehingga Type-C terus menunggu. Yang mainline tidak lagi
+dikemas. Batas pengisian tetap sama dengan stock.
 
 Image uji kini [melanjutkan sendiri](FLASH.md#bila-kernel-crash) setelah crash.
 

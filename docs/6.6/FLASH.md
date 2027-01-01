@@ -41,7 +41,9 @@ Biarkan HP restart sendiri. Boot berikutnya membaca log dari RAM, melewati modul
 yang sedang dimuat saat crash, lalu mencoba sisanya. Modul yang macet 40 detik
 juga dihentikan dengan restart. Setelah enam percobaan HP langsung ke fastboot.
 
-Sekitar 10 KB log terakhir dari tiap percobaan disimpan di pmsg. Modul yang
+Sekitar 10 KB log terakhir dari tiap percobaan disimpan di pmsg. Kernel 4.19
+tidak bisa membaca pmsg dari 6.6 karena letaknya berbeda 4 KB, jadi isinya
+dicetak ulang ke log konsol setelah semua modul dimuat. Modul yang
 dilewati belum tentu penyebabnya, karena driver lain bisa berjalan bersamaan.
 
 ## Ambil log
