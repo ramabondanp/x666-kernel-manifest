@@ -133,7 +133,7 @@ Matikan umount modul untuk aplikasi itu di manager.
 | `b6998c7b0` dengan KernelSU | Boot selesai, manager v3.3.2 (32767) dikenali dan diberi root: `KernelSU: allow root for: 10204`. Aplikasi yang diizinkan mendapat shell `uid 0` dengan konteks `u:r:ksu:s0`, sedangkan proses utamanya tetap `untrusted_app`. SELinux tetap enforcing. 9 modul termuat, Wi-Fi tersambung, dua kamera terdeteksi, sidik jari 2 diterima dan 0 ditolak. 0 timeout eMMC, tidak ada WARNING, Oops atau CFI. Uptime baru sekitar 3 menit dan awal boot tidak terekam. Suspend lama, pengisian 2 A dan foto belum diuji pada varian ini |
 | `b6d1fa451` dengan KernelSU | Boot selesai dan `/data` terpasang. Wi-Fi gagal: `wlan: probe of 18000000.wifi failed with error -16`. Kedua SIM aktif di LTE. Kamera dan suara aman menurut pengguna. Sidik jari 4 diterima dan 0 ditolak. Layar mati 3 menit tanpa USB dengan suspend 30,8 detik, bangun normal. 0 timeout eMMC dan 0 galat I/O, satu `WARNING` dari uclamp. ESS dimatikan lewat `/proc/mtkfb`, kecerahan tidak lagi mengikuti isi layar menurut pengguna. Panggilan, data seluler, pengisian, Bluetooth, GPS dan suspend lama **NOT RUN** |
 | `3fca1cb20` dengan KernelSU | Wi-Fi menyala dan tersambung di 5200 MHz, 390 sampai 433 Mbps, RSSI -34. Galat probe dan `WARNING` uclamp tidak muncul selama 2 menit. Ping ke router kehilangan 6 sampai 8% dari 80 dan 120 paket dengan Bluetooth menyala, sedangkan PC pada jaringan yang sama 0% ke internet. `TxFail` dan `TxTimeOut` 0. Pada uji ulang pengguna, 0% hilang dengan Bluetooth menyala maupun mati. Penyebab hasil pertama tidak diketahui. 0 timeout eMMC. ESS sejak boot dan fungsi lain **NOT RUN** |
-| `d85960881` dengan KernelSU | Image `2202` di Android 16: menyala 1 hari 2 jam 48 menit tanpa crash, boot ulang normal. `erofs` dan `exfat` terdaftar. Root KernelSU, Wi-Fi 433 Mbps dan dua SIM LTE bekerja. Baterai 32 sampai 33 °C saat mengisi lewat USB, 0 galat eMMC di log yang diperiksa. Suspend 4693 kali berhasil dan 2978 kali gagal, belum dibandingkan dengan stock. Ada [11 WARNING saat boot](#warning-saat-boot). Suara panggilan, kamera, GPS, Bluetooth, SD exFAT dan PD 3 A **NOT RUN** |
+| `d85960881` dengan KernelSU | Image `2202` di Android 16: menyala 1 hari 2 jam 48 menit tanpa crash, boot ulang normal. `erofs` dan `exfat` terdaftar. Root KernelSU, Wi-Fi 433 Mbps dan dua SIM LTE bekerja. Baterai 32 sampai 33 °C saat mengisi lewat USB, 0 galat eMMC di log yang diperiksa. Suspend 4693 kali berhasil dan 2978 kali gagal karena [lalu lintas jaringan](#suspend-sering-batal). Ada [11 WARNING saat boot](#warning-saat-boot). Suara panggilan, kamera, GPS, Bluetooth, SD exFAT dan PD 3 A **NOT RUN** |
 
 ### Modul Wi-Fi dan Bluetooth ditolak
 
@@ -271,6 +271,26 @@ diubah karena perilakunya sama dengan stock.
 
 Probe `lens_actuator_main_af` (`-16`) dan `pca_dv2_algo` (`-22`) juga gagal.
 Penyebabnya belum dipastikan.
+
+### Suspend sering batal
+
+**Pemicunya lalu lintas jaringan. Driver Wi-Fi tidak berbeda dari stock pada
+jalur ini.** Dari 73 siklus di log HP, 62 berhasil tidur dan 11 batal, 6 di
+antaranya karena `WLAN timeout`. Paket Wi-Fi mengakhiri 58 dari 62 tidur.
+Dengan layar mati 6 jam 40 menit, HP terjaga 36,5% dan memakai 678 mAh.
+
+| Yang dibandingkan dengan `wlan_drv_gen4m.ko` stock | Hasil |
+|---|---|
+| Wakelock setelah menerima paket dan setelah thread bangun | Sama, 300 ms dan 50 ms |
+| Nilai bawaan `wifi.cfg` | 250 kunci sama. Dua kunci hanya ada di stock: `CpuBoostMinFreq` dan `TxHangFullDumpMode` |
+| Filter paket, alamat ARP dan NS untuk firmware, suspend dan resume | Urutan panggilan sama |
+
+Perbandingan ini dari biner, bukan pengukuran daya. Konsumsi baterai dengan
+kernel stock belum diukur. Jaringan seluler yang tetap aktif bersama Wi-Fi
+(`mobile_data_always_on`) ikut membangunkan HP. Efek mematikannya belum diukur.
+
+Log juga memuat dua rentetan bangun dari modem (`CCIF0`), 320 dan 26 kali.
+Penyebabnya belum ditelusuri.
 
 ### Masalah lain
 

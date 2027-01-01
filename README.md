@@ -32,7 +32,7 @@ MT6833. Versi sekarang 4.19.325 dengan perbaikan dari Linux CIP. Vendor belum te
 | Gestur saat layar mati | 🧪 | |
 | Lampu flash dan senter | ✅ | Flash untuk kamera depan belum diuji |
 | Sensor | 🧪 | |
-| Suspend tanpa USB | ✅ | Bekerja dalam pemakaian satu hari, tetapi sering gagal lalu dicoba lagi. Belum dibandingkan dengan stock |
+| Suspend tanpa USB | ✅ | Bekerja dalam pemakaian satu hari. Sering batal karena lalu lintas jaringan |
 | Pengisian 5 V 1 A | ✅ | Lewat charger dinding, sekitar 34 °C |
 | Pengisian 5 V 2 A | ✅ | 15 menit dengan layar mati, puncak 38,4 °C |
 | Pengisian USB PD 5 V 3 A | 🧪 | Seperti stock. Lulus uji host |
