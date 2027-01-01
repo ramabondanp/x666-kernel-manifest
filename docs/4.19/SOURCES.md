@@ -93,7 +93,7 @@ Desember 2026 yang jalurnya aktif di X666. Cabang kernel `mmc-backport`.
 
 | Commit Linux | Manfaat |
 |---|---|
-| `f2764e1f795c` | Jeda cek kesiapan eMMC pada antrean perintah turun dari sekitar 150 µs ke 2,35 µs. Diharapkan mempercepat baca acak kecil |
+| `f2764e1f795c` | Jeda cek kesiapan eMMC pada antrean perintah turun dari sekitar 150 µs ke 2,35 µs. Diduga penyebab utama [baca acak 4K lebih cepat 22%](STATUS.md#kecepatan-baca-emmc) |
 | `43e5fee317f4`, `89bcd9a64b84` | Menunggu DMA berhenti sebelum reset, dengan batas waktu |
 | `cc5d16926006` | Interrupt sisa dibersihkan saat antrean dimatikan |
 | `ec54c0a20709` | Request lama tidak tertinggal bila persiapan DMA gagal |
