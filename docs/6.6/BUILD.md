@@ -24,8 +24,12 @@ Daftar paket ini belum diuji di mesin kosong.
 
 `sync.sh` mengambil tiga repo sumber pada commit di
 [`full.lock`](../../profiles/6.6/full.lock) dan toolchain di
-[`toolchain.lock`](../../profiles/6.6/toolchain.lock). Commit X666 belum
-dipublikasikan, jadi langkah ini baru berhasil di mesin yang sudah memilikinya.
+[`toolchain.lock`](../../profiles/6.6/toolchain.lock). Repo modul perangkat dan
+vendor masih privat, jadi Git perlu masuk dengan akun yang punya akses.
+
+Kernel diambil langsung dari AOSP. Tahap `source` menerapkan
+[`patches/common`](../../profiles/6.6/patches/common) di salinan kerja, sedangkan
+checkout di `ws/common` tetap bersih.
 
 ## Membangun
 
@@ -72,8 +76,12 @@ Uji muat memakai kernel HP dan modul dari image:
 ```bash
 P=$MANIFEST_ROOT/profiles/6.6 O=../out-6.6
 python3 "$P/tools/vm/load.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/init \
-    $O/image/vm-end $O/image/modules/x666 --kernelsu $O/image/ksu/kernelsu.ko
+    $O/image/vm-end $O/image/modules/x666 --kernelsu $O/image/ksu/kernelsu.ko \
+    --log load.log --lk
 ```
+
+`--lk` memakai alamat muat [bootloader X666](BOOTLOADER.md). Tambahkan `--probe`
+untuk menguji image uji boot.
 
 Uji umum memakai kernel VM dan alat yang sama dengan
 [4.19](../4.19/TESTING.md#lapis-4-qemu):

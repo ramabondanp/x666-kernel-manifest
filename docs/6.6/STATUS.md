@@ -23,23 +23,28 @@ Diperbarui 1 Januari 2027.
 
 | Sumber | Commit |
 |---|---|
-| Kernel | `6f375382f61a` di atas AOSP `2a6719a1c8d1` |
-| Modul perangkat | `c2c617f0e636` di atas Motorola `1561b421959f` |
-| Modul vendor | `6a6b909151f5` |
+| Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
+| `x666-kernel_device_modules-6.6` | `1ef32cabb3a1`, dari Motorola `1561b421959f` |
+| `x666-vendor_modules-6.6` | `6a6b909151f5` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
-Commit X666 baru ada di checkout lokal dan belum dipublikasikan.
+Dua repo `x666-` itu masih privat. Repo modul perangkat dimulai dari satu
+commit impor. Riwayat Motorola tidak ikut karena terlalu besar. 45 berkas uji
+Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `3616f2b5194c2c423d32630c57bb946230d8a268f9ee99498eb3fc7e13b78297` |
-| `boot-x666-6.6-ksu.img` | `87a3501c264fe1c68892cbbf5a50c7a3fa181dc0e703204e0469698ea5903970` |
+| `boot-x666-6.6.img` | `1a4d12619e4e68bcadfc73d05daa189a5a26d1908a57f9f8e666cf410c6fd456` |
+| `boot-x666-6.6-ksu.img` | `f0bf98e1aea364680451cf6b7e7c1970523f774006c5d56dc766f8b4f38cb085` |
+| `boot-x666-6.6-ksu-probe.img` | `87a565739ea19941a1a197c35f28bbee84364773e798808dfa8105057d647750` |
 
 ## Uji
 
 | Uji | Kernel yang dipakai | Hasil |
 |---|---|---|
 | Memuat 270 modul | Kernel HP | 263 termuat tanpa peringatan. Tujuh [butuh hardware](#modul-yang-gagal-di-vm) |
+| Boot dengan alamat muat bootloader X666 | Kernel HP | Lulus |
+| Image uji boot: menunggu, mencatat status, meminta fastboot | Kernel HP | Lulus |
 | Memuat KernelSU | Kernel HP dan modul dari image `-ksu` | Lulus, semua simbol ditemukan |
 | Fungsi KernelSU dengan SELinux stock | Kernel HP dan modul debug | Lulus, 17 pemeriksaan |
 | Regresi kernel dan opsi mount F2FS | Kernel VM | Lulus |
@@ -71,6 +76,7 @@ suhu dan pemakaian daya.
 | Driver log bootloader membaca alamat kosong karena format header berbeda | Kernel panic saat boot |
 | Penanda Trustonic tidak ada di DTB | Penyimpanan aman tidak jalan, `userdata` bisa gagal dibuka |
 | DTB memakai tabel baterai papan acuan MediaTek | Persentase baterai salah dan HP mati di tegangan yang keliru |
+| Bootloader tidak menemukan `scp_sramSize` di DTB baru | SCP tidak dimuat, sensor mati |
 | Driver BTIF menunggu tanpa batas | Boot tertahan bila perangkatnya tidak muncul |
 | KernelSU tidak menghitung ukuran policy baru | Modul dengan banyak aturan merusak pemuatan policy berikutnya |
 | KernelSU tidak menandai tipe tujuan transisi nama | Aturan `type_transition` dengan nama file diabaikan kernel |
@@ -79,10 +85,8 @@ Dua bug KernelSU itu sudah diperbaiki di port 4.19. Fork utamanya belum diubah.
 
 ## Yang masih berisiko di HP
 
-- **Ukuran kernel.** `Image` 36,7 MB setelah dibuka, sedangkan 4.19 32,8 MB.
-  Batas bootloader tidak diketahui.
-- **DTB dari `boot`.** Cara bootloader memilih dan menggabungkannya baru
-  terlihat saat boot pertama.
+- **Bootloader.** Batas ukuran dan cara memakai DTB [sudah dibaca](BOOTLOADER.md)
+  dari firmware yang lebih baru daripada yang ada di HP.
 - **Firmware lama.** SSPM, MCUPM, SPM dan SCP dibuat untuk kernel 4.19.
 - **SCP.** Ukuran pesan deteksi kata kunci suara 9 kata di stock dan 11 di 6.6.
   Fitur ini perlu disesuaikan sebelum dipakai.

@@ -14,6 +14,8 @@
 | Kelayakan dan tahap port ke kernel 6.6 | [Rencana 6.6](6.6/PLAN.md) |
 | Hasil dan risiko port 6.6 | [Status 6.6](6.6/STATUS.md) |
 | Membangun dan menguji kernel 6.6 | [Build 6.6](6.6/BUILD.md) |
+| Batas bootloader untuk kernel 6.6 | [Bootloader 6.6](6.6/BOOTLOADER.md) |
+| Uji boot pertama 6.6 di HP | [Uji boot 6.6](6.6/FLASH.md) |
 
 Tambahkan dokumen baru ke tabel ini, lalu jalankan
 `python3 tools/check-doc-links.py`.

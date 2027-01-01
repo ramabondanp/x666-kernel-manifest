@@ -46,6 +46,9 @@ Semua temuan berasal dari membaca source dan dump stock.
 | Modul | `mgk_64_k66_defconfig` memilih sekitar 800 modul | Hanya modul yang dipakai X666 yang dikemas |
 | Image | `boot` header v2, 40 MB. Ramdisk stock 15 MB, tanpa `vendor_boot` | Ukuran harus diukur sejak awal |
 
+Kernel tetap mengikuti AOSP. Perubahan X666 disimpan sebagai patch di profil.
+Modul perangkat dan vendor memakai repo sendiri.
+
 ## Tahap
 
 | Tahap | Hasil | Butuh HP | Berhenti bila |
@@ -80,12 +83,13 @@ tegangan dan suhu stock diport dan diuji seperti di 4.19.
 - Modul disimpan di ramdisk `boot`. `/init` kecil memuatnya, mencatat modul yang
   gagal, lalu menjalankan init stock. Init stock sendiri membatalkan boot bila
   ada satu modul yang gagal.
-- Cari tahu cara bootloader memakai DTB dari `boot`. Ini baru terjawab di K3.
+- Bootloader memakai DTB dari `boot`, lihat [hasil pembacaannya](BOOTLOADER.md).
 
 ### K3 — boot pertama
 
 - Cadangkan data dan siapkan `boot` 4.19 yang bekerja sebelum mencoba.
-- Boot tanpa memasang `userdata`. Kecocokan enkripsi diperiksa di K4
+- Ikuti [prosedur uji](FLASH.md) dengan image `-probe`, yang tidak memasang
+  `userdata`. Kecocokan enkripsi diperiksa di K4
   supaya kunci dan data lama tidak tersentuh.
 - Periksa kecocokan dengan ATF, TEE, SSPM, MCUPM, SPM dan SCP lama.
 
@@ -115,4 +119,3 @@ tegangan dan suhu stock diport dan diuji seperti di 4.19.
 | Keputusan | Usulan | Diperlukan sebelum |
 |---|---|---|
 | Aturan DTB stock | Beri pengecualian khusus 6.6, DTB baru hanya di `boot` dan `dtbo` stock tidak ditimpa | K3 |
-| Lokasi source | Repo terpisah untuk kernel, modul perangkat dan modul vendor | Push pertama |
