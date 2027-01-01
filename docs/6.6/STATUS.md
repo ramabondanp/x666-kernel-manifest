@@ -2,10 +2,11 @@
 
 [Rencana](PLAN.md) · [Cara build](BUILD.md) · [Status 4.19](../4.19/STATUS.md)
 
-**K1 dan K2 selesai tanpa HP. K3 berjalan: semua modul kecuali satu sudah
-termuat di HP, lalu kernel membeku saat mulai menganggur.** Layar, sentuh, pengisian dan
-fungsi lain belum terbukti.
-Diperbarui 1 Januari 2027.
+**K1 sampai K3 selesai.** Di HP semua 269 modul termuat, eMMC terbaca, logo
+bootloader tetap tampil dan log tersimpan. Android belum pernah dijalankan dengan
+kernel ini. Sentuh, USB, GPU, pengisian dan fungsi lain belum terbukti.
+K4 dimulai dengan [uji recovery](RECOVERY.md), yang sejauh ini baru lulus di VM.
+Diperbarui 2 Januari 2027.
 
 ## Ringkasan
 
@@ -25,7 +26,7 @@ Diperbarui 1 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `380f1987ecfb`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `a2393fd802e7`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `6a6b909151f5` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -35,9 +36,10 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `f724848df1f413678112a3d93f03cfe0aca5864f91df31890818e6439b673355` |
-| `boot-x666-6.6-ksu.img` | `508b946349dd3667bd8f9a95b6e935e39bea216eb2d6e9b36e99960134780203` |
-| `boot-x666-6.6-ksu-probe.img` | `1f5d81b2998bc5592bd523ab8b73277efe85bbcc85d87450ceecf96e2b744b76` |
+| `boot-x666-6.6.img` | `bf7e4e9049e24d3ea6bae953e4a29ae1e57b26fea5361d65da09f5744f8ed895` |
+| `boot-x666-6.6-ksu.img` | `bf0caf10b499d05351baefe53542b8c2f26736e374c946efd054e817bcad08a0` |
+| `boot-x666-6.6-ksu-probe.img` | `4746fc8d18f8d2ee702316d056f14606aabc3296f912c45fff09b54285e296cf` |
+| `boot-x666-6.6-recovery.img` | `4ffc9fdd5877ccd372165dc746b0a073c91698888ccd2d7b8c80362212ff391c` |
 
 ## Uji
 
@@ -48,6 +50,8 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 | Image uji boot: menunggu, mencatat status, crash, lalu meminta fastboot di boot berikutnya | Kernel HP | Lulus |
 | Image uji boot dengan satu modul yang sengaja macet | Kernel HP | Lulus, dilewati pada boot berikutnya |
 | Enam modul sengaja macet berturut-turut, batas waktu dipendekkan | Kernel HP | Lulus, langsung ke fastboot dan potongan log tersimpan |
+| Image `-recovery`: partisi dikunci, menu recovery stock tampil, hapus data ditolak, lalu fastboot | Kernel HP dengan layar, tombol dan eMMC tiruan | Lulus, isi disk tidak berubah |
+| Image `-recovery` pada boot biasa, sebelum dan sesudah uji selesai | Kernel HP | Lulus, ke recovery lalu ke fastboot |
 | Penyerahan idle ke MCUPM, dengan firmware tiruan di RAM | Kernel HP | Lulus. Satu peringatan `spm_cond_init` muncul karena node tiruan tidak punya `constraints`, yang ada di DTB HP |
 | Memuat KernelSU | Kernel HP dan modul dari image `-ksu` | Lulus, semua simbol ditemukan |
 | Fungsi KernelSU dengan SELinux stock | Kernel HP dan modul debug | Lulus, 17 pemeriksaan |
@@ -79,7 +83,7 @@ suhu dan pemakaian daya.
 | `e49477efbea4` | Kernel berjalan sekitar 95 detik tanpa membeku, lalu masuk fastboot sendiri | Log kernel tidak ada, lihat [di bawah](#log-hilang-pada-uji-kelima) |
 | `44899a65696e` | Kernel bertahan sampai akhir uji di setiap putaran, tetapi uji berulang dan tidak masuk fastboot | Log penuh oleh [underflow layar](#layar-pada-uji-keenam), jadi tanda selesai tertimpa |
 | `1f5d81b2998b` | Semua 269 modul termuat dan eMMC terbaca. Uji selesai lalu masuk fastboot sendiri | [Layar macet karena fault IOMMU](#layar-macet-saat-serah-terima), data baterai kosong, GPU belum aktif |
-| `7f94baddfcb1` | NOT RUN | Image diagnostik dengan pelacak sementara, tidak sama dengan pin |
+| `7f94baddfcb1` | Logo tetap normal, tidak ada fault IOMMU, suhu dan tegangan baterai terbaca. Uji selesai lalu masuk fastboot sendiri | Image diagnostik: pin saat ini ditambah pelacak sementara |
 
 ### Layar macet saat serah terima
 
@@ -90,15 +94,32 @@ translation fault:port=L1_OVL_2L_RDMA0,mva=0x76b69000,pa=0x0
 [DISP][E][IRQ] OVL0_2L: frame underflow! 4 reqs are smi hang, cnt=0
 ```
 
-`0x76b69000` berada di framebuffer bootloader (`0x769b0000`). Jadi IOMMU
-sudah aktif saat OVL masih membaca alamat fisik. Calon perbaikannya memetakan
-framebuffer itu 1:1 selama serah terima, seperti yang dilakukan driver untuk
-MT6989. Perbaikan ini belum diuji di HP. Yang menyalakan port di luar jeda
-antar frame juga belum diketahui.
+`0x76b69000` berada di framebuffer bootloader (`0x769b0000`). Pelacak pada uji
+kedelapan menunjukkan urutannya:
 
-Manajer baterai juga berhenti permanen karena probe lebih dulu daripada gauge.
-Calon perbaikannya menunda probe. GPU menunggu `fhctl`, yang belum diaktifkan
-karena protokol MCUPM pada firmware HP belum dicocokkan.
+```text
+x666 24 us: con=0 addr=769b0000
+x666 2822 us: con=1 addr=769b0000
+x666 2823 us: con=1 addr=fe000000
+```
+
+GCE menyalakan IOMMU dan mengganti alamat hampir bersamaan, tetapi OVL baru
+memakai alamat baru di frame berikutnya. Sisa frame yang sedang dibaca memakai
+alamat lama dan ditolak. Framebuffer itu sekarang dipetakan 1:1 selama serah
+terima, seperti yang dilakukan driver untuk MT6989. Hasilnya:
+
+- Tidak ada lagi fault IOMMU dan logo tetap tampil normal.
+- Masih ada satu underrun sekitar 60 ms setelah serah terima, lalu layar stabil
+  sampai akhir uji. Penyebabnya belum dicari.
+
+### Baterai dan GPU
+
+Manajer baterai dulu berhenti permanen karena probe lebih dulu daripada gauge.
+Sekarang ia menunggu. Suhu 34,0 °C dan tegangan 4,14 V terbaca. Kapasitas masih
+`-1` karena dihitung oleh layanan Android yang tidak berjalan di uji ini.
+
+GPU menunggu `fhctl`, yang belum diaktifkan karena protokol MCUPM pada
+firmware HP belum dicocokkan. GPU dikerjakan di [K5](PLAN.md#tahap).
 
 ### Layar pada uji keenam
 
