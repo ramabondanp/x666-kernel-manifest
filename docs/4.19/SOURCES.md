@@ -7,7 +7,7 @@
 | Peran | Repo | Commit |
 |---|---|---|
 | Basis | [OPPO MT6833](https://github.com/oppo-source/android_kernel_oppo_mt6833/tree/62a8ebaf87342fd602eba2c0a8442544284e32d3) | `62a8ebaf87342fd602eba2c0a8442544284e32d3` |
-| X666 | [x666-kernel](https://github.com/ramabondanp/x666-kernel) | `d85960881fb3d87c8d3a918bce76721b86fe085b` |
+| X666 | [x666-kernel](https://github.com/ramabondanp/x666-kernel) | `54f6699cd6251849e27aaa1bc5d7681c06fdc7d9` |
 | AOSP | [kernel/common](https://android.googlesource.com/kernel/common/+/refs/tags/ASB-2025-01-05_4.19-stable) `ASB-2025-01-05_4.19-stable` | `a8bf86a0e0fa05070897a210d706d5c4d83c26ac` |
 | CIP | [linux-cip](https://gitlab.com/cip-project/cip-kernel/linux-cip/-/tags/v4.19.325-cip138) `v4.19.325-cip138` | `7795bc673e5d802f4eb57a38ec07fdd9f2833fa1` |
 
@@ -89,7 +89,7 @@ dekompresi di tempat membutuhkannya.
 ## MMC
 
 Diambil dari Linux, dipilih dari 656 commit MMC antara Agustus 2018 dan
-Desember 2026 yang jalurnya aktif di X666. Cabang kernel `mmc-backport`.
+Desember 2026 yang jalurnya aktif di X666.
 
 | Commit Linux | Manfaat |
 |---|---|

@@ -75,8 +75,8 @@ cadangan yang sudah [diuji di HP](#uji-di-hp), dengan batas baterai 2 A.
 | `boot-x666-4.19.191-20261230-1411-basisB-ksu.img` | `9c4541f52` | `761cd89fa` | `9925dec0dc098ea888089142d5868b05346dbdd6a7d9f6a615c03cb75cf7eea9` |
 | `boot-x666-4.19.191-20261230-1304-basisB-ksu.img` | `b6998c7b0` | `761cd89fa` | `cdb3dedf9a4792a7fcec1ae9e09c092e3355fe1a4c09e9b98fa2b5558083f7a0` |
 
-Image `1504` menambah [sembilan perubahan MMC](SOURCES.md#mmc) dari cabang
-`mmc-backport`, belum digabungkan ke `main`. Semua uji VM lulus dengan LTO dan
+Image `1504` menambah [sembilan perubahan MMC](SOURCES.md#mmc) yang
+sudah digabungkan ke `main`. Semua uji VM lulus dengan LTO dan
 KASAN, termasuk exFAT dan [uji MMC](TESTING.md#lapis-4-qemu). Controller MSDC
 tidak ada di VM. Di HP [boot dan eMMC bekerja](#uji-di-hp), dan
 [baca acak 4K lebih cepat 22%](#kecepatan-baca-emmc). Suspend **NOT RUN**. MD5 `9b417836d8d60bcb90b31944dfb152bc`.
