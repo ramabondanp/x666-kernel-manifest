@@ -25,7 +25,7 @@ Diperbarui 1 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `e7a7ef4f2a85`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `380f1987ecfb`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `6a6b909151f5` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -35,9 +35,9 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `eac6fbc096c8206ce756df69c72ece8e216f921047c09a6afba21f644b2d1742` |
-| `boot-x666-6.6-ksu.img` | `85d44f2a838d153f4519c24a3fe1a6b770b92c108f99e07f109a20f01f512603` |
-| `boot-x666-6.6-ksu-probe.img` | `44899a65696e6ab400dff277c213252367a4be32f32f5e3c6170a241ff0be468` |
+| `boot-x666-6.6.img` | `f724848df1f413678112a3d93f03cfe0aca5864f91df31890818e6439b673355` |
+| `boot-x666-6.6-ksu.img` | `508b946349dd3667bd8f9a95b6e935e39bea216eb2d6e9b36e99960134780203` |
+| `boot-x666-6.6-ksu-probe.img` | `1f5d81b2998bc5592bd523ab8b73277efe85bbcc85d87450ceecf96e2b744b76` |
 
 ## Uji
 
@@ -77,7 +77,27 @@ suhu dan pemakaian daya.
 | `bfc32e9813dc` | Membeku pada 1,7 detik tanpa pesan, 130 modul dimuat | Belum terbukti, mungkin juga idle dalam. Saat itu regulator MT6360, yang memasok RAM, sedang didaftarkan |
 | `62e201d66279` | 269 dari 270 modul dan KernelSU dimuat, lalu membeku pada 2,7 detik | Idle dalam CPU dipakai sebelum firmware MCUPM diberi tahu |
 | `e49477efbea4` | Kernel berjalan sekitar 95 detik tanpa membeku, lalu masuk fastboot sendiri | Log kernel tidak ada, lihat [di bawah](#log-hilang-pada-uji-kelima) |
-| `44899a65696e` | NOT RUN | — |
+| `44899a65696e` | Kernel bertahan sampai akhir uji di setiap putaran, tetapi uji berulang dan tidak masuk fastboot | Log penuh oleh [underflow layar](#layar-pada-uji-keenam), jadi tanda selesai tertimpa |
+| `1f5d81b2998b` | NOT RUN | — |
+
+### Layar pada uji keenam
+
+Driver layar 6.6 mengambil alih panel dari bootloader dan DSI berjalan, tetapi
+OVL tidak menerima data dari RAM. Sekitar 9.800 underflow tercatat:
+
+```text
+[DISP][E][IRQ] RDMA0: underflow! cnt=9814
+[DISP]phy_L0:(0,0,1080x2408)
+[DISP]pitch=4352,addr=0xfe000000,source=mem,aen=1,alpha=255,cl=0x0
+[DISP]ovl rdma0 status:(en=1,fifo_used:0,GMC=0x3ff03ff)
+[DISP]out_ready:0,out_valid:0,smi_busy:1,smi_greq:0
+[DISP]mode:BURST_VDO_MODE,high_speed:1,FSM_State:idle
+```
+
+`0xfe000000` adalah alamat IOMMU, bukan alamat framebuffer bootloader. Clock SMI
+dan IOMMU menyala menurut register MMSYS. Penyebab macetnya belum diketahui
+karena pesan awal boot tertimpa. Image berikutnya membatasi log underflow dan
+mencetak ringkasan error sebelum crash.
 
 ### Log hilang pada uji kelima
 
