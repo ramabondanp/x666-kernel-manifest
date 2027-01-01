@@ -5,10 +5,12 @@
 Image GKI bisa berjalan di mesin virt tanpa diubah. Hardware X666 tidak ada,
 jadi uji ini hanya memeriksa simbol, CRC, urutan muat dan fungsi init modul.
 Sebagian besar driver belum menjalankan probe.
+Opsi --lk menaruh kernel, DTB dan ramdisk di alamat yang dipakai LK X666.
 EL2 dinyalakan supaya panggilan SMC dijawab "tidak didukung" oleh QEMU.
 """
 import argparse
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -65,6 +67,9 @@ NODES = """
 HARDWARE = {"scp.ko", "ccci_fsm_scp.ko", "nanohub.ko", "mtk-vow.ko", "mtk-scp-vow.ko",
             "mt6833_dcm.ko", "mtk_perf_common.ko"}
 
+RAM = 0x40000000
+LK_KERNEL, LK_DTB, LK_RAMDISK, LK_STUB = 0x40080000, 0x47c80000, 0x51100000, 0x60000000
+
 TROUBLE = re.compile(r"WARNING: CPU|BUG:|Oops|Kernel panic|Unable to handle|disagrees about"
                      r"|CFI failure|list_(add|del) corruption|refcount_t:"
                      r"|version magic|sysfs: cannot create duplicate")
@@ -81,6 +86,26 @@ def make_dtb(tmp):
     return dtb
 
 
+def place_like_lk(tmp, image, initrd, dtb, append):
+    """Argumen QEMU dengan alamat muat LK. Stub mengisi x0 lalu lompat ke kernel."""
+    size = initrd.stat().st_size
+    subprocess.run(["fdtput", "-t", "s", dtb, "/chosen", "bootargs", append], check=True)
+    for name, value in (("start", LK_RAMDISK), ("end", LK_RAMDISK + size)):
+        subprocess.run(["fdtput", "-t", "x", dtb, "/chosen", f"linux,initrd-{name}",
+                        "0", f"{value:x}"], check=True)
+    # Header Image membuat QEMU menaruh stub, lalu DTB-nya sendiri, jauh dari kernel.
+    stub = tmp / "stub.bin"
+    head = struct.pack("<2I3Q", 0x14000010, 0, LK_STUB - RAM, 0x1000, 0).ljust(56, b"\0")
+    # ldr x0, =dtb; ldr x4, =kernel; mov x1..x3, xzr; br x4
+    stub.write_bytes(head + b"ARM\x64" + bytes(4) + struct.pack(
+        "<6I2Q", 0x580000c0, 0x580000e4, 0xaa1f03e1, 0xaa1f03e2, 0xaa1f03e3, 0xd61f0080,
+        LK_DTB, LK_KERNEL))
+    result = ["-kernel", stub]
+    for path, address in ((image, LK_KERNEL), (dtb, LK_DTB), (initrd, LK_RAMDISK)):
+        result += ["-device", f"loader,file={path},addr={address:#x},force-raw=on"]
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path, help="Image kernel HP")
@@ -91,6 +116,8 @@ def main():
     parser.add_argument("--timeout", type=int, default=240)
     parser.add_argument("--kernelsu", type=Path)
     parser.add_argument("--append", default="")
+    parser.add_argument("--lk", action="store_true", help="alamat muat seperti LK X666")
+    parser.add_argument("--probe", action="store_true", help="uji mode probe di /init")
     args = parser.parse_args()
 
     entries = [(name, 0o40755, b"") for name in ("dev", "proc", "sys", "system",
@@ -99,15 +126,21 @@ def main():
                 ("system/bin/init", 0o100755, args.end.read_bytes())]
     entries += [(f"x666/{x.name}", 0o100644, x.read_bytes())
                 for x in [*sorted(args.modules.iterdir()), args.kernelsu] if x]
+    if args.probe:
+        entries.append(("x666/probe", 0o100644, b""))
     with tempfile.TemporaryDirectory() as name:
         tmp = Path(name)
         initrd = tmp / "initrd.cpio"
         initrd.write_bytes(newc(entries))
+        append = f"console=ttyAMA0 loglevel=7 panic=-1 kvm-arm.mode=none {args.append}"
+        dtb = make_dtb(tmp)
+        if args.lk:
+            boot = place_like_lk(tmp, args.image, initrd, dtb, append)
+        else:
+            boot = ["-dtb", dtb, "-kernel", args.image, "-initrd", initrd, "-append", append]
         try:
             text = subprocess.run(
-                [*QEMU, "-M", MACHINE, "-serial", "stdio", "-dtb", make_dtb(tmp),
-                 "-kernel", args.image, "-initrd", initrd, "-append",
-                 f"console=ttyAMA0 loglevel=7 panic=-1 kvm-arm.mode=none {args.append}"],
+                [*QEMU, "-M", MACHINE, "-serial", "stdio", *boot],
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 timeout=args.timeout).stdout
             late = False
@@ -127,6 +160,10 @@ def main():
     done += re.findall(r"x666-init: (kernelsu -?\d+)", text)
     print(", ".join(done) or "init tidak selesai", "(waktu habis)" if late else "")
     complete = len(done) == 2 + bool(args.kernelsu) and (not args.kernelsu or done[-1] == "kernelsu 0")
+    if args.probe and not re.search(r"uji selesai.*reboot: Restarting system with command"
+                                    r" 'bootloader'", text, re.S):
+        print("MASALAH mode uji tidak meminta fastboot")
+        trouble = True
     passed = complete and not late and not trouble
     print("LULUS" if passed else "GAGAL")
     return not passed
