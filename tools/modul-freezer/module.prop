@@ -1,0 +1,6 @@
+id=x666-freezer
+name=X666 Freezer
+version=1
+versionCode=1
+author=ramabondanp
+description=Memakai cgroup v2 untuk membekukan aplikasi latar. Perlu kernel X666 dengan BINDER_FREEZE.

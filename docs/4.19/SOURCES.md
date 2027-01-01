@@ -105,6 +105,30 @@ Desember 2026 yang jalurnya aktif di X666.
 Host Software Queue tidak dipakai karena eMMC sudah memakai CQE. Tuning HS400
 daring dan *enhanced strobe* tidak diaktifkan di DT stock.
 
+## Memori
+
+Diambil dari Linux dan disesuaikan untuk 4.19, 22 commit di cabang
+`memory-backport`. Android 16 memakai keduanya untuk aplikasi latar.
+
+| Bagian | Manfaat |
+|---|---|
+| `MADV_COLD`, `MADV_PAGEOUT` dan `process_madvise` | Android bisa memindahkan memori aplikasi latar ke zram |
+| `BINDER_FREEZE`, `BINDER_GET_FROZEN_INFO` | Android bisa membekukan aplikasi latar tanpa merusak panggilan Binder |
+| zram, halaman berisi nilai sama | Halaman yang tidak seragam lebih cepat dikenali |
+
+`process_mrelease` tidak diambil karena jalur `exit_mmap` di 4.19 berbeda.
+
+### Modul KernelSU untuk pembekuan
+
+`task_profiles.json` vendor mengarahkan status beku ke `frozen/freezer.state`
+dari cgroup v1, padahal Android di HP memasang cgroup v2. Dari analisis dump,
+Android akan menganggap pembekuan tidak didukung. Ini belum dipastikan di HP.
+
+[Modul x666-freezer](../../tools/modul-freezer/post-fs-data.sh) menempelkan
+salinan berkas itu dengan nama profil lama diganti, sehingga profil bawaan
+Android dipakai. Partisi vendor tidak diubah. Bungkus `module.prop` dan
+`post-fs-data.sh` di akar zip, lalu pasang lewat KernelSU Manager.
+
 ## Donor driver
 
 Donor pada tabel berasal dari [Xiaomi_Kernel_OpenSource](https://github.com/MiCode/Xiaomi_Kernel_OpenSource).
