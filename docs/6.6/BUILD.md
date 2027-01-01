@@ -1,0 +1,93 @@
+# Membangun kernel 6.6
+
+[Status](STATUS.md) · [Rencana](PLAN.md)
+
+> Image dari panduan ini belum pernah diuji di HP. Jangan dipasang sebelum
+> [K3](PLAN.md#k3--boot-pertama) disiapkan.
+
+Caranya mengikuti profil X6871: sumber dan toolchain terkunci, Kbuild tanpa
+Bazel, dan folder kerja terpisah dari hasil build.
+
+## Menyiapkan
+
+Perlu Linux x86-64, RAM 15 GB dan ruang disk sekitar 40 GB.
+
+```bash
+sudo apt install ca-certificates git python3 curl xz-utils make cmake gcc g++ bc \
+    bison flex openssl libssl-dev libelf-dev zlib1g-dev lz4 zstd cpio kmod \
+    device-tree-compiler
+
+profiles/6.6/sync.sh ../x666-6.6
+```
+
+Daftar paket ini belum diuji di mesin kosong.
+
+`sync.sh` mengambil tiga repo sumber pada commit di
+[`full.lock`](../../profiles/6.6/full.lock) dan toolchain di
+[`toolchain.lock`](../../profiles/6.6/toolchain.lock). Commit X666 belum
+dipublikasikan, jadi langkah ini baru berhasil di mesin yang sudah memilikinya.
+
+## Membangun
+
+Jalankan dari folder `ws`. `boot.img` dan `dtbo.img` berasal dari
+[dump stock](../4.19/SOURCES.md#firmware-stock).
+
+```bash
+cd ../x666-6.6/ws
+export STOCK_BOOT=/path/ke/boot.img STOCK_DTBO=/path/ke/dtbo.img
+"$MANIFEST_ROOT/profiles/6.6/build.sh"
+```
+
+| Tahap | Isi |
+|---|---|
+| `source` | Salinan sumber bersih di `out-6.6/lab` |
+| `kernel` | Kernel dan modul GKI |
+| `modules` | Modul perangkat, GPU dan konektivitas |
+| `image` | DTB, pemeriksaan batas pengisian, pemilihan modul, KernelSU dan `boot` |
+| `audit` | Simbol, CRC dan isi image |
+
+Satu tahap bisa dijalankan sendiri, misalnya `build.sh image`. Kernel dan modul
+yang masukannya tidak berubah dipakai ulang.
+
+Hasilnya ada di `out-6.6/image`:
+
+- `boot-x666-6.6.img` tanpa KernelSU.
+- `boot-x666-6.6-ksu.img` dengan KernelSU sebagai modul.
+
+## Cara image bekerja
+
+Di ramdisk stock, `/init` hanya tautan ke `/system/bin/init`. Penggantinya
+memuat modul secara berurutan, mencatat yang gagal di log kernel, lalu
+menjalankan init stock itu.
+Di varian `-ksu`, KernelSU dimuat paling akhir.
+
+Modul dipilih dari kebutuhan DTB. Tambahan dan pengecualiannya ada di
+[`modules.add`](../../profiles/6.6/devices/modules.add) dan
+[`modules.skip`](../../profiles/6.6/devices/modules.skip).
+
+## Menguji di VM
+
+Uji muat memakai kernel HP dan modul dari image:
+
+```bash
+P=$MANIFEST_ROOT/profiles/6.6 O=../out-6.6
+python3 "$P/tools/vm/load.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/init \
+    $O/image/vm-end $O/image/modules/x666 --kernelsu $O/image/ksu/kernelsu.ko
+```
+
+Uji umum memakai kernel VM dan alat yang sama dengan
+[4.19](../4.19/TESTING.md#lapis-4-qemu):
+
+```bash
+"$P/tools/vm/build.sh" $O/lab
+python3 "$MANIFEST_ROOT/tools/vm/run.py" $O/lab/vm/arch/arm64/boot/Image --erofs
+```
+
+Uji fungsi KernelSU perlu modul dengan `KSU_DEBUG`. Modul itu menganggap
+program uji sebagai manager, jadi hanya untuk VM:
+
+```bash
+KSU_DEBUG=y "$P/tools/image/kernelsu.sh" $O/lab $O/ksu-vm
+python3 "$MANIFEST_ROOT/tools/vm/run.py" $O/lab/kernel/arch/arm64/boot/Image --ksu \
+    --loader $O/image/init --module $O/ksu-vm/kernelsu.ko --policy precompiled_sepolicy
+```

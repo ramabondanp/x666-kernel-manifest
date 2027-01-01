@@ -1,9 +1,9 @@
 # Rencana kernel 6.6 X666
 
-[Peta dokumentasi](../README.md) · [Rencana 4.19](../4.19/PLAN.md)
+[Peta dokumentasi](../README.md) · [Status](STATUS.md) · [Cara build](BUILD.md) · [Rencana 4.19](../4.19/PLAN.md)
 
-**Status: rencana saja, belum ada yang dibangun.** Kernel harian tetap 4.19.
-Pekerjaan ini dimulai setelah perbaikan memori di 4.19 selesai.
+**Status: K1 dan K2 selesai tanpa HP, belum ada yang dipasang di HP.**
+Kernel harian tetap 4.19. Hasil build dan uji ada di [status](STATUS.md).
 
 **Tujuan:** kernel 6.6 yang boot di X666 dengan vendor Android 12 stock.
 
@@ -11,12 +11,15 @@ Pekerjaan ini dimulai setelah perbaikan memori di 4.19 selesai.
 
 | Peran | Repo dan commit | Isi |
 |---|---|---|
-| Basis modul | `MotorolaMobilityLLC/kernel-kernel_device_modules-6.6`, `1561b421959f` | Modul MediaTek 6.6 dengan riwayat commit `ALPS`, tanpa kode OPPO |
-| Pembanding dan pelengkap | `oppo-source/android_kernel_modules_oppo_mt6833`, `fd665efc2233` | Modul 6.6 yang dipakai HP MT6833, ditambah GPU dan konektivitas |
-| Kernel | `oppo-source/android_kernel_oppo_mt6833`, `90ec041f3559` | Kernel 6.6.30 |
+| Kernel | AOSP `kernel/common`, cabang `android15-6.6-2026-01`, `2a6719a1c8d1` | Kernel 6.6.118 |
+| Modul perangkat | `MotorolaMobilityLLC/kernel-kernel_device_modules-6.6`, `1561b421959f` | Modul MediaTek 6.6 dengan riwayat commit `ALPS`, tanpa kode OPPO |
+| GPU | `MotorolaMobilityLLC/vendor-mediatek-kernel_modules-gpu`, `c5a2c57e6dcd` | Mali r32p1 |
+| Konektivitas | `oppo-source/android_kernel_modules_oppo_mt6833`, `fd665efc2233` | Wi-Fi, Bluetooth, GPS dan FM. Pengaturan khusus OPPO dibuang |
 
-Kedua repo OPPO memakai cabang `oppo/mt6833_v_15.0.0` untuk CPH2483 dan
-CPH2495.
+Repo OPPO memakai cabang `oppo/mt6833_v_15.0.0` untuk CPH2483 dan CPH2495.
+
+**Mengapa kernelnya AOSP:** revisi modul Motorola sudah disesuaikan dengan
+6.6.118. Kernel OPPO masih 6.6.30.
 
 **Mengapa basisnya Motorola:** riwayatnya bisa ditelusuri per perbaikan dan
 lebih baru, sampai Januari 2026. Di luar kamera, daftar berkas driver MT6833-nya
@@ -24,7 +27,8 @@ sama dengan OPPO. Yang tidak ada di sana:
 
 - `seninf_mt6833` dan `camera_hw_mt6833` untuk kamera ISP6S. Ambil dari OPPO.
 - DTS dan config papan OPPO. X666 tidak memerlukannya.
-- Source GPU Mali dan konektivitas karena berada di repo lain.
+- Source GPU Mali dan konektivitas karena berada di repo lain. Repo Motorola
+  untuk 6.6 hanya menyediakan GPU.
 
 ## Temuan awal
 
@@ -59,9 +63,10 @@ tegangan dan suhu stock diport dan diuji seperti di 4.19.
 
 ### K1 — build dan VM
 
-- Bangun dengan `mt6833_overlay.config` dari basis Motorola.
-- Periksa kecocokan revisi modul dengan kernel 6.6.30, karena modulnya lebih
-  baru daripada kernel OPPO.
+- Bangun dengan cara profil X6871: sumber terkunci, salinan sumber terpisah,
+  LLVM dari kernel.org dan Kbuild tanpa Bazel.
+- Config: `gki_defconfig`, `mgk_64_k66_defconfig`, `mt6833_overlay.config`,
+  lalu `x666.config`.
 - Jalankan uji regresi, EROFS, exFAT dan KernelSU di VM. VM hanya menguji
   kernel umum, bukan hardware MT6833.
 - Catat modul yang benar-benar dibutuhkan MT6833.
@@ -70,9 +75,12 @@ tegangan dan suhu stock diport dan diuji seperti di 4.19.
 
 - Mulai dari `mt6833.dts` 6.6. Ambil data papan X666 dari DTB/DTBO stock:
   GPIO, regulator, panel, sentuh, baterai dan batas pengisian.
-- Cari tahu cara bootloader memakai DTB dari `boot` dan menempelkan DTBO.
-  DTBO stock harus bisa ditempel pada DTB baru atau tidak dipakai sama sekali.
-- Tanam driver yang selalu dipakai ke kernel. Modul hanya untuk yang lain.
+- DTBO stock tetap dipakai. Bagian yang memakai binding 4.19 diarahkan ke node
+  penampung supaya penggabungan tidak gagal.
+- Modul disimpan di ramdisk `boot`. `/init` kecil memuatnya, mencatat modul yang
+  gagal, lalu menjalankan init stock. Init stock sendiri membatalkan boot bila
+  ada satu modul yang gagal.
+- Cari tahu cara bootloader memakai DTB dari `boot`. Ini baru terjawab di K3.
 
 ### K3 — boot pertama
 
@@ -106,7 +114,5 @@ tegangan dan suhu stock diport dan diuji seperti di 4.19.
 
 | Keputusan | Usulan | Diperlukan sebelum |
 |---|---|---|
-| Aturan DTB stock | Beri pengecualian khusus 6.6, DTB baru hanya di `boot` dan `dtbo` stock tidak ditimpa | K2 |
-| Lokasi source | Repo kernel terpisah, bukan cabang 4.19 | K1 |
-| Versi 6.6 | Mulai dari 6.6.30, naik versi setelah K5 | K1 |
-| Penempatan modul | Ramdisk `boot`, tanpa mengubah partisi `vendor` | K2 |
+| Aturan DTB stock | Beri pengecualian khusus 6.6, DTB baru hanya di `boot` dan `dtbo` stock tidak ditimpa | K3 |
+| Lokasi source | Repo terpisah untuk kernel, modul perangkat dan modul vendor | Push pertama |

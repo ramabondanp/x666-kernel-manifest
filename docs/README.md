@@ -12,6 +12,8 @@
 | Memasang, memulihkan dan memeriksa image di HP | [Uji image](4.19/FLASH.md) |
 | Pin source, dump dan hash acuan | [Sumber](4.19/SOURCES.md) |
 | Kelayakan dan tahap port ke kernel 6.6 | [Rencana 6.6](6.6/PLAN.md) |
+| Hasil dan risiko port 6.6 | [Status 6.6](6.6/STATUS.md) |
+| Membangun dan menguji kernel 6.6 | [Build 6.6](6.6/BUILD.md) |
 
 Tambahkan dokumen baru ke tabel ini, lalu jalankan
 `python3 tools/check-doc-links.py`.
