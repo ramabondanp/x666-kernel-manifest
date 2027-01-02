@@ -161,6 +161,17 @@ python3 "$P/tools/vm/gpu.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/init \
 grep -a uji-hal: hal.0.log
 ```
 
+Driver codec diuji dengan daemon `vpud` bawaan HP. IOMMU dan larb ditiru, jadi
+yang diperiksa adalah pesan antara kernel dan `vpud` serta daftar profil dan level
+yang dibaca HAL codec. Decode tidak diuji. Siapkan direktori berisi `linker`,
+`vpud` dan pustaka 32-bit yang dibutuhkannya dari dump, di luar repo:
+
+```bash
+python3 "$P/tools/vm/codec.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/init \
+    $O/image/vm-codec $O/image/modules/x666 $O/image/dt/x666-merged.dtb $O/fake \
+    stock --log codec.log
+```
+
 Penerjemah perintah layar diuji di komputer oleh `verify/lapisan.py`. Tahap `audit`
 sudah menjalankannya.
 

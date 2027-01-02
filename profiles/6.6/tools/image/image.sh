@@ -21,18 +21,19 @@ DTC=$LAB/kernel/scripts/dtc/dtc "$TOOLS/build/dt.sh" "$LAB/common" "$LAB/$TREE" 
 python3 -B "$TOOLS/verify/charger.py" "$STOCK_BOOT" "$out/stock.dtbo" "$out/dt/x666-merged.dtb"
 
 kmake "$out/uapi" -s INSTALL_HDR_PATH="$out/uapi/usr" headers_install
-# Pakai: nolibc SUMBER HASIL
+# Pakai: nolibc SUMBER HASIL [OPSI]
 nolibc() {
     clang --target=aarch64-linux-gnu -nostdlib -nostdinc -static -fuse-ld=lld -Wl,-s \
         -Os -Wall -Wextra -Werror -Wno-unknown-attributes -fomit-frame-pointer \
         -fno-stack-protector -fno-asynchronous-unwind-tables \
         -isystem "$(clang -print-resource-dir)/include" -isystem "$out/uapi/usr/include" \
-        -include "$LAB/common/tools/include/nolibc/nolibc.h" -o "$2" "$1"
+        -include "$LAB/common/tools/include/nolibc/nolibc.h" -o "$2" "$1" "${@:3}"
 }
 nolibc "$here/modinit.c" "$out/init"
 nolibc "$TOOLS/vm/end.c" "$out/vm-end"
 nolibc "$TOOLS/vm/uji-ram.c" "$out/vm-ram"
 nolibc "$TOOLS/vm/uji-hal.c" "$out/vm-hal"
+nolibc "$TOOLS/vm/uji-codec.c" "$out/vm-codec" -isystem "$TOOLS/vm/codec"
 nolibc "$here/uji-gpu.c" "$out/uji-gpu"
 nolibc "$here/uji-kunci.c" "$out/uji-kunci"
 

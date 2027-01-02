@@ -13,7 +13,7 @@ export DEVICE_MODULES_REL_DIR=../$TREE
 export DEVICE_MODULES_PATH='$(srctree)/$(DEVICE_MODULES_REL_DIR)'
 rm -rf "$out"
 mkdir -p "$out"
-cp "$(dirname "$0")"/{typec,gpu}/*.c "$out"
+cp "$(dirname "$0")"/{typec,gpu,codec}/*_vm.c "$out"
 # Salinan driver TEE yang memanggil TEE tiruan, bukan instruksi SMC.
 cp -r "$device/drivers/tee/gud/500/MobiCoreDriver" "$out/tee"
 cp "$(dirname "$0")"/tee/* "$out/tee"
@@ -22,7 +22,7 @@ mcDrvModule-y += tee_vm.o
 ccflags-y += -include $(src)/smc_vm.h
 EOF
 cat > "$out/Makefile" <<EOF
-obj-m := charger_vm.o typec_vm.o regulator_vm.o gpu_vm.o tee/
+obj-m := charger_vm.o typec_vm.o regulator_vm.o gpu_vm.o codec_vm.o tee/
 ccflags-y += -I$device/include -I$device/include/uapi -I$device/drivers/power/supply
 ccflags-y += -I$device/drivers/misc/mediatek/typec/tcpc -Wno-unused-function
 ccflags-y += -I$device/drivers/gpu/mediatek/gpufreq/v2_legacy/include
