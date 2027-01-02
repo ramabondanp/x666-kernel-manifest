@@ -19,7 +19,7 @@ from pathlib import Path
 # Harus sebelum load, yang membuka jalan ke recovery.py milik tahap image.
 from recovery import DRIVERS, read_newc
 
-from load import HARDWARE, MACHINE, QEMU, RAMOOPS, TROUBLE, make_dtb, place_like_lk
+from load import HARDWARE, MACHINE, QEMU, RAMOOPS, TROUBLE, kasan_missing, make_dtb, place_like_lk
 from pack import KERNEL, RAMDISK, load_boot, newc
 from ram import DISK, PARTITIONS, SIZE, make_disk
 
@@ -88,7 +88,7 @@ def main():
         "Booting Linux on physical CPU")
     result = re.search(r"x666-init: uji tulis eMMC (-?\d+)", first)
     print("hasil", result and result[1])
-    wrong = []
+    wrong = ["KASAN tidak aktif"] if kasan_missing(text) else []
     if not result or (result[1] == "0") != good:
         wrong.append("hasil uji tulis salah")
     if good:

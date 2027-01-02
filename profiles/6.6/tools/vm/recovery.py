@@ -21,7 +21,7 @@ import time
 import zlib
 from pathlib import Path
 
-from load import HARDWARE, MACHINE, QEMU, RAMOOPS, TROUBLE, make_dtb, place_like_lk
+from load import HARDWARE, MACHINE, QEMU, RAMOOPS, TROUBLE, kasan_missing, make_dtb, place_like_lk
 
 from pack import KERNEL, RAMDISK, load_boot, newc
 
@@ -147,6 +147,7 @@ def main():
     text = text.decode(errors="replace")
     args.log.write_text(text)
     wrong = [] if asked else ["restart yang diharapkan tidak diminta"]
+    wrong += ["KASAN tidak aktif"] if kasan_missing(text) else []
     asked = re.findall("with command '(.*?)'", text)
     saved = "sysrq: Trigger a crash" in text
     # Crash yang disengaja di akhir uji bukan masalah. Ringkasan mengulang baris lama.

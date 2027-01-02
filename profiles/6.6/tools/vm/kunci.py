@@ -26,7 +26,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 # Harus sebelum load, yang membuka jalan ke recovery.py milik tahap image.
 from recovery import DISK, DRIVERS, PARTITIONS, gpt, read_newc
 
-from load import MACHINE, QEMU, RAMOOPS, TROUBLE, make_dtb, place_like_lk
+from load import MACHINE, QEMU, RAMOOPS, TROUBLE, kasan_missing, make_dtb, place_like_lk
 from pack import KERNEL, RAMDISK, load_boot, newc
 
 SIZE = (DISK // 512 - 4096) // len(PARTITIONS) * 512
@@ -188,6 +188,7 @@ on property:init.svc.recovery=running
     for line in re.findall(r"x666: (.*)", text):
         print(line.strip())
     wrong = ["isi disk berubah"] if changed else []
+    wrong += ["KASAN tidak aktif"] if kasan_missing(text) else []
     wrong += [f"tidak ada: {x}" for x in CASES[args.case] if f"x666: {x}" not in text]
     if args.case != "benar" and "KUNCI BENAR" in text:
         wrong.append("kunci yang salah diterima")

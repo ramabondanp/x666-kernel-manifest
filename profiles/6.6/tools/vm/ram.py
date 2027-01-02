@@ -24,7 +24,7 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 # Harus sebelum load, yang membuka jalan ke recovery.py milik tahap image.
 from recovery import DRIVERS, gpt, read_newc
 
-from load import HARDWARE, MACHINE, QEMU, RAMOOPS, TROUBLE, make_dtb, place_like_lk
+from load import HARDWARE, MACHINE, QEMU, RAMOOPS, TROUBLE, kasan_missing, make_dtb, place_like_lk
 from pack import KERNEL, RAMDISK, load_boot, newc
 
 DISK = 1 << 29
@@ -109,6 +109,7 @@ def main():
     args.log.write_text(text)
 
     wrong = ["isi disk berubah"] if changed else []
+    wrong += ["KASAN tidak aktif"] if kasan_missing(text) else []
     first, again, second = text.partition("Booting Linux on physical CPU")[2].partition(
         "Booting Linux on physical CPU")
     results = dict(re.findall(r"x666-uji: (.+) (-?\d+)", re.sub(r".*: \| .*\n", "", first)))

@@ -10,6 +10,7 @@ letak bawaan QEMU menaruh ramdisk di atas area ramoops.
 EL2 dinyalakan supaya panggilan SMC dijawab "tidak didukung" oleh QEMU.
 """
 import argparse
+import os
 import re
 import struct
 import subprocess
@@ -31,6 +32,14 @@ CONSYS = Path(__file__).resolve().parents[4] / "tools/vm/consys.dtsi"
 # Alamat log di RAM yang diberikan LK.
 RAMOOPS = ("ramoops.mem_address=0x48090000 ramoops.mem_size=0xe0000"
            " ramoops.pmsg_size=0x10000 ramoops.console_size=0x40000")
+# KASAN=y menyalakan MTE di QEMU, sehingga KASAN HW Tags yang sudah ada di kernel
+# HP ikut memeriksa kernel dan semua modul. HP sendiri tidak punya MTE.
+KASAN = os.environ.get("KASAN") == "y"
+if KASAN:
+    MACHINE += ",mte=on"
+    QEMU[QEMU.index("cortex-a76")] = "max,pauth-impdef=on"
+    RAMOOPS += " arm64.nomops kasan=on kasan.mode=sync kasan.stacktrace=on"
+    RAMOOPS += " kasan_multi_shot"
 NODES = """
 / {
 	reserved-memory {
@@ -88,6 +97,11 @@ LK_KERNEL, LK_DTB, LK_RAMDISK, LK_STUB = 0x40080000, 0x47c80000, 0x51100000, 0x6
 TROUBLE = re.compile(r"WARNING: CPU|BUG:|Oops|Kernel panic|Unable to handle|disagrees about"
                      r"|CFI failure|list_(add|del) corruption|refcount_t:"
                      r"|version magic|sysfs: cannot create duplicate")
+
+
+def kasan_missing(text):
+    """Dengan KASAN=y, hasil bersih hanya berarti bila KASAN benar-benar aktif."""
+    return KASAN and "KernelAddressSanitizer initialized (hw-tags, mode=sync" not in text
 
 
 def make_dtb(tmp):
@@ -172,7 +186,9 @@ def main():
             timer.cancel()
     text = text.decode(errors="replace")
     args.log.write_text(text)
-    trouble = False
+    trouble = kasan_missing(text)
+    if trouble:
+        print("MASALAH KASAN tidak aktif")
     # Crash yang disengaja di akhir uji bukan masalah.
     text, crash, after = text.partition("sysrq: Trigger a crash")
     after = after.partition("Booting Linux on physical CPU")[2]
