@@ -502,8 +502,8 @@ static void resume(const char *id)
 static int is_usb(char *text)
 {
 	static const char *const keys[] = {
-		"tcpc", "typec", "TYPEC", "rt-pd-manager", "extcon", "chg_type_det", "pwr_rdy",
-		"chgdet", "Charger Type", "musb", "role_sx", "sys.usb", "adbd",
+		"tcpc", "typec", "TYPEC", "rt-pd-manager", "extcon", "pd_adapter",
+		"mtk_ctd", "mt6360_pmu_chg", "musb", "role_sx", "sys.usb", "adbd",
 	};
 	unsigned int i;
 

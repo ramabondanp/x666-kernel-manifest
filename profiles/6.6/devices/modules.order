@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Modul yang mencari modul sebelumnya lewat nama saat probe. Ketergantungan itu
+# tidak tercatat di modules.dep. Setiap modul dimuat setelah modul di atasnya.
+
+mt6360_pmu_chg
+tcpc_mt6360
+# Mencari type_c_port0.
+mtk_pd_adapter
+mtk_chg_type_det
+# Mencari pd_adapter satu kali saja.
+mtk_charger_framework

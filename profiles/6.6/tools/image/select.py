@@ -4,8 +4,8 @@
 
 Modul dipilih bila cocok dengan node aktif di DTB gabungan atau tercantum di
 modules.add. Ketergantungannya ikut dibawa. modules.skip menang atas keduanya.
-modinit.c memuat modul menurut urutan modules.load. modules.first dan
-modules.last hanya mengatur urutan modul yang sudah terpilih.
+modinit.c memuat modul menurut urutan modules.load. modules.first,
+modules.order dan modules.last hanya mengatur urutan modul yang sudah terpilih.
 """
 import argparse
 import fnmatch
@@ -99,7 +99,8 @@ def main():
     skip = [x.replace("-", "_") for x in read_list(args.lists / "modules.skip")]
     first = [x.replace("-", "_") for x in read_list(args.lists / "modules.first")]
     last = [x.replace("-", "_") for x in read_list(args.lists / "modules.last")]
-    unknown = [x for x in add + skip + first + last if x not in paths]
+    chain = [x.replace("-", "_") for x in read_list(args.lists / "modules.order")]
+    unknown = [x for x in add + skip + first + chain + last if x not in paths]
     if unknown:
         sys.exit("Tidak ada modul bernama: " + " ".join(unknown))
 
@@ -126,6 +127,8 @@ def main():
             if dep in skip:
                 sys.exit(f"{name} membutuhkan {dep} yang dilewati")
             visit(dep, (*parents, name))
+        if name in chain[1:]:
+            visit(chain[chain.index(name) - 1], (*parents, name))
         # Modul yang diminta dimuat lebih dulu bila ikut dikemas.
         for row in info[name].get("softdep", []):
             for dep in row.partition("post:")[0].replace("pre:", " ").split():
@@ -136,7 +139,7 @@ def main():
         load.append(name)
         why.setdefault(name, f"untuk {parents[-1]}" if parents else "")
 
-    missing = [x for x in first + last if x not in why]
+    missing = [x for x in first + chain + last if x not in why]
     if missing:
         sys.exit("Modul yang diatur urutannya tidak terpilih: " + " ".join(missing))
     for name in [*first, *(x for x in order if x not in last), *last]:
