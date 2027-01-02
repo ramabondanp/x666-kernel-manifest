@@ -80,7 +80,7 @@ tambahan driver disk QEMU.
 Hash image berubah di setiap build dari nol. Kunci tanda tangan modul dibuat
 baru dan driver Wi-Fi menyimpan waktu build.
 
-**NOT RUN:** boot Android dengan image ini, penahan tulisan dengan driver eMMC MediaTek, KASAN untuk
+**NOT RUN:** penahan tulisan dengan driver eMMC MediaTek, KASAN untuk
 6.6, charger selain komputer, pengisian sampai penuh, OTG, suspend dan pemakaian daya.
 
 ## Uji di HP
@@ -88,6 +88,7 @@ baru dan driver Wi-Fi menyimpan waktu build.
 | Image `-ksu-ram` | Hasil | Penyebab |
 |---|---|---|
 | `2224d8497782` | Android mulai berjalan: 270 modul termuat, `userdata` terbuka, Keymaster, HWC dan GPU siap. **Animasi boot tidak muncul.** Tidak ada tulisan yang lolos ke eMMC, 30 MB tertahan di RAM | [Antarmuka vendor berubah](#boot-android-pertama) |
+| `63f19838e3ac` | **Animasi boot tampil**, lalu layar kosong dan animasi berulang. Semua pesan galat antarmuka dari uji sebelumnya hilang. Tidak ada tulisan yang lolos ke eMMC, 93 MB tertahan di RAM | [`system_server` crash karena codec video](#boot-android-kedua) |
 
 | Image `-recovery` | Hasil | Penyebab |
 |---|---|---|
@@ -131,6 +132,25 @@ Ukuran dan nomor perintah dibandingkan dengan pustaka di dump stock.
 Yang masih berbeda dari 4.19: 21 perintah PQ dan AAL tidak ada di 6.6, jadi warna
 dan kecerahan adaptif belum mengikuti setelan vendor. Nomor sensor khusus MediaTek
 mulai dari 55 juga berubah dan belum diperiksa.
+
+### Boot Android kedua
+
+`system_server` crash sekitar empat detik setelah siap, di setiap putaran:
+
+```text
+StorageManagerService.isHevcDecoderSupported
+IllegalArgumentException: lower must be less than or equal to upper
+```
+
+| Masalah | Penyebab |
+|---|---|
+| `system_server` crash | Daemon codec `vpud` stock memakai pesan 88 byte, sedangkan VCU 6.6 memakai 72 byte dan menolaknya. Daftar level H.264 dari encoder jadi kosong. Android lalu memakai batas 99 blok, lebih kecil dari ukuran minimum 160x160 (100 blok) di `media_codecs_c2.xml` stock |
+| Baterai terbaca -1 lalu 0 persen | Belum diketahui. Tegangan 4,17 V dan arus terbaca benar. Android dapat mematikan HP bila USB dicabut |
+| Wi-Fi tidak menyala | Firmware Wi-Fi berhenti dengan `ASSERT` di `cos_dbg.c` saat dimuat. Penyebabnya belum diketahui |
+
+Nomor, ukuran dan isi pesan antara driver video dan `vpud` berbeda seluruhnya dari
+4.19. Mencabut driver tidak menghilangkan crash karena codec dideklarasikan di XML
+stock. Syarat selesai: driver video di 6.6 memakai protokol `vpud` 4.19.
 
 ### Uji recovery pertama
 
