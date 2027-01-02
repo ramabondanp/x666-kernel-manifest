@@ -505,6 +505,7 @@ struct geterr {
 #define MC_NOTIFY _IO('M', 3)
 #define MC_WAIT _IOW('M', 4, struct wait)
 #define MC_MAP _IOWR('M', 5, struct map)
+#define MC_UNMAP _IOW('M', 6, struct map)
 #define MC_ERR _IOWR('M', 7, struct geterr)
 
 enum { KM_BEGIN = 0x40006, KM_UPDATE, KM_FINISH, KM_CONFIGURE = 0x4000a };
@@ -534,24 +535,41 @@ static int open_ta(const char *path, u32 *sid, u32 **buffer)
 	return 0;
 }
 
-/* Hasil: alamat buffer di dunia aman. */
+/* Driver menerima empat buffer sekaligus untuk satu sesi, TCI termasuk. */
+#define SHARED 3
+static struct map shared[SHARED];
+static u32 shares;
+
+/* Bagikan buffer sampai perintah berikutnya selesai. Hasil: alamatnya di dunia aman. */
 static u32 share(void *data, size_t size)
 {
 	struct map map = { .sid = session, .va = (u64)data, .len = size, .flags = 3 };
 
+	if (shares == SHARED) {
+		fail("terlalu banyak buffer bersama", shares);
+		exit(1);
+	}
 	if (ioctl(tee, MC_MAP, &map)) {
 		fail("berbagi memori dengan TEE", errno);
 		exit(1);
 	}
+	shared[shares++] = map;
 	return map.sva;
 }
 
-static int transact(const char *what, u32 command)
+static void unshare_all(void)
+{
+	while (shares)
+		if (ioctl(tee, MC_UNMAP, &shared[--shares]))
+			fail("melepas memori bersama", errno);
+}
+
+static int command(const char *what, u32 id)
 {
 	struct wait wait = { session, WAIT_MS };
 	struct geterr err = { .sid = session };
 
-	tci[0] = command;
+	tci[0] = id;
 	if (ioctl(tee, MC_NOTIFY, (void *)(u64)session))
 		return fail(what, errno);
 	if (ioctl(tee, MC_WAIT, &wait)) {
@@ -566,6 +584,14 @@ static int transact(const char *what, u32 command)
 		return 1;
 	}
 	return 0;
+}
+
+static int transact(const char *what, u32 id)
+{
+	int ret = command(what, id);
+
+	unshare_all();
+	return ret;
 }
 
 struct params {
@@ -636,7 +662,7 @@ static int unwrap(const char *dir, char **arg, u8 *key)
 	static const u8 magic[8] = "pKMblob";
 	u8 *blob, *wrapped, *code, *in, *out, id[64];
 	struct params *p;
-	u32 in_va, out_va, used = 0, driver, done = 0, *unused;
+	u32 used = 0, driver, done = 0, *unused;
 	u64 handle;
 	long size, length;
 	int ret;
@@ -703,9 +729,7 @@ static int unwrap(const char *dir, char **arg, u8 *key)
 
 	p = new_params(0);
 	memcpy(in, wrapped + 12, 80);
-	in_va = share(in, 80);
 	out = alloc(PAGE);
-	out_va = share(out, PAGE);
 	while (done < 80) {
 		u32 at = used;
 
@@ -713,9 +737,9 @@ static int unwrap(const char *dir, char **arg, u8 *key)
 		memcpy(tci + 3, &handle, 8);
 		tci[5] = share(p->data, p->size);
 		tci[6] = p->size;
-		tci[7] = in_va + done;
+		tci[7] = share(in, 80) + done;
 		tci[8] = 80 - done;
-		tci[10] = out_va + at;
+		tci[10] = share(out, PAGE) + at;
 		tci[11] = PAGE - at;
 		if (transact("update", KM_UPDATE))
 			return 1;
@@ -728,7 +752,7 @@ static int unwrap(const char *dir, char **arg, u8 *key)
 	memcpy(tci + 3, &handle, 8);
 	tci[5] = share(p->data, p->size);
 	tci[6] = p->size;
-	tci[9] = out_va + used;
+	tci[9] = share(out, PAGE) + used;
 	tci[10] = PAGE - used;
 	/* Tag GCM diperiksa di sini, jadi kunci yang salah pasti ditolak. */
 	if (transact("finish", KM_FINISH))
