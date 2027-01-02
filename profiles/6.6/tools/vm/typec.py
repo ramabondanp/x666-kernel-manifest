@@ -65,7 +65,7 @@ def run(args, case):
             shutil.copyfile((args.fake if row in FAKE else args.modules) / name, tmp / name)
         (tmp / "modules.load").write_text("".join(FAKE.get(x, x) + "\n" for x in rows))
         sys.argv = ["load.py", *map(str, (args.image, args.init, args.end, tmp)),
-                    "--lk", "--log", str(log), "--timeout", str(args.timeout)]
+                    "--log", str(log), "--timeout", str(args.timeout)]
         said = io.StringIO()
         with contextlib.redirect_stdout(said):
             failed = load.main()
@@ -89,7 +89,7 @@ def main():
     parser.add_argument("init", type=Path)
     parser.add_argument("end", type=Path)
     parser.add_argument("modules", type=Path, help="direktori x666 dari image")
-    parser.add_argument("fake", type=Path, help="keluaran vm/typec.sh")
+    parser.add_argument("fake", type=Path, help="keluaran vm/fake.sh")
     parser.add_argument("--log", type=Path, required=True)
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()

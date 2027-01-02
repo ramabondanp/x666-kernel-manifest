@@ -82,10 +82,10 @@ Uji muat memakai kernel HP dan modul dari image:
 P=$MANIFEST_ROOT/profiles/6.6 O=../out-6.6
 python3 "$P/tools/vm/load.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/init \
     $O/image/vm-end $O/image/modules/x666 --kernelsu $O/image/ksu/kernelsu.ko \
-    --log load.log --lk
+    --log load.log
 ```
 
-`--lk` memakai alamat muat [bootloader X666](BOOTLOADER.md). Tambahkan `--probe`
+Semua uji VM memakai alamat muat [bootloader X666](BOOTLOADER.md). Tambahkan `--probe`
 untuk menguji image uji boot. `--probe --stall mtk-kpd.ko` membuat satu modul
 macet dan memastikan boot berikutnya melewatinya.
 
@@ -105,9 +105,19 @@ Kabel Type-C dipasang dan dicabut dengan port dan charger tiruan. Uji ini
 memastikan urutan muat modul meneruskan jenis charger ke driver USB dan PD:
 
 ```bash
-"$P/tools/vm/typec.sh" $O/lab $O/typec
+"$P/tools/vm/fake.sh" $O/lab $O/fake
 python3 "$P/tools/vm/typec.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/init \
-    $O/image/vm-end $O/image/modules/x666 $O/typec --log typec.log
+    $O/image/vm-end $O/image/modules/x666 $O/fake --log typec.log
+```
+
+Driver frekuensi GPU dijalankan dengan register, regulator dan firmware MCUPM
+tiruan. Semua titik frekuensi dicoba untuk ketiga tabel tegangan. Mali sendiri
+tidak ikut diuji:
+
+```bash
+python3 "$P/tools/vm/gpu.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/init \
+    $O/image/vm-end $O/image/modules/x666 $O/image/dt/x666-merged.dtb $O/fake \
+    --log gpu.log
 ```
 
 Uji umum memakai kernel VM dan alat yang sama dengan

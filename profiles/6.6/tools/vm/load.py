@@ -5,7 +5,8 @@
 Image GKI bisa berjalan di mesin virt tanpa diubah. Hardware X666 tidak ada,
 jadi uji ini hanya memeriksa simbol, CRC, urutan muat dan fungsi init modul.
 Sebagian besar driver belum menjalankan probe.
-Opsi --lk menaruh kernel, DTB dan ramdisk di alamat yang dipakai LK X666.
+Kernel, DTB dan ramdisk selalu ditaruh di alamat yang dipakai LK X666. Tata
+letak bawaan QEMU menaruh ramdisk di atas area ramoops.
 EL2 dinyalakan supaya panggilan SMC dijawab "tidak didukung" oleh QEMU.
 """
 import argparse
@@ -130,7 +131,6 @@ def main():
     parser.add_argument("--timeout", type=int, default=240)
     parser.add_argument("--kernelsu", type=Path)
     parser.add_argument("--append", default="")
-    parser.add_argument("--lk", action="store_true", help="alamat muat seperti LK X666")
     parser.add_argument("--probe", action="store_true", help="uji mode probe di /init")
     parser.add_argument("--stall", metavar="MODUL", help="dengan --probe: buat satu modul"
                         " macet, lalu pastikan boot berikutnya melewatinya")
@@ -154,10 +154,7 @@ def main():
         initrd.write_bytes(newc(entries))
         append = f"console=ttyAMA0 loglevel=7 panic=-1 kvm-arm.mode=none {RAMOOPS} {args.append}"
         dtb = make_dtb(tmp)
-        if args.lk:
-            boot = place_like_lk(tmp, args.image, initrd, dtb, append)
-        else:
-            boot = ["-dtb", dtb, "-kernel", args.image, "-initrd", initrd, "-append", append]
+        boot = place_like_lk(tmp, args.image, initrd, dtb, append)
         # RAM bertahan saat VM restart. Di HP, LK yang memulihkan log setelah crash.
         qemu = [x for x in QEMU if not args.probe or x != "-no-reboot"]
         with subprocess.Popen([*qemu, "-M", MACHINE, "-serial", "stdio", *boot],

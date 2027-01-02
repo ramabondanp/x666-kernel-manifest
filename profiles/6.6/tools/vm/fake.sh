@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Bangun port Type-C tiruan untuk uji VM dengan header dan konfigurasi modul HP.
+# Bangun modul tiruan untuk uji VM dengan header dan konfigurasi modul HP.
 set -euo pipefail
 source "$(dirname "$0")/../common.sh"
-[[ $# == 2 ]] || die "Pemakaian: vm/typec.sh LAB OUTDIR"
+[[ $# == 2 ]] || die "Pemakaian: vm/fake.sh LAB OUTDIR"
 LAB=$(realpath "$1") out=$(realpath -m "$2")
 verify_lab "$LAB"
 require_kernel "$LAB"
@@ -13,11 +13,12 @@ export DEVICE_MODULES_REL_DIR=../$TREE
 export DEVICE_MODULES_PATH='$(srctree)/$(DEVICE_MODULES_REL_DIR)'
 rm -rf "$out"
 mkdir -p "$out"
-cp "$(dirname "$0")/typec/"*.c "$out"
+cp "$(dirname "$0")"/{typec,gpu}/*.c "$out"
 cat > "$out/Makefile" <<EOF
-obj-m := charger_vm.o typec_vm.o
+obj-m := charger_vm.o typec_vm.o regulator_vm.o gpu_vm.o
 ccflags-y += -I$device/include -I$device/include/uapi -I$device/drivers/power/supply
 ccflags-y += -I$device/drivers/misc/mediatek/typec/tcpc -Wno-unused-function
+ccflags-y += -I$device/drivers/gpu/mediatek/gpufreq/v2_legacy/include
 EOF
 kmake "$LAB/obj/mgk" -s M="$out" KERNELRELEASE="$(cat "$LAB/kernel/include/config/kernel.release")" \
     KBUILD_EXTRA_SYMBOLS="$LAB/obj/$TREE/Module.symvers" modules
