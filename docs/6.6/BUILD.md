@@ -152,6 +152,18 @@ python3 "$P/tools/vm/gpu.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/init \
     --log gpu.log
 ```
 
+VM yang sama menjalankan program yang memakai driver seperti pustaka vendor 4.19:
+
+```bash
+python3 "$P/tools/vm/gpu.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/init \
+    $O/image/vm-hal $O/image/modules/x666 $O/image/dt/x666-merged.dtb $O/fake \
+    --efuse 0 --log hal.log
+grep -a uji-hal: hal.0.log
+```
+
+Penerjemah perintah layar diuji di komputer oleh `verify/lapisan.py`. Tahap `audit`
+sudah menjalankannya.
+
 Uji umum memakai kernel VM dan alat yang sama dengan
 [4.19](../4.19/TESTING.md#lapis-4-qemu):
 

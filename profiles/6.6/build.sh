@@ -40,4 +40,5 @@ run kernel "$TOOLS/build/kernel.sh" "$out/lab"
 run modules "$TOOLS/build/modules.sh" "$out/lab"
 run image "$TOOLS/image/image.sh" "$out/lab" "$out/image"
 run audit python3 -B "$TOOLS/verify/audit.py" "$out/lab" "$out/image"
+run audit python3 -B "$TOOLS/verify/lapisan.py" "$out/lab/kernel_device_modules-6.6" "$out/image/uapi"
 echo "[time] total $((SECONDS - start))s" >&2

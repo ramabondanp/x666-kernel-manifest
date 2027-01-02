@@ -32,6 +32,7 @@ nolibc() {
 nolibc "$here/modinit.c" "$out/init"
 nolibc "$TOOLS/vm/end.c" "$out/vm-end"
 nolibc "$TOOLS/vm/uji-ram.c" "$out/vm-ram"
+nolibc "$TOOLS/vm/uji-hal.c" "$out/vm-hal"
 nolibc "$here/uji-gpu.c" "$out/uji-gpu"
 nolibc "$here/uji-kunci.c" "$out/uji-kunci"
 

@@ -27,7 +27,7 @@ Diperbarui 2 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `2773b315a3a1`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `c475e4d22094`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `6a6b909151f5` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -37,17 +37,17 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `bba47b57584d09ffef2104bd0e07210dfb5c148f2c66268e7cdca4458fb0618e` |
-| `boot-x666-6.6-ksu.img` | `50f53b9226fd6c51550ae076d0d08eade12a55546409f99b184a70883640d1b7` |
-| `boot-x666-6.6-ksu-probe.img` | `6bf987a71a6c6f0d440641b59ced679adb696ceb972a1f17c3d17b066699eef2` |
-| `boot-x666-6.6-ksu-ram.img` | `2224d84977826997f76aae47d9e6cf9da1168e1b3bd33aa9812f5161a8f29bcd` |
-| `boot-x666-6.6-recovery.img` | `af6d0e4985c8b5233cc9b65d1de4315130deaf192c568380e85b871b640100eb` |
+| `boot-x666-6.6.img` | `c1ab0a30bb7ae2227c70f360912bbd2794a9fcff4cabd1b935ab4d92d329b92a` |
+| `boot-x666-6.6-ksu.img` | `14ff064d8fce55abc70f702b53d46016f4c5021a42c606f165f12baf792e8fe7` |
+| `boot-x666-6.6-ksu-probe.img` | `e9d1ba4cc943833ccc99d5f139bb8420f9e9c95ba3085714117a382021789890` |
+| `boot-x666-6.6-ksu-ram.img` | `63f19838e3ac590eaceda698279c5084fd706a939ee8c5108ba549e53407c048` |
+| `boot-x666-6.6-recovery.img` | `b41fc11973b0a0b7f86ebf80500b164170e1e5ba3009b8f769f698fad8fc8080` |
 
 ## Uji
 
 | Uji | Kernel yang dipakai | Hasil |
 |---|---|---|
-| Memuat 270 modul | Kernel HP | 263 termuat tanpa peringatan. Tujuh [butuh hardware](#modul-yang-gagal-di-vm) |
+| Memuat 271 modul | Kernel HP | 264 termuat tanpa peringatan. Tujuh [butuh hardware](#modul-yang-gagal-di-vm) |
 | Boot dengan alamat muat bootloader X666 | Kernel HP | Lulus |
 | Image uji boot: menunggu, mencatat status, crash, lalu meminta fastboot di boot berikutnya | Kernel HP | Lulus |
 | Image uji boot dengan satu modul yang sengaja macet | Kernel HP | Lulus, dilewati pada boot berikutnya |
@@ -60,6 +60,8 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 | Membuka kunci enkripsi lewat recovery, dengan driver dan daemon TEE asli. Jawaban SMC dan disk tiruan | Kernel HP | Lulus. Kunci rusak, patch berbeda dan data yang salah ditolak. Isi disk tidak berubah |
 | Image `-ksu-ram`: tulisan acak, f2fs terenkripsi, batas RAM dan percobaan menembus penahan, dengan program uji sebagai pengganti init Android | Kernel HP dengan eMMC tiruan, tanpa dan dengan antrean perintah | Lulus, isi disk tidak berubah dan log tersimpan |
 | Image `-ksu-ram` dengan modul penahan rusak atau tanpa partisi uji | Kernel HP dengan eMMC tiruan | Lulus, Android tidak dijalankan |
+| Alokasi buffer grafis, paket sensor dan `/proc/cpuinfo` seperti pustaka vendor 4.19 | Kernel HP dan modul dari image | Lulus. Ukuran dan nomor di luar batas ditolak |
+| Perintah lapisan, modifier dan blending composer 4.19 | Kode driver dijalankan di komputer | Lulus. Layar sendiri tidak ikut diuji |
 | Aturan perintah eMMC dan RPMB | Dijalankan di komputer | Satu-satunya perintah tulis yang lolos adalah permintaan baca RPMB |
 | Penyerahan idle ke MCUPM, dengan firmware tiruan di RAM | Kernel HP | Lulus. Satu peringatan `spm_cond_init` muncul karena node tiruan tidak punya `constraints`, yang ada di DTB HP |
 | Memuat KernelSU | Kernel HP dan modul dari image `-ksu` | Lulus, semua simbol ditemukan |
@@ -78,10 +80,14 @@ tambahan driver disk QEMU.
 Hash image berubah di setiap build dari nol. Kunci tanda tangan modul dibuat
 baru dan driver Wi-Fi menyimpan waktu build.
 
-**NOT RUN:** boot Android, penahan tulisan dengan driver eMMC MediaTek, KASAN untuk
+**NOT RUN:** boot Android dengan image ini, penahan tulisan dengan driver eMMC MediaTek, KASAN untuk
 6.6, charger selain komputer, pengisian sampai penuh, OTG, suspend dan pemakaian daya.
 
 ## Uji di HP
+
+| Image `-ksu-ram` | Hasil | Penyebab |
+|---|---|---|
+| `2224d8497782` | Android mulai berjalan: 270 modul termuat, `userdata` terbuka, Keymaster, HWC dan GPU siap. **Animasi boot tidak muncul.** Tidak ada tulisan yang lolos ke eMMC, 30 MB tertahan di RAM | [Antarmuka vendor berubah](#boot-android-pertama) |
 
 | Image `-recovery` | Hasil | Penyebab |
 |---|---|---|
@@ -106,6 +112,25 @@ baru dan driver Wi-Fi menyimpan waktu build.
 | `44899a65696e` | Kernel bertahan sampai akhir uji di setiap putaran, tetapi uji berulang dan tidak masuk fastboot | Log penuh oleh [underflow layar](#layar-pada-uji-keenam), jadi tanda selesai tertimpa |
 | `1f5d81b2998b` | Semua 269 modul termuat dan eMMC terbaca. Uji selesai lalu masuk fastboot sendiri | [Layar macet karena fault IOMMU](#layar-macet-saat-serah-terima), data baterai kosong, GPU belum aktif |
 | `7f94baddfcb1` | Logo tetap normal, tidak ada fault IOMMU, suhu dan tegangan baterai terbaca. Uji selesai lalu masuk fastboot sendiri | Image diagnostik: pin saat ini ditambah pelacak sementara |
+
+### Boot Android pertama
+
+Partisi `vendor` dibuat untuk kernel 4.19. Beberapa perintah antara pustaka vendor
+dan driver berubah di 6.6, sehingga SurfaceFlinger berhenti berulang kali.
+Ukuran dan nomor perintah dibandingkan dengan pustaka di dump stock.
+
+| Gejala | Penyebab | Perbaikan di driver |
+|---|---|---|
+| `Failed to region_num, it must be 22`, lalu `output buffer not gpu writeable` | `gralloc` stock meminta 18 region per buffer, GED 6.6 hanya menerima 22 | GED menerima 18 sampai 22 region |
+| `disp_idx 0, invalid layer num -1` | Argumen `LAYERING_RULE` stock 128 byte dengan lapisan 60 byte. Di 6.6 menjadi 288 dan 72 byte | Argumen lama dikenali dari ukurannya lalu diterjemahkan |
+| `failed to initialize plane` | Composer stock mencari properti `PLANE_PROP_ALPHA_CON` dan `PLANE_PROP_PLANE_ALPHA` | Kedua properti ditambahkan dan diteruskan ke blending 6.6 |
+| Belum sempat muncul di log | Composer stock menandai piksel premultiplied lewat modifier framebuffer yang ditolak 6.6 | Modifier itu diterima |
+| `[hf_manager]Unknown command` | HAL sensor stock memakai paket 68 byte untuk semua perintah | Paket lama diterima |
+| `hidlserver` crash tiap lima detik | Pustaka vendor mencari baris `Hardware` di `/proc/cpuinfo` | Modul `mtk_cpuinfo` mencetak baris itu |
+
+Yang masih berbeda dari 4.19: 21 perintah PQ dan AAL tidak ada di 6.6, jadi warna
+dan kecerahan adaptif belum mengikuti setelan vendor. Nomor sensor khusus MediaTek
+mulai dari 55 juga berubah dan belum diperiksa.
 
 ### Uji recovery pertama
 

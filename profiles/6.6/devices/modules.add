@@ -118,3 +118,6 @@ ax88179_178a
 cdc_ether
 cdc_ncm
 r8152
+
+# Baris Hardware di /proc/cpuinfo untuk pustaka vendor
+mtk_cpuinfo
