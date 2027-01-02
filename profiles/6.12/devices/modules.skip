@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Modul yang cocok dengan DT tetapi hanya untuk pengujian atau platform lain.
+cmdq-test
+mtk-lpm-dbg-common-v1
+# Node usb-boost dilayani musb_boost. Dua driver dengan nama sama akan bentrok.
+usb_boost
+# MT6833 memakai mtk-lpm-legacy. Keduanya mengekspor simbol yang sama.
+mtk-lpm
+# Driver charger versi mainline. Memakai node yang sama dengan mt6360_pmu_chg,
+# tetapi tidak menyediakan perangkat charger yang dicari driver Type-C.
+mt6360_charger

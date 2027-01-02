@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Repo device dan vendor masih privat, jadi sync.sh perlu akun yang punya akses.
+# AOSP kernel/common, cabang android16-6.12-2026-03 (6.12.69). common_tree adalah
+# hasil setelah patches/common diterapkan.
+common_url=https://android.googlesource.com/kernel/common
+common_commit=b6afec5f7f98d6e85419dca03f3bc518db03bb57
+common_tree=ff933ffccd33fda5ba39521d91f1f92a375db877
+# Commit terakhir MediaTek sebelum commit Motorola di kernel_device_modules-6.12,
+# 30a0466a2be7, ditambah commit X666. Cabang 6.12 di repo yang sama dengan 6.6.
+device_url=https://github.com/ramabondanp/x666-kernel_device_modules-6.6
+device_commit=00ba66a18ccf52bc1d73afd8927f94c7dec6418b
+device_tree=dbd00681228095a9e17d907e5278eece8e44f0bb
+# Modul vendor 6.6 yang disesuaikan untuk 6.12, cabang 6.12 di repo yang sama.
+vendor_url=https://github.com/ramabondanp/x666-vendor_modules-6.6
+vendor_commit=bc2c770493e0f3b48f2d968bffef43079f9b28ff
+vendor_tree=f4b62a4454ecbdd82b00de7a95686666e1db0c01
+# Fork KernelSU, cabang v3.3.2-7.3. Dibangun sebagai modul untuk varian -ksu.
+ksu_url=https://github.com/ramabondanp/kernelsu.git
+ksu_commit=803701fe8f6f89320c598dad5fdf0525e3700efc

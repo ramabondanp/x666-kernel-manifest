@@ -1,0 +1,103 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Rama Bondan Prakoso <ramanarubp@gmail.com>
+Date: Fri, 1 Jan 2027 13:50:46 +0000
+Subject: [PATCH] kernel: selinux: keep the policy size and file name
+ transitions right
+
+policydb_write() gets a buffer sized from policydb.len, but adding
+types, attributes and file name transitions did not raise it. After a
+module with many such rules the policy could no longer be read or
+extended. New transitions also missed their bit in filename_trans_ttypes,
+so the kernel ignored them for target types without older transitions.
+
+Signed-off-by: Rama Bondan Prakoso <ramanarubp@gmail.com>
+---
+ kernel/selinux/sepolicy.c | 32 ++++++++++++++++++++++++++------
+ 1 file changed, 26 insertions(+), 6 deletions(-)
+
+diff --git a/kernel/selinux/sepolicy.c b/kernel/selinux/sepolicy.c
+index 54bc1b9b..86a7c370 100644
+--- a/kernel/selinux/sepolicy.c
++++ b/kernel/selinux/sepolicy.c
+@@ -87,6 +87,20 @@ static u32 ksu_original_types_generation;
+ 
+ #define avtab_for_each(avtab, cur) ksu_hash_for_each(avtab.htable, avtab.nslot, cur)
+ 
++/*
++ * Buffers for policydb_write() are sized from db->len, so it must never be
++ * less than what is stored. Every bit may need a new ebitmap node.
++ */
++#define KSU_EBITMAP_NODE_SIZE (sizeof(u32) + sizeof(u64))
++static int ksu_ebitmap_set_bit(struct policydb *db, struct ebitmap *e, unsigned long bit, int value)
++{
++    int ret = ebitmap_set_bit(e, bit, value);
++
++    if (!ret && value)
++        db->len += KSU_EBITMAP_NODE_SIZE;
++    return ret;
++}
++
+ static struct avtab_node *get_avtab_node(struct policydb *db, struct avtab_key *key,
+                                          struct avtab_extended_perms *xperms)
+ {
+@@ -126,7 +140,6 @@ static struct avtab_node *get_avtab_node(struct policydb *db, struct avtab_key *
+         if (!node)
+             return NULL;
+ 
+-        // extra size: add_type() can grow policy without updating db->len
+         int grow_size = sizeof(struct avtab_key);
+         grow_size += sizeof(struct avtab_datum);
+         if (key->specified & AVTAB_XPERMS) {
+@@ -617,8 +630,13 @@ static bool add_filename_trans(struct policydb *db, const char *s, const char *t
+         }
+     }
+ 
++    // Without this bit the kernel skips the lookup for the target type
++    if (ebitmap_set_bit(&db->filename_trans_ttypes, tgt->value, 1))
++        return false;
+     db->compat_filename_trans_count++;
+-    return ebitmap_set_bit(&trans->stypes, src->value - 1, 1) == 0;
++    // The key, its counters and the ebitmap header. Older formats store less
++    db->len += strlen(o) + 9 * sizeof(u32);
++    return ksu_ebitmap_set_bit(db, &trans->stypes, src->value - 1, 1) == 0;
+ 
+ free_name:
+     kfree(new_key->name);
+@@ -715,7 +733,9 @@ static bool add_type(struct policydb *db, const char *type_name, bool attr)
+ 
+     db->type_attr_map_array = new_type_attr_map_array;
+     ebitmap_init(&db->type_attr_map_array[value - 1]);
+-    ebitmap_set_bit(&db->type_attr_map_array[value - 1], value - 1, 1);
++    ksu_ebitmap_set_bit(db, &db->type_attr_map_array[value - 1], value - 1, 1);
++    // Name, up to four properties and the ebitmap header
++    db->len += strlen(key) + 7 * sizeof(u32);
+ 
+     db->type_val_to_struct = new_type_val_to_struct;
+     db->type_val_to_struct[value - 1] = type;
+@@ -725,7 +745,7 @@ static bool add_type(struct policydb *db, const char *type_name, bool attr)
+ 
+     int i;
+     for (i = 0; i < db->p_roles.nprim; ++i) {
+-        ebitmap_set_bit(&db->role_val_to_struct[i]->types, value - 1, 1);
++        ksu_ebitmap_set_bit(db, &db->role_val_to_struct[i]->types, value - 1, 1);
+     }
+ 
+     return true;
+@@ -759,7 +779,7 @@ static bool set_type_state(struct policydb *db, const char *type_name, bool perm
+ static void add_typeattribute_raw(struct policydb *db, struct type_datum *type, struct type_datum *attr)
+ {
+     struct ebitmap *sattr = &db->type_attr_map_array[type->value - 1];
+-    ebitmap_set_bit(sattr, attr->value - 1, 1);
++    ksu_ebitmap_set_bit(db, sattr, attr->value - 1, 1);
+ 
+     struct hashtab_node *node;
+     struct constraint_node *n;
+@@ -770,7 +790,7 @@ static void add_typeattribute_raw(struct policydb *db, struct type_datum *type,
+         for (n = cls->constraints; n; n = n->next) {
+             for (e = n->expr; e; e = e->next) {
+                 if (e->expr_type == CEXPR_NAMES && ebitmap_get_bit(&e->type_names->types, attr->value - 1)) {
+-                    ebitmap_set_bit(&e->names, type->value - 1, 1);
++                    ksu_ebitmap_set_bit(db, &e->names, type->value - 1, 1);
+                 }
+             }
+         }

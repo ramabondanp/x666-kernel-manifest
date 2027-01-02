@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Modul late_initcall_sync yang harus menunggu semua driver lain.
+
+# Membaca register clock. Tanpa induk clock yang terdaftar, pembacaan itu
+# membuat SError di HP.
+clk-disable-unused
+mtk-pm-domain-disable-unused
+# Menyalakan deteksi kabel Type-C setelah semua pemakainya terdaftar. Tanpa
+# modul ini USB, OTG dan jenis charger tidak pernah terdeteksi.
+tcpci_late_sync
+# Melepas kunci voltase tinggi setelah semua driver meminta kebutuhannya.
+mtk-dvfsrc-start
