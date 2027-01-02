@@ -191,6 +191,16 @@ static int buffers(void)
 	return count;
 }
 
+/* Kernel mencatat buffer baru di sysfs lewat workqueue, jadi tunggu sebentar. */
+static int listed(int expected)
+{
+	int i;
+
+	for (i = 0; i < 40 && buffers() != expected; i++)
+		usleep(50000);
+	return buffers() == expected;
+}
+
 /* Buffer yang dipakai ISP harus bertahan walau HAL menutup fd-nya. */
 static void isp(void)
 {
@@ -202,7 +212,7 @@ static void isp(void)
 	usleep(200000);		/* buffer lama dilepas di belakang */
 	before = buffers();
 	first = data.fd = buffer();
-	check("buffer ISP dipesan", data.fd > 0 && buffers() == before + 1);
+	check("buffer ISP dipesan", data.fd > 0 && listed(before + 1));
 	check("ISP memegang buffer", !ioctl(fd, ISP_IMPORT, &data) && !ioctl(fd, ISP_IMPORT, &data));
 	close(data.fd);
 	usleep(100000);
