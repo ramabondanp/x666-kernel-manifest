@@ -366,7 +366,17 @@ dipakai dengan batas charger biasa.
 
 ### Penghitung baterai dan layar saat boot
 
-Dua perubahan sesudah image 1606. Keduanya belum dicoba di HP.
+Dua perubahan sesudah image 1606. **Terbukti di HP** dengan image `fea6c507d4ec`
+(20270102-1701): layar hitam hilang dan persen baterai wajar. Layanan asli membaca
+data lama, sehingga siklus baterai terbaca 403, bukan lagi 1:
+
+```
+fuelgauged: [dod_init_result]NVRAM_ready 1 ... rtc_invalid 1 rtc_ui_soc 0
+healthd: battery l=92 v=4220 t=39.0 h=2 st=2 c=10300 fc=2946000 cc=404 chg=u
+```
+
+`rtc_invalid 1` berarti persen terakhir di RTC belum dipakai saat boot itu. Mungkin
+hanya karena peralihan dari penghitung kernel. Perlu dilihat lagi sesudah reboot.
 
 **Penghitung baterai.** Kernel 6.6 menolak pesan `fuelgauged` stock, jadi selama ini
 persen dihitung kernel tanpa data penuaan baterai. Driver kini menerjemahkan 88
@@ -681,7 +691,8 @@ sentuh kini menyimpan buffer dari pengiriman pertama.
 
 [`sentuh.py`](../../profiles/6.6/tools/vm/sentuh.py) menjalankan kode pengiriman yang asli
 setelah semua memori berurutan habis. Kode lama gagal dengan galat yang sama, kode
-baru lulus, juga dengan KASAN. Belum dicoba di HP.
+baru lulus, juga dengan KASAN. **Terbukti di HP** dengan image `fea6c507d4ec`: sentuh
+tetap bekerja setelah bangun tidur dan log tidak memuat galat sentuh.
 
 ## Bug yang ditemukan tanpa HP
 
@@ -739,7 +750,10 @@ regulator dan firmware MCUPM tiruan. Mali tidak ada di VM. Di HP, program uji di
 - **Kamera.** Rekaman panjang dan semua resolusi belum diuji.
 - **Layar.** 21 perintah DRM untuk PQ dan AAL tidak ada, jadi HAL warna
   mungkin gagal.
-- **Baterai.** Persen yang dihitung `fuelgauged` lewat penerjemah baru diuji di VM.
+- **Baterai.** Persen dari `fuelgauged` baru dipakai sebentar. Satu siklus penuh belum
+  diuji.
+- **Lampu layar.** Setiap perubahan kecerahan mencetak peringatan `leds-mtk.c:261`.
+  Kecerahannya tetap berubah, tetapi log cepat penuh.
 - **GPU.** Shader dan beban penuh belum diuji. Kegagalan pindah frekuensi
   sengaja menjatuhkan kernel, seperti di 4.19.
 - **RAM.** Buffer `trace_printk` memakai sekitar 11 MB.
