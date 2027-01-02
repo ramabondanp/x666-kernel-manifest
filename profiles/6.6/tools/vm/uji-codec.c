@@ -105,9 +105,10 @@ static int files(int pid)
 /*
  * Buka decoder H.264 lalu kirim header sebagai dma-buf. Kernel menitipkan buffer
  * itu ke vpud dan harus menutupnya lagi. vpud mengambil buffer kerjanya dari
- * /dev/ion. Kernel dan vpud harus tetap berjalan sesudahnya.
+ * /dev/ion. Kernel dan vpud harus tetap berjalan sesudahnya. Dengan crash,
+ * vpud mati selagi decoder masih terbuka, dan kernel harus bertahan.
  */
-static void header(int vpud)
+static void header(int vpud, int crash)
 {
 	static const unsigned char stream[] = {
 		0, 0, 0, 1, 0x67, 0x42, 0xc0, 0x0d, 0xd9, 0x01, 0x41, 0xfb, 0x01, 0x10,
@@ -152,6 +153,12 @@ static void header(int vpud)
 		check("kirim header", !ioctl(fd, VIDIOC_QBUF, &buffer));
 	}
 	sleep(1);
+	if (crash) {
+		kill(vpud, SIGKILL);
+		waitpid(vpud, NULL, 0);
+		check("kernel bertahan saat vpud mati dengan decoder terbuka", 1);
+		goto out;
+	}
 	printf("uji-codec: file vpud %d lalu %d\n", before, files(vpud));
 	ioctl(fd, VIDIOC_STREAMOFF, &type);
 	close(fd);
@@ -231,6 +238,21 @@ static int buffers(void)
 	return files_in("/sys/kernel/dmabuf/buffers");
 }
 
+/* Driver lain bisa melepas buffer sementaranya saat daftar sedang dibaca. */
+static int settled(int expected)
+{
+	int i, count = 0;
+
+	for (i = 0; i < 20; i++) {
+		count = buffers();
+		if (count == expected)
+			return 1;
+		usleep(50000);
+	}
+	printf("uji-codec: %d buffer, seharusnya %d\n", count, expected);
+	return 0;
+}
+
 static void ion_abi(void)
 {
 	static const int ports[] = { 0, 1 << 5, 4 << 5, 7 << 5, 2 << 5, 2 << 5 | 3, 9 << 5,
@@ -287,7 +309,7 @@ static void ion_abi(void)
 
 		check("lepas handle", !ion_free(handle) && ion_free(handle) == -EINVAL);
 		map[1] = 1;
-		check("buffer tetap hidup selama dipetakan", buffers() == before + 1);
+		check("buffer tetap hidup selama dipetakan", settled(before + 1));
 		munmap(map, 3 << 20);
 		close(fd);
 	}
@@ -295,10 +317,104 @@ static void ion_abi(void)
 	/* Handle yang tidak dilepas harus hilang bersama file. */
 	for (i = 0; i < 20; i++)
 		ion_iova(ion_alloc(1 << 20, 1 << 10, i & 1), 2 << 5, &iova, &len);
-	check("20 buffer", buffers() == before + 20);
+	check("20 buffer", settled(before + 20));
 	close(ion);
 	usleep(200000);
-	check("semua buffer dilepas", buffers() == before);
+	check("semua buffer dilepas", settled(before));
+}
+
+static int text(const char *file, const char *value)
+{
+	int fd = open(file, O_WRONLY), ret;
+
+	ret = write(fd, value, strlen(value));
+	close(fd);
+	return ret < 0 ? -errno : 0;
+}
+
+/*
+ * Buffer dialokasikan HAL dan dipakai vpud yang berlabel lain. vpud tidak boleh
+ * memetakan file milik HAL, tetapi harus bisa memetakan hasil share-nya sendiri.
+ */
+static void owner(void)
+{
+	static char policy[16384];
+	int before = buffers(), fd, handle, hal, mine, again, pid, size, good, i;
+	int *own, *other;
+	unsigned long iova[2], len;
+
+	mount("selinuxfs", "/sys/fs/selinux", "selinuxfs", 0, 0);
+	fd = open("/policy", O_RDONLY);
+	size = read(fd, policy, sizeof(policy));
+	close(fd);
+	fd = open("/sys/fs/selinux/load", O_WRONLY);
+	check("aturan SELinux dimuat", size > 0 && write(fd, policy, size) == size);
+	close(fd);
+	check("SELinux aktif", !text("/sys/fs/selinux/enforce", "1"));
+
+	pid = fork();
+	if (!pid) {
+		wrong = 0;
+		ion = open("/dev/ion", O_RDWR);
+		check("label HAL", !text("/proc/self/attr/current", "u:r:hal_t"));
+		handle = ion_alloc(1 << 20, 1 << 10, 3);
+		hal = ion_fd(4, handle, 0);
+		own = mmap(NULL, 1 << 20, PROT_READ | PROT_WRITE, MAP_SHARED, hal, 0);
+		check("HAL memetakan buffer", own != MAP_FAILED);
+		own[5000] = 0x1234;
+		munmap(own, 1 << 20);
+		ion_iova(handle, 7 << 5, &iova[0], &len);
+		ion_free(handle);
+
+		check("label vpud", !text("/proc/self/attr/current", "u:r:daemon_t"));
+		/* /dev/ion milik HAL, vpud membuka sendiri */
+		close(ion);
+		ion = open("/dev/ion", O_RDWR);
+		other = mmap(NULL, 1 << 20, PROT_READ | PROT_WRITE, MAP_SHARED, hal, 0);
+		check("file HAL ditolak untuk vpud", other == MAP_FAILED);
+		handle = ion_fd(5, 0, hal);
+		mine = ion_fd(4, handle, 0);
+		own = mmap(NULL, 1 << 20, PROT_READ | PROT_WRITE, MAP_SHARED, mine, 0);
+		check("vpud memetakan hasil share", handle > 0 && mine >= 0 &&
+		      own != MAP_FAILED);
+		check("isi buffer sama", own != MAP_FAILED && own[5000] == 0x1234);
+		again = ion_fd(5, 0, mine);
+		check("impor hasil share memberi handle yang sama", again == handle);
+		good = !ion_iova(handle, 7 << 5, &iova[1], &len);
+		check("alamat buffer", good && iova[1] && len == 1 << 20);
+		check("sinkron lewat hasil share", !ion_sync(handle, own, 1 << 20, 2));
+		for (i = 0; i < 2; i++)
+			ion_free(handle);
+		close(hal);
+		close(mine);
+		if (own != MAP_FAILED)
+			own[5000]++;
+		exit(wrong);
+	}
+	waitpid(pid, &i, 0);
+	check("pembagian buffer antarproses", !i);
+	text("/sys/fs/selinux/enforce", "0");
+	usleep(200000);
+	check("semua buffer bersama dilepas", settled(before));
+}
+
+/* Kontrol yang dikirim pustaka kamera sebelum encode JPEG. */
+static void jpeg(void)
+{
+	struct v4l2_control control = { V4L2_CID_JPEG_COMPRESSION_QUALITY, 95 };
+	int fd = open("/dev/video2", O_RDWR), i, good = 0;
+
+	for (i = 0; i < 4; i++) {
+		static const int value[4][2] = { { 2, 0 }, { 3, 95 }, { 5, 1 }, { 6, 4096 } };
+
+		control.id = V4L2_CID_JPEG_CLASS_BASE + value[i][0];
+		control.value = value[i][1];
+		good += !ioctl(fd, VIDIOC_S_CTRL, &control);
+		control.value = -1;
+		good += !ioctl(fd, VIDIOC_G_CTRL, &control) && control.value == value[i][1];
+	}
+	check("kontrol encoder JPEG", good == 8);
+	close(fd);
 }
 
 int main(void)
@@ -326,8 +442,11 @@ int main(void)
 	check("decoder terdaftar", !node("/sys/class/video4linux/video0/dev", "/dev/video0"));
 	check("/dev/ion", !node("/sys/class/misc/ion/dev", "/dev/ion"));
 	check("encoder terdaftar", !node("/sys/class/video4linux/video1/dev", "/dev/video1"));
+	check("JPEG terdaftar", !node("/sys/class/video4linux/video2/dev", "/dev/video2"));
 
 	ion_abi();
+	owner();
+	jpeg();
 
 	pid = fork();
 	if (!pid) {
@@ -343,11 +462,10 @@ int main(void)
 	codec("/dev/video1", "encoder", V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE,
 	      V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE);
 
-	header(pid);
+	header(pid, 0);
 
 	check("vpud masih berjalan sesudahnya", waitpid(pid, &status, WNOHANG) == 0);
-	kill(pid, SIGKILL);
-	waitpid(pid, &status, 0);
+	header(pid, 1);
 	sleep(1);
 	printf("uji-codec: selesai, %d salah\n", wrong);
 	sleep(1);

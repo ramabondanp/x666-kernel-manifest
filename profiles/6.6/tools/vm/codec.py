@@ -27,7 +27,7 @@ def nodes(dtb):
                           stdout=subprocess.PIPE, text=True).stdout
     soc, root = [], []
     for name in ("mtk_iommu_debug", "vcu@16000000", "vcu_iommu_venc", "vdec@16000000",
-                 "venc@17000000", "opp-table-vdec", "opp-table-venc", "ion"):
+                 "venc@17000000", "opp-table-vdec", "opp-table-venc", "jpgenc@17030000", "ion"):
         node = re.search(rf"^(\t+){re.escape(name)} \{{\n.*?^\1\}};\n", text, re.M | re.S)[0]
         node = re.sub(r"(clocks = )<[^>]*>", r"\1<0x7f01>", node)
         node = re.sub(r"interrupts = <\w+ (\w+) \w+ \w+>", r"interrupts = <0 \1 4>", node)
@@ -80,8 +80,13 @@ def main():
         known = {name for name, *_ in entries}
         extra = [(str(x.relative_to(args.root)), 0o40755 if x.is_dir() else 0o100755,
                   b"" if x.is_dir() else x.read_bytes()) for x in files]
-        return pack([*entries, *(x for x in extra if x[0] not in known)])
+        return pack([*entries, ("policy", 0o100644, policy),
+                     *(x for x in extra if x[0] not in known)])
 
+    with tempfile.NamedTemporaryFile() as file:
+        subprocess.run(["checkpolicy", "-U", "allow", "-o", file.name,
+                        Path(__file__).parent / "codec/policy.conf"], check=True)
+        policy = Path(file.name).read_bytes()
     load.newc = with_root
     with tempfile.TemporaryDirectory() as name:
         tmp = Path(name) / "modules"

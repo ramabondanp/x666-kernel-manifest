@@ -173,7 +173,9 @@ grep -a uji-hal: hal.0.log
 
 Driver codec diuji dengan daemon `vpud` bawaan HP. IOMMU dan larb ditiru, jadi
 yang diperiksa adalah pesan antara kernel dan `vpud` serta daftar profil dan level
-yang dibaca HAL codec. Decode tidak diuji. Siapkan direktori berisi `linker`,
+yang dibaca HAL codec. Uji ini juga membagikan buffer antara dua label SELinux
+dan mematikan `vpud` saat decoder terbuka. Decode tidak diuji. Pasang paket
+`checkpolicy`. Siapkan direktori berisi `linker`,
 `vpud` dan pustaka 32-bit yang dibutuhkannya dari dump, di luar repo:
 
 ```bash
