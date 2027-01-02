@@ -43,4 +43,6 @@ run modules "$TOOLS/build/modules.sh" "$out/lab"
 run image "$TOOLS/image/image.sh" "$out/lab" "$out/image"
 run audit python3 -B "$TOOLS/verify/audit.py" "$out/lab" "$out/image"
 run audit python3 -B "$TOOLS/verify/lapisan.py" "$out/lab/kernel_device_modules-6.6" "$out/image/uapi"
+run audit python3 -B "$TOOLS/verify/pemasok.py" "$out/image/dt/x666-merged.dtb" \
+    "$out/lab/kernel/arch/arm64/boot/Image" "$out/image/modules/x666"
 echo "[time] total $((SECONDS - start))s" >&2
