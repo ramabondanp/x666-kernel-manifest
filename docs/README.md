@@ -12,6 +12,12 @@
 | Uji layar, sentuh dan USB lewat recovery | [Uji recovery](6.6/RECOVERY.md) |
 | Boot Android | [Uji Android](6.6/ANDROID.md) |
 
+## 6.12, direncanakan
+
+| Tujuan | Dokumen |
+|---|---|
+| Kelayakan, tahap dan risiko | [Rencana](6.12/PLAN.md) |
+
 ## 4.19, diarsipkan
 
 Arsip hanya untuk dibaca. Perbaiki hanya tautan yang rusak.

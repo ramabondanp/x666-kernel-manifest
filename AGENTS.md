@@ -6,7 +6,7 @@ Aturan umum repo ini. Simpan rencana, pin dan hasil uji di
 ## Prinsip
 
 - **Jangan mulai build atau RE sebelum tahapnya disetujui pengguna.** Lihat
-  tahap di [rencana 6.6](docs/6.6/PLAN.md#tahap).
+  tahap di [rencana 6.6](docs/6.6/PLAN.md#tahap) dan [rencana 6.12](docs/6.12/PLAN.md#tahap).
 - Utamakan perbaikan nyata. Jangan membuat stub, modul palsu atau ioctl
   palsu untuk menyembunyikan log.
 - Kernel, DTB, DTBO dan modul stock adalah acuan perilaku. Donor hanya
