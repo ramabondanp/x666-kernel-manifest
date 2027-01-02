@@ -49,7 +49,7 @@ seri X666B dan tidak dikerjakan.
 
 | Kernel | Keadaan |
 |---|---|
-| 6.12 | [Direncanakan](docs/6.12/PLAN.md), belum ada build |
+| 6.12 | [Lulus uji tanpa HP](docs/6.12/STATUS.md), belum pernah dipasang di HP |
 | 6.6 | Dikembangkan |
 | 4.19 | [Diarsipkan](docs/archive/4.19/STATUS.md), masih bisa dipakai sebagai cadangan |
 

@@ -1,11 +1,11 @@
 # Rencana kernel 6.12 X666
 
-[Peta dokumentasi](../README.md) · [Status 6.6](../6.6/STATUS.md) · [Rencana 6.6](../6.6/PLAN.md)
+[Peta dokumentasi](../README.md) · [Status 6.12](STATUS.md) · [Cara build](BUILD.md) · [Status 6.6](../6.6/STATUS.md) · [Rencana 6.6](../6.6/PLAN.md)
 
-**Status: analisa awal selesai, belum ada yang dibangun.** Kernel 6.6 tetap
-menjadi versi utama sampai 6.12 terbukti setara di HP.
+**L1 sampai L3 selesai tanpa HP.** Hasil uji ada di [status](STATUS.md). Kernel 6.6
+tetap menjadi versi utama sampai 6.12 terbukti setara di HP.
 
-**Kesimpulan:** layak dikerjakan. Ini port ulang dari 6.6, bukan rebase, tetapi
+**Kesimpulan:** layak. Ini port ulang dari 6.6, bukan rebase, tetapi
 jauh lebih ringan daripada 4.19 ke 6.6 karena susunan drivernya masih sama.
 
 **Yang didapat:** kernel dan perbaikan MediaTek yang lebih baru. Belum ada bukti HP
@@ -16,25 +16,26 @@ akan lebih cepat atau lebih hemat daya.
 | Peran | Repo dan commit | Isi |
 |---|---|---|
 | Kernel | AOSP `kernel/common`, cabang `android16-6.12-2026-03`, `b6afec5f7f98` | 6.12.69, bulan terdekat sebelum modul Motorola |
-| Modul perangkat | `MotorolaMobilityLLC/kernel-kernel_device_modules-6.12`, `803db3b99f8a` | 15 April 2026, ada `mt6833_overlay.config` |
+| Modul perangkat | `MotorolaMobilityLLC/kernel-kernel_device_modules-6.12`, `30a0466a2be7` | Commit MediaTek terakhir sebelum perubahan Motorola. Ada `mt6833_overlay.config` |
 | GPU | `MotorolaMobilityLLC/vendor-mediatek-kernel_modules-gpu`, `d06b096c53be` | Masih memuat Mali r32p1, sama dengan pustaka vendor X666 |
 | Wi-Fi | `…-connectivity-wlan-core-gen4m`, `1478b2b3e847` | Pembanding API untuk driver 6.6 kita |
 | Conninfra | `…-connectivity-conninfra`, `afeaea3a420c` | Pembanding API |
 | Bluetooth | `…-connectivity-bt-mt66xx`, `6d59ccd8b27c` | Pembanding API |
 | KernelSU | Fork, cabang `v3.3.2-7.3` | Sudah punya jalur kode untuk 6.12 |
 
-Keempat repo Motorola memakai cabang `android-16-release-w1vo36.88-36-7`. Repo
+Keempat repo Motorola memakai cabang `android-16-release-w1vo36.88-36-7`. GPU,
+Wi-Fi, conninfra dan Bluetooth akhirnya memakai sumber 6.6 kita yang disesuaikan. Repo
 GPS, FM dan bagian bersama konektivitas tidak punya cabang itu, jadi ketiganya
 di-port dari sumber 6.6 kita.
 
 ## Hasil analisa
 
-Semua angka berasal dari membandingkan sumber. **Compile, VM dan HP: NOT RUN.**
+Angka di bagian ini berasal dari membandingkan sumber sebelum port dimulai.
 
 | Hal | Hasil |
 |---|---|
 | Berkas yang kita kompilasi dari repo modul perangkat 6.6 | 1.522 |
-| Masih ada di tempat yang sama di 6.12 | 1.415, **626 di antaranya sama persis** dengan basis Motorola 6.6 |
+| Masih ada di tempat yang sama di 6.12 | 1.415, **614 di antaranya sama persis** dengan basis Motorola 6.6 |
 | Berkas MediaTek yang kita ubah | 115. Tiga tidak ada di 6.12 |
 | Perubahan itu saat digabung otomatis | 82 menempel, 30 konflik. Hampir semuanya satu bagian per berkas |
 | Berkas baru buatan kita | 82, harus disesuaikan dengan API 6.12 |
@@ -115,10 +116,14 @@ Setiap tahap yang butuh HP baru dimulai setelah tahap sebelumnya lulus.
 | Driver yang baru siap belakangan, penyebab beberapa bug di 6.6, muncul lagi dengan urutan berbeda | L3 |
 | Bug 6.6 yang belum selesai ikut terbawa | L6 |
 
-## Keputusan terbuka
+## Keputusan
+
+Modul 6.12 disimpan di cabang `6.12` pada dua repo privat yang sama dengan 6.6.
+Cabang `main` di sana tetap untuk 6.6.
+
+Masih terbuka:
 
 | Keputusan | Usulan | Diperlukan sebelum |
 |---|---|---|
-| Tempat modul 6.12 | Dua repo privat baru, setelah kernel dan modul dasar terbangun di lokal | Push pertama modul |
 | Kapan 6.12 menggantikan 6.6 | Setelah L6 dan dipakai harian tanpa masalah | L6 |
 | Membuka repo modul | Periksa lisensi semua berkas dulu, bersamaan dengan repo 6.6 | Rilis umum |

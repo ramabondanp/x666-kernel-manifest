@@ -12,10 +12,12 @@
 | Uji layar, sentuh dan USB lewat recovery | [Uji recovery](6.6/RECOVERY.md) |
 | Boot Android | [Uji Android](6.6/ANDROID.md) |
 
-## 6.12, direncanakan
+## 6.12, belum diuji di HP
 
 | Tujuan | Dokumen |
 |---|---|
+| Apa yang sudah dan belum terbukti | [Status](6.12/STATUS.md) |
+| Membangun dan menguji kernel | [Build](6.12/BUILD.md) |
 | Kelayakan, tahap dan risiko | [Rencana](6.12/PLAN.md) |
 
 ## 4.19, diarsipkan
