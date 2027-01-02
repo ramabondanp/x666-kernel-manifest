@@ -2,11 +2,11 @@
 
 [Rencana](PLAN.md) · [Cara build](BUILD.md) · [Status 4.19](../4.19/STATUS.md)
 
-**K1 sampai K4 selesai.** Di HP semua 269 modul termuat, eMMC terbaca, logo
-bootloader tetap tampil dan log tersimpan. Android belum pernah dijalankan dengan
-kernel ini. Lewat [uji recovery](RECOVERY.md), layar, sentuh, tombol, USB,
-adb, [GPU](#gpu) dan [kunci enkripsi](#kunci-enkripsi) terbukti bekerja. Berikutnya
-[boot Android pertama](ANDROID.md) dengan tulisan eMMC ditahan di RAM.
+**K1 sampai K4 selesai.** Lewat [uji recovery](RECOVERY.md), layar, sentuh,
+tombol, USB, adb, [GPU](#gpu) dan [kunci enkripsi](#kunci-enkripsi) terbukti
+bekerja di HP. [Boot Android](ANDROID.md) dengan tulisan eMMC ditahan di RAM baru
+sampai animasi boot. Penyebab [crash sesudahnya](#boot-android-kedua), persen
+baterai dan Wi-Fi sudah diperbaiki, tetapi belum diuji di HP.
 Diperbarui 2 Januari 2027.
 
 ## Ringkasan
@@ -14,12 +14,12 @@ Diperbarui 2 Januari 2027.
 | Bagian | Hasil |
 |---|---|
 | Kernel | 6.6.118, terbangun dengan CFI dan tanpa LTO, sama seperti config GKI |
-| Modul | 484 terbangun, 270 dikemas |
+| Modul | 483 terbangun, 269 dikemas |
 | Ukuran `boot` | Tersisa 6,2 MB dari 41,9 MB. Varian KernelSU tersisa 6,1 MB |
 | Audit | Semua simbol dan CRC modul cocok dengan kernel dan modul build yang sama |
 | DTB | Overlay stock dapat digabung |
 | Batas pengisian dan data baterai | Sama dengan stock, diperiksa pada setiap build |
-| Driver yang sudah diport | Panel, sentuh, sidik jari, flash, amplifier speaker, batas pengisian |
+| Driver yang sudah diport | Panel, sentuh, sidik jari, flash, amplifier speaker, batas pengisian, codec video (daftar kemampuan saja) |
 | Driver yang belum diport | Kamera dan lensa, HVDCP, TC30 |
 
 ## Pin
@@ -27,8 +27,8 @@ Diperbarui 2 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `c475e4d22094`, dari Motorola `1561b421959f` |
-| `x666-vendor_modules-6.6` | `6a6b909151f5` |
+| `x666-kernel_device_modules-6.6` | `cbd4066ed237`, dari Motorola `1561b421959f` |
+| `x666-vendor_modules-6.6` | `1ec85a16fdaa` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
 Dua repo `x666-` itu masih privat. Repo modul perangkat dimulai dari satu
@@ -37,17 +37,17 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `c1ab0a30bb7ae2227c70f360912bbd2794a9fcff4cabd1b935ab4d92d329b92a` |
-| `boot-x666-6.6-ksu.img` | `14ff064d8fce55abc70f702b53d46016f4c5021a42c606f165f12baf792e8fe7` |
-| `boot-x666-6.6-ksu-probe.img` | `e9d1ba4cc943833ccc99d5f139bb8420f9e9c95ba3085714117a382021789890` |
-| `boot-x666-6.6-ksu-ram.img` | `63f19838e3ac590eaceda698279c5084fd706a939ee8c5108ba549e53407c048` |
-| `boot-x666-6.6-recovery.img` | `b41fc11973b0a0b7f86ebf80500b164170e1e5ba3009b8f769f698fad8fc8080` |
+| `boot-x666-6.6.img` | `471567d87fe25256620d26b314e1162cf41ef3fbc0620d259401a218265794ac` |
+| `boot-x666-6.6-ksu.img` | `013052d546d63a74ef9452d45fd729227284506caa2549d3021d8a8adc853628` |
+| `boot-x666-6.6-ksu-probe.img` | `b3c3127ebbcbe3f80b03adaa591af892c57ac2b9c4d54e648555e8b4a1282473` |
+| `boot-x666-6.6-ksu-ram.img` | `9ac4421b7243d9687fc70a24c4db773de24a7adefa4d71536adf27b46cc243b0` |
+| `boot-x666-6.6-recovery.img` | `412f0d5575fcbbe1f3140a76258a9365bc2311864c12ab72ac56647496925a30` |
 
 ## Uji
 
 | Uji | Kernel yang dipakai | Hasil |
 |---|---|---|
-| Memuat 271 modul | Kernel HP | 264 termuat tanpa peringatan. Tujuh [butuh hardware](#modul-yang-gagal-di-vm) |
+| Memuat 269 modul | Kernel HP | 262 termuat tanpa peringatan. Tujuh [butuh hardware](#modul-yang-gagal-di-vm) |
 | Boot dengan alamat muat bootloader X666 | Kernel HP | Lulus |
 | Image uji boot: menunggu, mencatat status, crash, lalu meminta fastboot di boot berikutnya | Kernel HP | Lulus |
 | Image uji boot dengan satu modul yang sengaja macet | Kernel HP | Lulus, dilewati pada boot berikutnya |
@@ -61,6 +61,7 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 | Image `-ksu-ram`: tulisan acak, f2fs terenkripsi, batas RAM dan percobaan menembus penahan, dengan program uji sebagai pengganti init Android | Kernel HP dengan eMMC tiruan, tanpa dan dengan antrean perintah | Lulus, isi disk tidak berubah dan log tersimpan |
 | Image `-ksu-ram` dengan modul penahan rusak atau tanpa partisi uji | Kernel HP dengan eMMC tiruan | Lulus, Android tidak dijalankan |
 | Alokasi buffer grafis, paket sensor dan `/proc/cpuinfo` seperti pustaka vendor 4.19 | Kernel HP dan modul dari image | Lulus. Ukuran dan nomor di luar batas ditolak |
+| Daftar profil, level dan ukuran codec video, dengan daemon `vpud` bawaan HP. IOMMU dan larb tiruan | Kernel HP dan modul dari image | Lulus. Decode tidak diuji |
 | Perintah lapisan, modifier dan blending composer 4.19 | Kode driver dijalankan di komputer | Lulus. Layar sendiri tidak ikut diuji |
 | Aturan perintah eMMC dan RPMB | Dijalankan di komputer | Satu-satunya perintah tulis yang lolos adalah permintaan baca RPMB |
 | Penyerahan idle ke MCUPM, dengan firmware tiruan di RAM | Kernel HP | Lulus. Satu peringatan `spm_cond_init` muncul karena node tiruan tidak punya `constraints`, yang ada di DTB HP |
@@ -81,7 +82,7 @@ Hash image berubah di setiap build dari nol. Kunci tanda tangan modul dibuat
 baru dan driver Wi-Fi menyimpan waktu build.
 
 **NOT RUN:** penahan tulisan dengan driver eMMC MediaTek, KASAN untuk
-6.6, charger selain komputer, pengisian sampai penuh, OTG, suspend dan pemakaian daya.
+6.6, decode dan encode video, pemuatan firmware Wi-Fi, persen baterai di Android, charger selain komputer, pengisian sampai penuh, OTG, suspend dan pemakaian daya.
 
 ## Uji di HP
 
@@ -142,15 +143,24 @@ StorageManagerService.isHevcDecoderSupported
 IllegalArgumentException: lower must be less than or equal to upper
 ```
 
-| Masalah | Penyebab |
-|---|---|
-| `system_server` crash | Daemon codec `vpud` stock memakai pesan 88 byte, sedangkan VCU 6.6 memakai 72 byte dan menolaknya. Daftar level H.264 dari encoder jadi kosong. Android lalu memakai batas 99 blok, lebih kecil dari ukuran minimum 160x160 (100 blok) di `media_codecs_c2.xml` stock |
-| Baterai terbaca -1 lalu 0 persen | Belum diketahui. Tegangan 4,17 V dan arus terbaca benar. Android dapat mematikan HP bila USB dicabut |
-| Wi-Fi tidak menyala | Firmware Wi-Fi berhenti dengan `ASSERT` di `cos_dbg.c` saat dimuat. Penyebabnya belum diketahui |
+| Masalah | Penyebab | Perbaikan |
+|---|---|---|
+| `system_server` crash | Daemon codec `vpud` stock memakai pesan 88 byte, sedangkan VCU 6.6 memakai 72 byte dan menolaknya. Daftar level H.264 dari encoder jadi kosong. Android lalu memakai batas 99 blok, lebih kecil dari ukuran minimum 160x160 (100 blok) di `media_codecs_c2.xml` stock | Driver codec 4.19 diport sebagai `mtk-vcodec-k419` dan VCU memakai protokol 4.19 |
+| Baterai terbaca -1 lalu 0 persen | Daemon `fuelgauged` stock memakai pesan 4.19 yang ditolak driver 6.6, jadi persen tidak pernah dihitung | Penghitungan dilakukan di kernel, seperti saat recovery. DTB mengaktifkannya dengan `mediatek,kernel-gauge` |
+| Wi-Fi tidak menyala | Driver Wi-Fi mengambil alamat memori bersama saat dimuat, padahal WMT baru menetapkannya kemudian. Firmware tidak tersalin dan chip menjalankan memori kosong sampai ujungnya | Alamat diambil saat Wi-Fi dinyalakan. Kegagalan menyalin kini dilaporkan |
 
-Nomor, ukuran dan isi pesan antara driver video dan `vpud` berbeda seluruhnya dari
-4.19. Mencabut driver tidak menghilangkan crash karena codec dideklarasikan di XML
-stock. Syarat selesai: driver video di 6.6 memakai protokol `vpud` 4.19.
+```text
+emi_mem_init: request_mem_region failed, pa(0x0) size(0x0) name(WIFI-EMI)
+emi(0),off(1f8),val(7e500000);
+<ASSERT> system/rom/cos/cos_dbg.c #211 - 0, 0xF0500001, 0xF0500000
+```
+
+Batas yang masih ada:
+
+- **Codec hardware belum bisa memutar atau merekam video.** `vpud` membaca buffer
+  lewat `/dev/ion`, yang tidak ada di 6.6, sehingga menolak membuka decoder.
+- Penghitung di kernel tidak memakai data yang dipelajari `fuelgauged`, jadi persen
+  baterai bisa sedikit kurang tepat.
 
 ### Uji recovery pertama
 

@@ -8,12 +8,12 @@ common_tree=0ae2454270909f57dd8dec3c77b3507cab4a3043
 # Motorola kernel_device_modules-6.6 1561b421959f tanpa berkas uji Mali tertutup,
 # ditambah commit X666.
 device_url=https://github.com/ramabondanp/x666-kernel_device_modules-6.6
-device_commit=c475e4d22094d99015f1cdd27fa24c1fbce95c18
-device_tree=4e89a57776aabd56ac9aa445ed19e6676406d189
+device_commit=cbd4066ed237d9044b5decde21306eb15e484a5c
+device_tree=dae541bef7a2df0c93c01df4e1607dc6ef9c4580
 # GPU Motorola c5a2c57e6dcd dan konektivitas OPPO fd665efc2233 ditambah commit X666.
 vendor_url=https://github.com/ramabondanp/x666-vendor_modules-6.6
-vendor_commit=6a6b909151f584a3c8825cd91333f06c54e6e88a
-vendor_tree=01a10979ef59d938d33e28299afb7ba3871f1ce7
+vendor_commit=1ec85a16fdaa95a3a35864b31256c114484320b5
+vendor_tree=6d80f50bfd9eaeef589772174a58099920172305
 # Fork KernelSU, cabang v3.3.2-7.3. Dibangun sebagai modul untuk varian -ksu.
 ksu_url=https://github.com/ramabondanp/kernelsu.git
 ksu_commit=803701fe8f6f89320c598dad5fdf0525e3700efc

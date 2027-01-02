@@ -23,6 +23,8 @@ Batasnya:
   **Cabut kartu SD sebelum uji.**
 - PIN atau pola bisa ditolak, karena TEE mungkin perlu menulis ke RPMB. Jangan
   mencoba berulang kali.
+- Video dari kamera dan aplikasi belum bisa diputar lewat codec hardware.
+  [Uraian](STATUS.md#boot-android-kedua).
 
 ## Siapkan
 
