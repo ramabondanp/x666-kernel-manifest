@@ -204,6 +204,19 @@ python3 "$P/tools/vm/camera.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/ini
     --log camera.log
 ```
 
+Penghitung baterai diuji dengan `fuelgauged` bawaan HP dan PMIC tiruan yang dikosongkan,
+lalu diisi. Siapkan direktori `stock` seperti untuk codec, berisi `fuelgauged`,
+`libfgauge_gm30.so` dan pustaka 32-bit yang dibutuhkannya:
+
+```bash
+python3 "$P/tools/vm/baterai.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/init \
+    $O/image/vm-baterai $O/image/modules/x666 $O/image/dt/x666-merged.dtb $O/fake \
+    stock --log baterai.log
+```
+
+Pakai `$O/image/vm-baterai-tanpa` dengan `--tanpa-daemon` untuk menguji kernel tanpa
+layanan itu.
+
 Penerjemah perintah layar diuji di komputer oleh `verify/lapisan.py`. Tahap `audit`
 sudah menjalankannya.
 

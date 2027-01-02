@@ -5,7 +5,7 @@
 **K1 sampai K4 selesai.** Lewat [uji recovery](RECOVERY.md), layar, sentuh,
 tombol, USB, adb, [GPU](#gpu) dan [kunci enkripsi](#kunci-enkripsi) terbukti
 bekerja di HP. **[Android berjalan penuh](#boot-android-keempat)** dengan tulisan
-langsung ke eMMC: layar, sentuh, Wi-Fi, suara, sinyal, sensor cahaya, persen baterai
+langsung ke eMMC: layar, sentuh, Wi-Fi, suara, sinyal, GPS, sensor cahaya, persen baterai
 dan pola kunci bekerja, begitu juga getar, ketuk dua kali, kamera, foto, senter,
 video TikTok dan [merekam video](#boot-android-kesepuluh).
 Diperbarui 2 Januari 2027.
@@ -28,7 +28,7 @@ Diperbarui 2 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `84371bdcc8ad`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `e51630fdf4ca`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `1ec85a16fdaa` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -38,12 +38,14 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6-ksu.img` | `4d8e85a99e507962758828a8504b533505542b3db7dae4d4965e0ced61195a1e` |
+| `boot-x666-6.6-ksu.img` (20270102-1646) | `a689ed8674f42dfd7844eefdf3640698b15ebf294ca2c367b08a541ab8d1eb50` |
 
 ## Uji
 
 Hasil image `-ksu-ram` dan `-recovery` berasal dari build 20270102-1518. Untuk pin
-sekarang **NOT RUN**, karena yang berubah sejak itu hanya driver codec dan charger.
+sekarang **NOT RUN**, karena yang berubah sejak itu hanya driver codec, charger,
+penghitung baterai dan satu node layar di DTB. Untuk pin sekarang KASAN hanya
+dijalankan pada penghitung baterai.
 
 | Uji | Kernel yang dipakai | Hasil |
 |---|---|---|
@@ -156,7 +158,7 @@ IllegalArgumentException: lower must be less than or equal to upper
 | Masalah | Penyebab | Perbaikan |
 |---|---|---|
 | `system_server` crash | Daemon codec `vpud` stock memakai pesan 88 byte, sedangkan VCU 6.6 memakai 72 byte dan menolaknya. Daftar level H.264 dari encoder jadi kosong. Android lalu memakai batas 99 blok, lebih kecil dari ukuran minimum 160x160 (100 blok) di `media_codecs_c2.xml` stock | Driver codec 4.19 diport sebagai `mtk-vcodec-k419` dan VCU memakai protokol 4.19 |
-| Baterai terbaca -1 lalu 0 persen | Daemon `fuelgauged` stock memakai pesan 4.19 yang ditolak driver 6.6, jadi persen tidak pernah dihitung | Penghitungan dilakukan di kernel, seperti saat recovery. DTB mengaktifkannya dengan `mediatek,kernel-gauge` |
+| Baterai terbaca -1 lalu 0 persen | Daemon `fuelgauged` stock memakai pesan 4.19 yang ditolak driver 6.6, jadi persen tidak pernah dihitung | Penghitungan dilakukan di kernel, seperti saat recovery. Kini diganti [penerjemah pesan](#penghitung-baterai-dan-layar-saat-boot) |
 | Wi-Fi tidak menyala | Driver Wi-Fi mengambil alamat memori bersama saat dimuat, padahal WMT baru menetapkannya kemudian. Firmware tidak tersalin dan chip menjalankan memori kosong sampai ujungnya | Alamat diambil saat Wi-Fi dinyalakan. Kegagalan menyalin kini dilaporkan |
 
 ```text
@@ -170,7 +172,7 @@ Batas yang masih ada:
 - Decode dan encode video di hardware belum pernah diuji. Daemon `vpud` memerlukan
   `/dev/ion`, yang baru ada sejak [perbaikan berikutnya](#boot-android-keempat).
 - Penghitung di kernel tidak memakai data yang dipelajari `fuelgauged`, jadi persen
-  baterai bisa sedikit kurang tepat.
+  baterai bisa sedikit kurang tepat. Sudah [diperbaiki](#penghitung-baterai-dan-layar-saat-boot).
 
 ### Boot Android ketiga
 
@@ -361,6 +363,39 @@ Arus PD sampai 3 A belum teruji karena baterai masih 90 persen.
 
 Seperti di stock, PD hanya dipakai di bawah 80 persen. Di atas itu charger yang sama
 dipakai dengan batas charger biasa.
+
+### Penghitung baterai dan layar saat boot
+
+Dua perubahan sesudah image 1606. Keduanya belum dicoba di HP.
+
+**Penghitung baterai.** Kernel 6.6 menolak pesan `fuelgauged` stock, jadi selama ini
+persen dihitung kernel tanpa data penuaan baterai. Driver kini menerjemahkan 88
+perintah 4.19 ke perintah 6.6. Ke-191 setelan yang diterima layanan itu sama dengan
+stock. Data yang dipelajari sejak 4.19 di `/mnt/vendor/nvcfg/fg` dipakai lagi.
+Bila layanan tidak muncul dalam 60 detik, kernel menghitung sendiri.
+
+| Uji [`baterai.py`](../../profiles/6.6/tools/vm/baterai.py) dengan layanan asli HP dan PMIC tiruan | Hasil |
+|---|---|
+| Baterai dikosongkan | 61 turun ke 54 persen |
+| Layanan dimatikan lalu dijalankan ulang | Lanjut dari 54 persen |
+| Baterai diisi | Naik ke 68 persen |
+| Tanpa layanan | Kernel mengambil alih sesudah 60 detik |
+| Semua di atas kecuali yang terakhir, dengan KASAN | Sama, tanpa laporan |
+| Driver lama | Gagal, pesan layanan ditolak |
+
+**Layar hitam sebelum animasi boot dan menu recovery.** Kernel 4.19 tidak begitu. Log
+HP menunjukkan driver layar baru aktif sepuluh detik setelah modul terakhir:
+
+```
+13:11:40.603 x666-init: muat wlan_drv_gen4m_6833.ko 266
+13:11:40.631 disable_unused clk [2]: mm_disp_ovl0 done
+13:11:50.803 mediatek-drm 14000000.dispsys_config: bound 14013000.dsi
+```
+
+DTB menyebut kanal GCE milik chip jembatan MT6382. Kanal itu tidak dipakai dan tidak
+punya driver, tetapi kernel menunggunya sampai batas waktu. Sementara itu jam layar
+dimatikan karena dianggap tidak terpakai, sehingga logo bootloader hilang. Rujukan
+itu dilepas. Tahap `audit` kini menolak DTB yang menunggu perangkat tanpa driver.
 
 ### Uji recovery pertama
 
@@ -683,8 +718,7 @@ regulator dan firmware MCUPM tiruan. Mali tidak ada di VM. Di HP, program uji di
 - **Kamera.** Rekaman panjang dan semua resolusi belum diuji.
 - **Layar.** 21 perintah DRM untuk PQ dan AAL tidak ada, jadi HAL warna
   mungkin gagal.
-- **Baterai.** Tiga opsi perkiraan penuaan baterai aktif di stock tetapi mati di
-  driver 6.6.
+- **Baterai.** Persen yang dihitung `fuelgauged` lewat penerjemah baru diuji di VM.
 - **GPU.** Shader dan beban penuh belum diuji. Kegagalan pindah frekuensi
   sengaja menjatuhkan kernel, seperti di 4.19.
 - **RAM.** Buffer `trace_printk` memakai sekitar 11 MB.
