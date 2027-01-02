@@ -147,8 +147,9 @@ perintah seperti di HP. Aturan penjaga RAM diuji di komputer:
 gcc -Wall -o $O/guard "$P/tools/image/ram/guard_test.c" && $O/guard
 ```
 
-Kabel Type-C dipasang dan dicabut dengan port dan charger tiruan. Uji ini
-memastikan urutan muat modul meneruskan jenis charger ke driver USB dan PD:
+Kabel komputer lalu charger PD dipasang dan dicabut dengan port dan charger
+tiruan. Uji ini memastikan jenis charger sampai ke driver USB, catu daya yang
+dibaca Android berubah, dan PD tetap pada 5 V dan batas arus papan:
 
 ```bash
 "$P/tools/vm/fake.sh" $O/lab $O/fake

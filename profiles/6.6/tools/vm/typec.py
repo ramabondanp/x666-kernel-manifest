@@ -4,8 +4,10 @@
 
 Kasus "image" memakai urutan modules.load yang dikemas. Kasus "terlambat"
 memuat port Type-C setelah semua pemakainya. Pada keduanya jenis charger harus
-sampai ke driver peran USB, dan mtk_charger harus menemukan adaptor PD bila
-urutan image dipakai. Chip, BC1.2 dan pengendali USB asli tidak diuji.
+sampai ke driver peran USB, catu daya "ac" dan "usb" yang dibaca Android
+harus berubah, dan charger PD harus dipakai pada 5 V dengan arus PD. Di HP
+port selalu siap setelah mtk_charger, jadi kasus "terlambat" yang mewakilinya.
+Chip, BC1.2, pertukaran pesan PD dan pengendali USB asli tidak diuji.
 """
 import argparse
 import contextlib
@@ -21,10 +23,30 @@ import load
 
 USERS = ["mtk_pd_adapter", "mtk_chg_type_det"]
 MODULES = ["mtk_charger_algorithm_class", "charger_class", "adapter_class", "pd_dbg_info",
-           "tcpc_class", "mt6360_pmu_chg", "tcpc_mt6360", "mtk_charger_framework", "extcon-mtk-usb", *USERS]
+           "tcpc_class", "mt6360_pmu_chg", "tcpc_mt6360", "mtk_charger_framework", "mtk_pd_charging", "extcon-mtk-usb", *USERS]
 NODES = """
 / {
 	charger_vm: charger-vm { compatible = "x666,charger-vm"; };
+	charger {
+		enable_sw_jeita;
+		jeita_temp_t2_to_t3_cc = <3150000>;
+		jeita_temp_t2_to_t3_cv = <4400000>;
+		usb_charger_current = <500000>;
+		ac_charger_current = <2000000>;
+		ac_charger_input_current = <3000000>;
+		min_charger_voltage_1 = <4400000>;
+		min_charger_voltage_2 = <4200000>;
+	};
+	pdc {
+		compatible = "mediatek,charger,pd";
+		pd_vbus_low_bound = <5000000>;
+		pd_vbus_upper_bound = <5000000>;
+		vsys_watt = <5000000>;
+		ibus_err = <14>;
+		pd_stop_battery_soc = <80>;
+		sc_input_current = <3200000>;
+		sc_charger_current = <3000000>;
+	};
 	port-vm { compatible = "x666,typec-vm"; };
 	pd_adapter { compatible = "mediatek,pd_adapter"; adapter_name = "pd_adapter"; };
 	mtk_ctd {
@@ -48,6 +70,16 @@ CHAIN = {
     "dipasang": r"kabel dipasang.*charger online [1-9].*extcon_usb: cur_dr\(0\) new_dr\(2\).*kabel",
     "dicabut, charger": r"kabel dicabut.*charger online 0",
     "dicabut, peran USB": r"kabel dicabut.*extcon_usb: cur_dr\(2\) new_dr\(0\)",
+    "catu daya Android dari komputer": r"dipasang.*Android usb online 1.*dicabut.*Android usb online 0.*dipasang",
+    "catu daya Android dari charger": r"dicabut.*dipasang.*Android ac online 1.*dicabut.*Android ac online 0",
+    "arus PD": r"dicabut.*dipasang.*arus baterai 3000 mA.*dicabut",
+    "tegangan PD": r"pd_set_cap type:2 5000mV 3000mA",
+}
+# Papan hanya boleh memakai 5 V dan batas suhu baterai.
+FORBIDDEN = {
+    "tegangan di atas 5 V": r"pd_set_cap type:\d+ (?!5000mV)",
+    "arus di atas batas": r"arus (baterai|masuk) (3[2-9]|[4-9]\d|\d{3})\d\d mA",
+    "salah catu daya": r"dicabut.*dipasang.*Android usb online 1",
 }
 
 
@@ -76,9 +108,10 @@ def run(args, case):
         if not re.search(want, text, re.S):
             print("MASALAH tidak ada reaksi kabel", name)
             failed = True
-    if case == "image" and "No pd_adapter found" in text:
-        print("MASALAH mtk_charger tidak menemukan adaptor PD")
-        failed = True
+    for name, bad in FORBIDDEN.items():
+        if re.search(bad, text, re.S):
+            print("MASALAH", name)
+            failed = True
     print(case, "GAGAL" if failed else "LULUS")
     return failed
 
