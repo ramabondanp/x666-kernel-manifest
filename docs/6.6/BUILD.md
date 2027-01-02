@@ -104,9 +104,9 @@ python3 "$P/tools/vm/recovery.py" $O/image/boot-x666-6.6-recovery.img $O/vm-modu
 `--normal` memastikan boot biasa dialihkan ke mode recovery. Tambahkan
 `--finished` untuk memastikan uji yang sudah selesai berakhir di fastboot.
 
-Uji kunci memakai disk buatan dan TEE tiruan dari `fake.sh`. Kasusnya `benar`,
-`patch`, `rusak` dan `data`. Kasus `asli` dengan `--vendor` memastikan daemon TEE
-dari dump stock bisa dimuat:
+Uji kunci memakai disk buatan dan driver TEE asli. Hanya jawaban panggilan SMC yang
+ditiru oleh `fake.sh`. Kasusnya `benar`, `patch`, `rusak` dan `data`. Tambahkan
+`--vendor` dengan isi partisi vendor stock untuk ikut menjalankan daemon TEE bawaan:
 
 ```bash
 python3 "$P/tools/vm/kunci.py" $O/image/boot-x666-6.6-recovery.img $O/vm-modules \

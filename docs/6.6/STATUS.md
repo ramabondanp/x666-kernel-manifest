@@ -27,7 +27,7 @@ Diperbarui 2 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `62efd201abfe`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `2773b315a3a1`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `6a6b909151f5` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -37,10 +37,10 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `a7b099911470654a50e8a7d8daf664ddc157763bd4e7d2659f516949a9361841` |
-| `boot-x666-6.6-ksu.img` | `34e5636668eaf968e03435f8eb9784f3b0a84c156574d40e7fc72e5a20959341` |
-| `boot-x666-6.6-ksu-probe.img` | `c75be7d3680ceb8e67477880b41843d3e86e943213bce33c8e7da2153755887b` |
-| `boot-x666-6.6-recovery.img` | `0b96293827c5d582af6d0bda9ac2f8aa736c7f485395a574dc38135d146250dc` |
+| `boot-x666-6.6.img` | `d1cf3fdf17e3cd6544edbe08a46356416bae545cb183d4813d247f5ad6559cf5` |
+| `boot-x666-6.6-ksu.img` | `e4bc0e4892820eef36f6386343a35f9f8244c03894d4e623cc1ac8f83b4e40d4` |
+| `boot-x666-6.6-ksu-probe.img` | `baa3925298407f054ce2b36fa526cec11b05f098fe494f559419ee09397a261e` |
+| `boot-x666-6.6-recovery.img` | `8b3fd3208b3d306f8b080db99ec52a958cdf6b120ce5eb177c95b9de1520d8e8` |
 
 ## Uji
 
@@ -56,7 +56,7 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 | Image `-recovery` pada boot biasa, sebelum dan sesudah uji selesai | Kernel HP | Lulus, ke recovery lalu ke fastboot |
 | Kabel Type-C dipasang dan dicabut, dengan port dan charger tiruan | Kernel HP dan modul dari image | Lulus dengan urutan muat image dan dengan port yang terlambat |
 | Semua titik frekuensi GPU untuk tiga tabel tegangan, dengan register dan MCUPM tiruan | Kernel HP dan modul dari image | Lulus |
-| Membuka kunci enkripsi lewat recovery, dengan TEE dan disk tiruan | Kernel HP | Lulus. Kunci rusak, patch berbeda dan data yang salah ditolak. Isi disk tidak berubah |
+| Membuka kunci enkripsi lewat recovery, dengan driver dan daemon TEE asli. Jawaban SMC dan disk tiruan | Kernel HP | Lulus. Kunci rusak, patch berbeda dan data yang salah ditolak. Isi disk tidak berubah |
 | Penyerahan idle ke MCUPM, dengan firmware tiruan di RAM | Kernel HP | Lulus. Satu peringatan `spm_cond_init` muncul karena node tiruan tidak punya `constraints`, yang ada di DTB HP |
 | Memuat KernelSU | Kernel HP dan modul dari image `-ksu` | Lulus, semua simbol ditemukan |
 | Fungsi KernelSU dengan SELinux stock | Kernel HP dan modul debug | Lulus, 17 pemeriksaan |
@@ -88,6 +88,7 @@ sampai penuh, OTG, suspend dan pemakaian daya.
 | `06adbe75fcb6` | Driver GPU tidak lagi tertahan dan kernel tidak crash selama 131 detik. Hasil job GPU belum diketahui | Berkas laporan kosong di komputer. Skrip kini juga menyimpan hasil di HP dan di log kernel |
 | `6ccd94eca379` | **GPU bekerja** pada semua 45 titik frekuensi | [Uraian](#gpu) |
 | `c2b213842447` | Uji kunci berhenti sebelum TEE dipanggil | `system_a` terbagi dua bagian, sedangkan program uji baru mendukung satu. Sudah diperbaiki |
+| `0b96293827c5` | Kernel crash saat daemon TEE tersambung | Antrean notifikasi TEE dideklarasikan berisi satu elemen, sehingga pemeriksa batas array menghentikan kernel. Crash terulang di VM pada alamat yang sama dan sudah diperbaiki |
 
 | Image `-probe` | Hasil | Penyebab |
 |---|---|---|
@@ -168,7 +169,7 @@ hanya applet Keymaster di TEE yang bisa membukanya. Yang sudah dicocokkan:
 | Bagian | Hasil |
 |---|---|
 | Driver TEE | Versi 500. Antarmuka untuk daemon dan service sama dengan 4.19 |
-| Daemon TEE bawaan | Bisa dimuat di recovery |
+| Daemon TEE bawaan | Memuat semua driver TEE lewat driver kernel di VM |
 | Struktur eMMC yang disalin driver RPMB | Bagian yang dipakai sama dengan kernel 6.6.118 |
 | Penolakan tulis RPMB | Benar di 64 kombinasi perintah, diuji di komputer |
 
