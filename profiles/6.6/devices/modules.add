@@ -4,6 +4,7 @@
 # Clock, daya dan pin
 clk-bringup
 clk-mt6833
+clk-fmeter-mt6833
 clk-mt6833-audiosys
 clk-mt6833-bus
 clk-mt6833-cam

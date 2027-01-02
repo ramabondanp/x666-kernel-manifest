@@ -4,9 +4,11 @@
 
 **K1 sampai K4 selesai.** Lewat [uji recovery](RECOVERY.md), layar, sentuh,
 tombol, USB, adb, [GPU](#gpu) dan [kunci enkripsi](#kunci-enkripsi) terbukti
-bekerja di HP. [Boot Android](ANDROID.md) dengan tulisan eMMC ditahan di RAM baru
-sampai animasi boot. Penyebab [crash sesudahnya](#boot-android-kedua), persen
-baterai dan Wi-Fi sudah diperbaiki, tetapi belum diuji di HP.
+bekerja di HP. **[Android berjalan penuh](#boot-android-ketiga)** dengan tulisan eMMC
+ditahan di RAM: layar, sentuh, Wi-Fi, suara, sinyal, persen baterai dan pola kunci
+bekerja. Sensor mati dan HP tidak bisa tidur. Penyebabnya sudah diperbaiki, tetapi
+belum diuji di HP. Berikutnya [boot biasa](ANDROID.md#tahap-2-boot-biasa) yang
+menulis ke eMMC.
 Diperbarui 2 Januari 2027.
 
 ## Ringkasan
@@ -14,7 +16,7 @@ Diperbarui 2 Januari 2027.
 | Bagian | Hasil |
 |---|---|
 | Kernel | 6.6.118, terbangun dengan CFI dan tanpa LTO, sama seperti config GKI |
-| Modul | 483 terbangun, 269 dikemas |
+| Modul | 483 terbangun, 270 dikemas |
 | Ukuran `boot` | Tersisa 6,2 MB dari 41,9 MB. Varian KernelSU tersisa 6,1 MB |
 | Audit | Semua simbol dan CRC modul cocok dengan kernel dan modul build yang sama |
 | DTB | Overlay stock dapat digabung |
@@ -27,7 +29,7 @@ Diperbarui 2 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `cbd4066ed237`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `82bf2bb2de36`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `1ec85a16fdaa` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -37,17 +39,17 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `471567d87fe25256620d26b314e1162cf41ef3fbc0620d259401a218265794ac` |
-| `boot-x666-6.6-ksu.img` | `013052d546d63a74ef9452d45fd729227284506caa2549d3021d8a8adc853628` |
-| `boot-x666-6.6-ksu-probe.img` | `b3c3127ebbcbe3f80b03adaa591af892c57ac2b9c4d54e648555e8b4a1282473` |
-| `boot-x666-6.6-ksu-ram.img` | `9ac4421b7243d9687fc70a24c4db773de24a7adefa4d71536adf27b46cc243b0` |
-| `boot-x666-6.6-recovery.img` | `412f0d5575fcbbe1f3140a76258a9365bc2311864c12ab72ac56647496925a30` |
+| `boot-x666-6.6.img` | `5410b6b0c4ee40e7677dc30806047a34509b317f251e02b6c910b97411328db9` |
+| `boot-x666-6.6-ksu.img` | `9816606f5be45e913aa281f59120565afb2159fbf7722a72e0849185992a1d2e` |
+| `boot-x666-6.6-ksu-probe.img` | `d77670bc4754449e0200cbd30f4d20c19b2d94375ea8371038597e50a9274c36` |
+| `boot-x666-6.6-ksu-ram.img` | `02e554f32f70f90d31ed462ba6b9c7fe18176800c4036f4f0365037ffd45d8ae` |
+| `boot-x666-6.6-recovery.img` | `cddacbf7e059fe23c81303ff491da9ccf24c7f2f1232d1a77c79ccf2dcfdbb2e` |
 
 ## Uji
 
 | Uji | Kernel yang dipakai | Hasil |
 |---|---|---|
-| Memuat 269 modul | Kernel HP | 262 termuat tanpa peringatan. Tujuh [butuh hardware](#modul-yang-gagal-di-vm) |
+| Memuat 270 modul | Kernel HP | 263 termuat tanpa peringatan. Tujuh [butuh hardware](#modul-yang-gagal-di-vm) |
 | Boot dengan alamat muat bootloader X666 | Kernel HP | Lulus |
 | Image uji boot: menunggu, mencatat status, crash, lalu meminta fastboot di boot berikutnya | Kernel HP | Lulus |
 | Image uji boot dengan satu modul yang sengaja macet | Kernel HP | Lulus, dilewati pada boot berikutnya |
@@ -60,6 +62,7 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 | Membuka kunci enkripsi lewat recovery, dengan driver dan daemon TEE asli. Jawaban SMC dan disk tiruan | Kernel HP | Lulus. Kunci rusak, patch berbeda dan data yang salah ditolak. Isi disk tidak berubah |
 | Image `-ksu-ram`: tulisan acak, f2fs terenkripsi, batas RAM dan percobaan menembus penahan, dengan program uji sebagai pengganti init Android | Kernel HP dengan eMMC tiruan, tanpa dan dengan antrean perintah | Lulus, isi disk tidak berubah dan log tersimpan |
 | Image `-ksu-ram` dengan modul penahan rusak atau tanpa partisi uji | Kernel HP dengan eMMC tiruan | Lulus, Android tidak dijalankan |
+| Uji tulis eMMC sebelum boot biasa: disk baik, tulisan yang hilang, `expdb` tidak ada dan tulisan salah tempat | Kernel HP dengan eMMC tiruan, tanpa dan dengan antrean perintah | Lulus. Android hanya jalan pada disk baik, dan isi disk kembali seperti semula |
 | Alokasi buffer grafis, paket sensor dan `/proc/cpuinfo` seperti pustaka vendor 4.19 | Kernel HP dan modul dari image | Lulus. Ukuran dan nomor di luar batas ditolak |
 | Daftar profil, level dan ukuran codec video, dengan daemon `vpud` bawaan HP. IOMMU dan larb tiruan | Kernel HP dan modul dari image | Lulus. Decode tidak diuji |
 | Perintah lapisan, modifier dan blending composer 4.19 | Kode driver dijalankan di komputer | Lulus. Layar sendiri tidak ikut diuji |
@@ -82,7 +85,7 @@ Hash image berubah di setiap build dari nol. Kunci tanda tangan modul dibuat
 baru dan driver Wi-Fi menyimpan waktu build.
 
 **NOT RUN:** penahan tulisan dengan driver eMMC MediaTek, KASAN untuk
-6.6, decode dan encode video, pemuatan firmware Wi-Fi, persen baterai di Android, charger selain komputer, pengisian sampai penuh, OTG, suspend dan pemakaian daya.
+6.6, decode dan encode video, tulisan langsung ke eMMC dan RPMB, sensor, charger selain komputer, pengisian sampai penuh, OTG, suspend dan pemakaian daya.
 
 ## Uji di HP
 
@@ -90,6 +93,7 @@ baru dan driver Wi-Fi menyimpan waktu build.
 |---|---|---|
 | `2224d8497782` | Android mulai berjalan: 270 modul termuat, `userdata` terbuka, Keymaster, HWC dan GPU siap. **Animasi boot tidak muncul.** Tidak ada tulisan yang lolos ke eMMC, 30 MB tertahan di RAM | [Antarmuka vendor berubah](#boot-android-pertama) |
 | `63f19838e3ac` | **Animasi boot tampil**, lalu layar kosong dan animasi berulang. Semua pesan galat antarmuka dari uji sebelumnya hilang. Tidak ada tulisan yang lolos ke eMMC, 93 MB tertahan di RAM | [`system_server` crash karena codec video](#boot-android-kedua) |
+| `9ac4421b7243` | **Android berjalan penuh.** Layar, sentuh, Wi-Fi, suara, sinyal, pola kunci dan baterai 93 persen bekerja. Tidak ada tulisan yang lolos ke eMMC, 271 MB tertahan di RAM | [Sensor mati dan HP tidak bisa tidur](#boot-android-ketiga) |
 
 | Image `-recovery` | Hasil | Penyebab |
 |---|---|---|
@@ -131,8 +135,7 @@ Ukuran dan nomor perintah dibandingkan dengan pustaka di dump stock.
 | `hidlserver` crash tiap lima detik | Pustaka vendor mencari baris `Hardware` di `/proc/cpuinfo` | Modul `mtk_cpuinfo` mencetak baris itu |
 
 Yang masih berbeda dari 4.19: 21 perintah PQ dan AAL tidak ada di 6.6, jadi warna
-dan kecerahan adaptif belum mengikuti setelan vendor. Nomor sensor khusus MediaTek
-mulai dari 55 juga berubah dan belum diperiksa.
+dan kecerahan adaptif belum mengikuti setelan vendor.
 
 ### Boot Android kedua
 
@@ -161,6 +164,26 @@ Batas yang masih ada:
   lewat `/dev/ion`, yang tidak ada di 6.6, sehingga menolak membuka decoder.
 - Penghitung di kernel tidak memakai data yang dipelajari `fuelgauged`, jadi persen
   baterai bisa sedikit kurang tepat.
+
+### Boot Android ketiga
+
+Android selesai boot dan berjalan sampai pengguna me-restart HP. Tidak ada crash
+kernel atau galat eMMC. Yang rusak hanya SCP, prosesor kecil yang melayani sensor:
+
+```text
+[scp_dvfs]: [sync_ulposc_cali_data_to_scp]: ulposc2 calibration failed
+```
+
+SCP di-restart terus, sehingga rotasi, kecerahan otomatis dan sensor dekat mati.
+Selama itu driver menahan HP agar tidak tidur, jadi baterai lebih boros.
+
+| Penyebab | Perbaikan |
+|---|---|
+| `clk-fmeter-mt6833` tidak dikemas karena tidak punya node DTB. Tanpa pengukur frekuensi itu kalibrasi clock SCP selalu gagal | Modul dikemas dan dimuat di awal |
+| Pesan pertama di mailbox 0 berukuran 11 kata di DTB 6.6, tetapi 9 kata di firmware stock. Semua pesan sesudahnya bergeser dua kata | Tabel kirim mengikuti DTB stock. Driver Voice Wakeup memakai format pesan 4.19 |
+| 15 sensor khusus MediaTek dihapus di 6.6 dan sisanya bergeser nomor | Nomor dan daftar sensor 4.19 dikembalikan |
+
+Dua penyebab terakhir ditemukan dari kode, karena uji berhenti di penyebab pertama.
 
 ### Uji recovery pertama
 
@@ -477,12 +500,13 @@ regulator dan firmware MCUPM tiruan. Mali tidak ada di VM. Di HP, program uji di
 - **Bootloader.** Batas ukuran dan cara memakai DTB [sudah dibaca](BOOTLOADER.md)
   dari firmware yang lebih baru daripada yang ada di HP.
 - **Firmware lama.** SSPM, MCUPM, SPM dan SCP dibuat untuk kernel 4.19.
-- **SCP.** Ukuran pesan deteksi kata kunci suara 9 kata di stock dan 11 di 6.6.
-  Fitur ini perlu disesuaikan sebelum dipakai.
+- **Suspend.** Belum pernah terjadi di 6.6, karena SCP yang gagal menahan HP tetap
+  bangun. HP bisa macet saat pertama kali tidur.
+- **eMMC.** Tulisan langsung belum pernah dilakukan di HP dengan driver 6.6.
 - **Layar.** 21 perintah DRM untuk PQ dan AAL tidak ada, jadi HAL warna
   mungkin gagal.
 - **Baterai.** Tiga opsi perkiraan penuaan baterai aktif di stock tetapi mati di
-  driver 6.6. Struktur data untuk layanan `fuelgauged` belum dibandingkan.
+  driver 6.6.
 - **GPU.** Shader dan beban penuh belum diuji. Kegagalan pindah frekuensi
   sengaja menjatuhkan kernel, seperti di 4.19.
 - **RAM.** Buffer `trace_printk` memakai sekitar 11 MB.

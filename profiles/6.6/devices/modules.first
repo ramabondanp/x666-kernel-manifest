@@ -3,3 +3,7 @@
 
 # Membuat /proc/aed yang dipakai aee_aed, dan mencatat crash sejak awal.
 mrdump
+
+# Mengukur frekuensi clock. Driver SCP mengkalibrasi clock-nya dengan alat ini
+# saat dimuat. Tanpa pengukur, SCP dan semua sensor tidak pernah jalan.
+clk-fmeter-mt6833
