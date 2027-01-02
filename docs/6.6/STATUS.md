@@ -40,7 +40,7 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 | `boot-x666-6.6.img` | `d1cf3fdf17e3cd6544edbe08a46356416bae545cb183d4813d247f5ad6559cf5` |
 | `boot-x666-6.6-ksu.img` | `e4bc0e4892820eef36f6386343a35f9f8244c03894d4e623cc1ac8f83b4e40d4` |
 | `boot-x666-6.6-ksu-probe.img` | `baa3925298407f054ce2b36fa526cec11b05f098fe494f559419ee09397a261e` |
-| `boot-x666-6.6-recovery.img` | `8b3fd3208b3d306f8b080db99ec52a958cdf6b120ce5eb177c95b9de1520d8e8` |
+| `boot-x666-6.6-recovery.img` | `80bddcc0e7c58f6b21ef10b53c3d70eb5344205df71457827ee92534269a166e` |
 
 ## Uji
 
@@ -89,6 +89,7 @@ sampai penuh, OTG, suspend dan pemakaian daya.
 | `6ccd94eca379` | **GPU bekerja** pada semua 45 titik frekuensi | [Uraian](#gpu) |
 | `c2b213842447` | Uji kunci berhenti sebelum TEE dipanggil | `system_a` terbagi dua bagian, sedangkan program uji baru mendukung satu. Sudah diperbaiki |
 | `0b96293827c5` | Kernel crash saat daemon TEE tersambung | Antrean notifikasi TEE dideklarasikan berisi satu elemen, sehingga pemeriksa batas array menghentikan kernel. Crash terulang di VM pada alamat yang sama dan sudah diperbaiki |
+| `8b3fd3208b3d` | **TEE bekerja.** Daemon tersambung dan driver TEE menjawab tanpa crash. Kunci belum diuji | Program uji salah membaca panjang awalan blob sehingga kunci TEE dikira buatan perangkat lunak. Sudah diperbaiki. TEE tidak mencoba menulis RPMB |
 
 | Image `-probe` | Hasil | Penyebab |
 |---|---|---|
@@ -163,7 +164,7 @@ Perbaikannya terbukti di HP pada [uji keempat](#uji-recovery-keempat).
 
 ### Kunci enkripsi
 
-Belum diuji di HP. `vold` menyimpan kunci metadata dalam keadaan terbungkus, dan
+Kunci belum pernah dibuka di HP dengan kernel ini. `vold` menyimpan kunci metadata dalam keadaan terbungkus, dan
 hanya applet Keymaster di TEE yang bisa membukanya. Yang sudah dicocokkan:
 
 | Bagian | Hasil |

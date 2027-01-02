@@ -87,7 +87,8 @@ def make_disk(path, tmp, case, vendor):
     wrapped = nonce + AESGCM(kek).encrypt(nonce, key, None)
     if case == "rusak":
         wrapped = wrapped[:-1] + bytes([wrapped[-1] ^ 1])
-    blob = b"pKMblob\0\0" + app_id + kek + struct.pack("<I", PATCH - (case == "patch"))
+    # Delapan bita awalan keystore2, lalu blob HAL 284 bita seperti di HP.
+    blob = struct.pack("<8sI64s32sI180x", b"pKMblob", 1, app_id, kek, PATCH - (case == "patch"))
     place = "vold/metadata_encryption/key/"
     metadata = ext4(tmp / "metadata.img", SIZE // 4096 * 4096, {
         place + "encrypted_key": wrapped, place + "keymaster_key_blob": blob,

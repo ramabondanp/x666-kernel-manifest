@@ -2,8 +2,8 @@
 /*
  * Sisi aman tiruan di balik panggilan SMC untuk VM. Berkas ini dibangun bersama
  * salinan driver TEE, jadi driver dan daemon yang diuji tetap yang asli. Tidak
- * pernah dikemas. Blob kunci tiruan berisi AppId 64 bita, kunci AES 32 bita dan
- * versi patch.
+ * pernah dikemas. Blob kunci tiruan berisi AppId, kunci AES dan versi patch,
+ * dengan ukuran yang sama seperti di HP.
  */
 #include <crypto/aead.h>
 #include <linux/irq.h>
@@ -26,8 +26,10 @@
 #define ENTRIES (PAGE_SIZE / sizeof(u64))
 
 struct blob {
+	__le32 version;
 	u8 id[64], key[32];
 	__le32 patch;
+	u8 rest[180];
 };
 
 /* Memori dunia normal yang dijelaskan driver lewat dua tingkat tabel. */
@@ -151,6 +153,8 @@ static int begin(u32 *tci, u8 *data)
 	if (tci[7] > PAGE_SIZE || take(data, tci[6], tci[7]))
 		return -EFAULT;
 	if (tci[9] != sizeof(blob) || take(&blob, tci[8], sizeof(blob)))
+		return -33;
+	if (le32_to_cpu(blob.version) != 1)
 		return -33;
 	if (le32_to_cpu(blob.patch) != patch)
 		return -62;

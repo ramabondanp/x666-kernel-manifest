@@ -659,7 +659,7 @@ static u32 app_id(const char *dir, u8 *id)
 
 static int unwrap(const char *dir, char **arg, u8 *key)
 {
-	static const u8 magic[8] = "pKMblob";
+	static const char magic[] = "pKMblob";
 	u8 *blob, *wrapped, *code, *in, *out, id[64];
 	struct params *p;
 	u32 used = 0, driver, done = 0, *unused;
@@ -676,12 +676,12 @@ static int unwrap(const char *dir, char **arg, u8 *key)
 	printf("kunci terbungkus %ld bita, blob %ld bita\n", length, size);
 	if (length != 12 + 64 + 16)
 		return fail("panjang kunci terbungkus", length);
-	/* keystore2 menambah tanda dan satu bita jenis di depan blob HAL. */
-	if (size > 9 && !memcmp(blob, magic, 8)) {
-		if (blob[8])
-			return fail("kunci dibuat perangkat lunak, bukan TEE", blob[8]);
-		blob += 9;
-		size -= 9;
+	/* keystore2 menambah tujuh bita tanda dan satu bita jenis di depan blob HAL. */
+	if (size > 8 && !memcmp(blob, magic, 7)) {
+		if (blob[7])
+			return fail("kunci dibuat perangkat lunak, bukan TEE", blob[7]);
+		blob += 8;
+		size -= 8;
 	}
 
 	tee = open("/dev/mobicore-user", O_RDWR);

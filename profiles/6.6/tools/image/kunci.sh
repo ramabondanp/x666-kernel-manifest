@@ -93,7 +93,7 @@ catat_hasil /x666/uji-kunci buka $K "$(readlink -f $B/userdata)" \
     "$os" "$patch" "$vendor"
 kode=$?
 echo "mesin enkripsi eMMC:"
-grep -r . /sys/block/mmcblk0/queue/crypto 2>&1
+grep -r . /sys/block/mmcblk?/queue/crypto 2>&1
 cat $D/daemon.txt
 kill $daemon
 dmesg | sed -n '/x666: mulai uji kunci/,$p' | grep -v "avc:"
