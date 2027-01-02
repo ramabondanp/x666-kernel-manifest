@@ -158,7 +158,7 @@ bekerja di HP. Pendaftaran sidik jari baru belum diuji.
 
 1. Tinjau patch keamanan 4.19 yang relevan dan aktif di X666.
 2. Uji penggunaan harian dan ulangi seluruh uji regresi.
-3. Periksa [isi terlarang](../../AGENTS.md#isi-yang-dilarang-masuk-repo) di
+3. Periksa [isi terlarang](../../../AGENTS.md#isi-yang-dilarang-masuk-repo) di
    seluruh riwayat git sebelum repo dijadikan publik.
 
 Source kernel yang sesuai wajib tersedia paling lambat saat image pertama

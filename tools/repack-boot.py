@@ -23,7 +23,7 @@ BASES = {
         "X666B-OP 230421V964",
 }
 HEADER = 1660
-# Pengisian cepat nonaktif sampai M5, lihat docs/4.19/PLAN.md.
+# Pengisian cepat nonaktif sampai M5, lihat docs/archive/4.19/PLAN.md.
 RELEASE = "4.19.325-cip138-st22-x666-rama982"
 NEEDED = ("LTO_CLANG", "CFI_CLANG", "MODVERSIONS", "ARCH_MEDIATEK",
           "MTK_CHARGER_BASIC_CURRENT", "TOUCHSCREEN_OMNIVISION_TCM",

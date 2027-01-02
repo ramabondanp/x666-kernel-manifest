@@ -223,7 +223,7 @@ pelepasan sumber daya saat probe gagal.
 
 ## Lapis 4: QEMU
 
-Kernel kedua dibangun dari commit yang sama dengan [config VM](../../tools/vm/vm.config),
+Kernel kedua dibangun dari commit yang sama dengan [config VM](../../../tools/vm/vm.config),
 tanpa driver MediaTek. **Image ini tidak boleh dipasang di HP.**
 
 ```bash

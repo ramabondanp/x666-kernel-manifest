@@ -1,6 +1,15 @@
-# Status X666
+# Status kernel 4.19 X666
 
-[Rencana](PLAN.md) · [Analisis](ANALYSIS.md)
+[Rencana](PLAN.md) · [Analisis](ANALYSIS.md) · [Status 6.6](../../6.6/STATUS.md)
+
+**Diarsipkan 2 Januari 2027.** Pengembangan pindah ke 6.6. Dokumen di folder ini
+tidak diperbarui lagi, dan kernel 4.19 tidak lagi mendapat patch atau build rutin.
+
+- Kernel terakhir: [`x666-kernel`](https://github.com/ramabondanp/x666-kernel) di
+  `main`, commit `54f6699cd625`, 4.19.325 dengan perbaikan Linux CIP.
+- Cabang `memory-backport` di `12fea212d873` berisi perbaikan memori yang lulus di
+  VM dan belum digabung.
+- Masih berguna sebagai kernel cadangan dan acuan perilaku driver X666.
 
 **M3 berjalan. Android, layar, sentuh dan eMMC bekerja di HP pada `c222f3894`.
 Wi-Fi, telepon, data seluler dan GPS bekerja pada `d3f7808e1`, speaker pada
@@ -31,7 +40,7 @@ Diperbarui 1 Januari 2027.
 | Kernel HP kandidat di QEMU | Berhenti di titik yang sama dengan stock karena hardware MediaTek tidak ada. Tidak ada galat sebelum itu |
 | Pengisian daya | `60f526589` membatasi 5 V 1 A. `b6998c7b0` memakai batas stock 5 V, 2 A ke baterai, lulus 15 menit di HP dengan puncak 38,4 °C. `9c4541f52` menaikkan arus baterai ke 3 A seperti stock, hanya untuk USB PD dan tetap 5 V. Lulus [uji banding](TESTING.md#pengisian-cepat) dan uji host, di HP **NOT RUN**. TC30 dan HVDCP aktif sejak `8f5643e47` dengan baterai paling tinggi 2 A, di HP **NOT RUN** karena belum ada charger yang sesuai. Pump Express nonaktif. Batas 1 A berlaku pada charger dinding USB PD selama 10 menit di `3c8eb54a2`: input maksimum 0,89 A, baterai 0,985 A, 33,5 sampai 33,9 °C. Batas arus per suhu lulus di host. Di HP baru rentang 15 sampai 45 °C yang teruji |
 | Boot di HP | Lulus pada `c222f3894`, satu boot selama 8 menit dengan USB terpasang |
-| Fungsi di HP | Lihat [tabel fungsi](../../README.md#fungsi) |
+| Fungsi di HP | Lihat [tabel fungsi](#fungsi) |
 | Status bootloader | Terbuka, dilaporkan pengguna |
 | Kecocokan firmware HP dengan dump | Tidak sama. System HP adalah GSI Android 16, vendor X666-GL 230508V1046, basis `boot` X666B-OP 230421V964, dump X666-GL 240611V1062 |
 | Uji pemulihan HP | Flash `boot` stock mengembalikan HP normal, data utuh, dilaporkan pengguna |
@@ -390,3 +399,42 @@ Setelah diperbaiki, stock ternyata menyimpan flag inode `0x80` dan satu nilai
 - Nilai 16 bit tidak ditulis ulang oleh kernel ini, jadi isinya tetap.
 - Algoritma kompresi keempat milik stock masih ditolak. File seperti itu akan
   dianggap rusak saat dibuka. Opsi mount X666 tidak mengaktifkan kompresi.
+
+## Fungsi
+
+Keadaan terakhir saat diarsipkan.
+
+✅ bekerja di HP · 🧪 menunggu dites · ❌ belum bekerja
+
+| Fungsi | Status | Catatan |
+|---|:---:|---|
+| Boot Android dan `/data` | ✅ | Tanpa format data |
+| Recovery | ✅ | Tampil, fungsi lain belum diperiksa |
+| Layar | ✅ | Mati dan menyala normal |
+| Sentuh | ✅ | |
+| Penyimpanan eMMC | ✅ | Diuji 8 menit, beban berat belum |
+| Kartu SD exFAT | 🧪 | Lulus di VM |
+| Partisi EROFS | 🧪 | Lulus di VM. Driver aktif di HP, belum ada partisi yang dipasang |
+| ADB lewat USB | ✅ | |
+| Wi-Fi | ✅ | 5 GHz 802.11ac |
+| Telepon dan data seluler | ✅ | Suara panggilan normal, SMS belum dicek |
+| GPS | ✅ | Menyala, ketepatan posisi belum dicek |
+| Bluetooth | 🧪 | Menyala, belum dipasangkan |
+| Radio FM | 🧪 | Modul termuat |
+| Speaker | ✅ | |
+| Mikrofon | ✅ | Merekam saat video, kualitas belum didengar |
+| Earpiece dan headset | 🧪 | Belum dicek satu per satu |
+| Internet di GSI Android 16 | ✅ | GSI Android 17 belum diuji |
+| Gestur saat layar mati | 🧪 | |
+| Lampu flash dan senter | ✅ | Flash untuk kamera depan belum diuji |
+| Sensor | 🧪 | |
+| Suspend tanpa USB | ✅ | Bekerja dalam pemakaian satu hari. Sering batal karena lalu lintas jaringan |
+| Pengisian 5 V 1 A | ✅ | Lewat charger dinding, sekitar 34 °C |
+| Pengisian 5 V 2 A | ✅ | 15 menit dengan layar mati, puncak 38,4 °C |
+| Pengisian USB PD 5 V 3 A | 🧪 | Seperti stock. Lulus uji host |
+| Pengisian TC30 dan HVDCP 2.0 | 🧪 | Aktif, arus baterai paling tinggi 2 A. Lulus uji host, belum dicoba dengan charger nyata |
+| Kamera depan dan belakang | ✅ | Foto dan video 1080p 30 fps |
+| Autofokus | 🧪 | Lensa bergerak, fokus di tempat redup masih buram |
+| Fingerprint | ✅ | Bisa membuka HP saat layar mati |
+| Root dengan KernelSU | ✅ | Hanya pada image `-ksu`. Manager, aplikasi yang diizinkan dan modul bekerja |
+| Fitur tambahan Transsion | ❌ | GC, memfusion dan sejenisnya |

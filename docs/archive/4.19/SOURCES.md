@@ -1,6 +1,6 @@
 # Sumber dan hash acuan
 
-[Analisis](ANALYSIS.md) · [Isi yang dilarang masuk repo](../../AGENTS.md#isi-yang-dilarang-masuk-repo)
+[Analisis](ANALYSIS.md) · [Isi yang dilarang masuk repo](../../../AGENTS.md#isi-yang-dilarang-masuk-repo)
 
 ## Source kernel
 
@@ -125,7 +125,7 @@ dari cgroup v1, padahal Android di HP memasang cgroup v2. Dari analisis dump,
 Android akan menganggap pembekuan tidak didukung. Dengan modul ini pembekuan
 [aktif di HP](STATUS.md#memori-aplikasi-latar). Keadaan tanpa modul belum dicek.
 
-[Modul x666-freezer](../../tools/modul-freezer/post-fs-data.sh) menempelkan
+[Modul x666-freezer](../../../tools/modul-freezer/post-fs-data.sh) menempelkan
 salinan berkas itu dengan nama profil lama diganti, sehingga profil bawaan
 Android dipakai. Partisi vendor tidak diubah. Bungkus `module.prop` dan
 `post-fs-data.sh` di akar zip, lalu pasang lewat KernelSU Manager.

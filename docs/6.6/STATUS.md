@@ -1,6 +1,6 @@
 # Status kernel 6.6 X666
 
-[Rencana](PLAN.md) · [Cara build](BUILD.md) · [Status 4.19](../4.19/STATUS.md)
+[Rencana](PLAN.md) · [Cara build](BUILD.md) · [Status 4.19](../archive/4.19/STATUS.md)
 
 **K1 sampai K4 selesai.** Lewat [uji recovery](RECOVERY.md), layar, sentuh,
 tombol, USB, adb, [GPU](#gpu) dan [kunci enkripsi](#kunci-enkripsi) terbukti

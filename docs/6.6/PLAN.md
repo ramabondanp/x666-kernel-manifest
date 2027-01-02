@@ -1,9 +1,9 @@
 # Rencana kernel 6.6 X666
 
-[Peta dokumentasi](../README.md) · [Status](STATUS.md) · [Cara build](BUILD.md) · [Rencana 4.19](../4.19/PLAN.md)
+[Peta dokumentasi](../README.md) · [Status](STATUS.md) · [Cara build](BUILD.md) · [Rencana 4.19](../archive/4.19/PLAN.md)
 
-**Status: K1 dan K2 selesai tanpa HP, belum ada yang dipasang di HP.**
-Kernel harian tetap 4.19. Hasil build dan uji ada di [status](STATUS.md).
+**Status: K1 sampai K4 selesai, K5 sampai K7 berjalan di HP.** Android, GPU, Wi-Fi,
+kamera dan pengisian PD bekerja. Hasil build dan uji ada di [status](STATUS.md).
 
 **Tujuan:** kernel 6.6 yang boot di X666 dengan vendor Android 12 stock.
 

@@ -34,7 +34,7 @@ checkout di `ws/common` tetap bersih.
 ## Membangun
 
 Jalankan dari folder `ws`. `boot.img` dan `dtbo.img` berasal dari
-[dump stock](../4.19/SOURCES.md#firmware-stock).
+[dump stock](../archive/4.19/SOURCES.md#firmware-stock).
 
 ```bash
 cd ../x666-6.6/ws
@@ -228,7 +228,7 @@ Penerjemah perintah layar diuji di komputer oleh `verify/lapisan.py`. Tahap `aud
 sudah menjalankannya.
 
 Uji umum memakai kernel VM dan alat yang sama dengan
-[4.19](../4.19/TESTING.md#lapis-4-qemu):
+[4.19](../archive/4.19/TESTING.md#lapis-4-qemu):
 
 ```bash
 "$P/tools/vm/build.sh" $O/lab

@@ -6,13 +6,16 @@ Aturan umum repo ini. Simpan rencana, pin dan hasil uji di
 ## Prinsip
 
 - **Jangan mulai build atau RE sebelum tahapnya disetujui pengguna.** Lihat
-  [papan tahap](docs/4.19/PLAN.md#papan-tahap).
+  tahap di [rencana 6.6](docs/6.6/PLAN.md#tahap).
 - Utamakan perbaikan nyata. Jangan membuat stub, modul palsu atau ioctl
   palsu untuk menyembunyikan log.
 - Kernel, DTB, DTBO dan modul stock adalah acuan perilaku. Donor hanya
   referensi. Jangan menyimpulkan isi stock dari donor.
 - Pastikan jalur kode aktif di X666 sebelum mengubahnya.
 - Batasi perubahan pada topik yang diminta.
+- **Kerjakan 6.6 kecuali pengguna menyebut versi lain.** 4.19 sudah
+  [diarsipkan](docs/archive/4.19/STATUS.md). Jangan commit, backport atau build
+  rutin di sana.
 
 ## Isi yang dilarang masuk repo
 
@@ -28,7 +31,7 @@ Catat hash dan fakta teknis saja.
 ## Menulis driver dari hasil RE
 
 - Dekompilasi dipakai untuk memahami perilaku. Tulis ulang drivernya
-  dengan gaya kernel, lalu [bandingkan dengan stock](docs/4.19/TESTING.md#lapis-2-banding-dengan-stock).
+  dengan gaya kernel, lalu [bandingkan dengan stock](docs/archive/4.19/TESTING.md#lapis-2-banding-dengan-stock).
 - Catat asal tiap driver: donor beserta SHA, atau simbol stock yang diacu.
 - Pertahankan ABI ioctl, sysfs dan procfs yang dipakai HAL stock.
 - Pertahankan header lisensi dan hak cipta donor.
@@ -37,14 +40,14 @@ Catat hash dan fakta teknis saja.
 
 - Ambil batas arus, tegangan dan suhu dari DTB/DTBO stock. Jangan memakai
   nilai donor atau menaikkan batas.
-- Pengisian cepat tetap nonaktif sampai [syaratnya](docs/4.19/PLAN.md#m5--pengisian-daya) terpenuhi.
+- Pengisian cepat tetap nonaktif sampai [syaratnya](docs/archive/4.19/PLAN.md#m5--pengisian-daya) terpenuhi.
 
 ## DTB, DTBO dan image
 
 - Gunakan DTB dan DTBO stock tanpa perubahan. Perbaiki driver, bukan DT.
-- Image untuk HP hanya boleh diberikan setelah [uji lapis 1–4](docs/4.19/TESTING.md) lulus.
+- Image untuk HP hanya boleh diberikan setelah [uji lapis 1–4](docs/archive/4.19/TESTING.md) lulus.
   Uji exFAT dengan KASAN hanya wajib untuk
-  [perubahan terkait](docs/4.19/TESTING.md#lapis-4-qemu).
+  [perubahan terkait](docs/archive/4.19/TESTING.md#lapis-4-qemu).
 - Image dari config VM tidak boleh dipasang di HP.
 
 ## Commit
