@@ -28,7 +28,7 @@ Diperbarui 2 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `d82135e1bcf9`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `84371bdcc8ad`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `1ec85a16fdaa` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -38,12 +38,12 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6-ksu.img` | `c1e2d418f2a4d69f5b602df69a36052ba16376e5bc71e3b12c3e917ad9006d4e` |
+| `boot-x666-6.6-ksu.img` | `4d8e85a99e507962758828a8504b533505542b3db7dae4d4965e0ced61195a1e` |
 
 ## Uji
 
 Hasil image `-ksu-ram` dan `-recovery` berasal dari build 20270102-1518. Untuk pin
-sekarang **NOT RUN**, karena yang berubah hanya driver codec. KASAN 6.6 juga **NOT RUN**.
+sekarang **NOT RUN**, karena yang berubah sejak itu hanya driver codec dan charger. KASAN 6.6 juga **NOT RUN**.
 
 | Uji | Kernel yang dipakai | Hasil |
 |---|---|---|
@@ -55,7 +55,7 @@ sekarang **NOT RUN**, karena yang berubah hanya driver codec. KASAN 6.6 juga **N
 | Image `-recovery`: partisi dikunci, menu recovery stock tampil, hapus data ditolak, lalu fastboot | Kernel HP dengan layar, tombol dan eMMC tiruan | Lulus, isi disk tidak berubah |
 | Image `-recovery`: restart lewat menu | Kernel HP dengan layar, tombol dan eMMC tiruan | Lulus, log tersimpan lalu ke fastboot |
 | Image `-recovery` pada boot biasa, sebelum dan sesudah uji selesai | Kernel HP | Lulus, ke recovery lalu ke fastboot |
-| Kabel Type-C dipasang dan dicabut, dengan port dan charger tiruan | Kernel HP dan modul dari image | Lulus dengan urutan muat image dan dengan port yang terlambat |
+| Kabel komputer lalu charger PD dipasang dan dicabut, dengan port dan charger tiruan | Kernel HP dan modul dari image | Lulus dengan urutan muat image dan dengan port yang terlambat. Catu daya yang dibaca Android berubah, dan PD dipakai pada 5 V 3 A. Pertukaran pesan PD tidak diuji |
 | Semua titik frekuensi GPU untuk tiga tabel tegangan, dengan register dan MCUPM tiruan | Kernel HP dan modul dari image | Lulus |
 | Membuka kunci enkripsi lewat recovery, dengan driver dan daemon TEE asli. Jawaban SMC dan disk tiruan | Kernel HP | Lulus. Kunci rusak, patch berbeda dan data yang salah ditolak. Isi disk tidak berubah |
 | Image `-ksu-ram`: tulisan acak, f2fs terenkripsi, batas RAM dan percobaan menembus penahan, dengan program uji sebagai pengganti init Android | Kernel HP dengan eMMC tiruan, tanpa dan dengan antrean perintah | Lulus, isi disk tidak berubah dan log tersimpan |
@@ -87,7 +87,7 @@ Hash image berubah di setiap build dari nol. Kunci tanda tangan modul dibuat
 baru dan driver Wi-Fi menyimpan waktu build.
 
 **NOT RUN:** penahan tulisan dengan driver eMMC MediaTek, KASAN untuk
-6.6, decode dan encode video, penskalaan gambar MDP, rotasi dan sensor dekat, charger selain komputer, pengisian sampai penuh, OTG, suspend dan pemakaian daya.
+6.6, decode dan encode video, penskalaan gambar MDP, rotasi dan sensor dekat, pengisian PD di HP, pengisian sampai penuh, OTG, suspend dan pemakaian daya.
 
 ## Uji di HP
 
@@ -318,6 +318,35 @@ Yang tersisa di log:
   per proses di kernel AOSP yang tidak kembali ke nol saat buffer dilepas. Buffernya
   tetap dilepas. Jalur yang membuat hitungannya meleset belum dicari.
 - Satu aplikasi crash sekali karena zygote gagal membuka APK overlay GSI.
+
+### Pengisian daya tidak tampil
+
+Di image `c1e2d418f2a4` Android tidak menampilkan tanda mengisi dan layar tidak
+menyala saat kabel dipasang. Di kernel 4.19 keduanya normal. Log pengguna
+menunjukkan baterai sebenarnya terisi dari charger PD, tetapi daftar charger yang
+dibaca Android kosong:
+
+```
+Vbat=4395 vbats=4401 vbus:4956 ibus:310 I=303 T=37 uisoc:93 type:std>std
+healthd: battery l=93 v=4296 t=37.0 h=2 st=2 c=-113500 fc=2946000 cc=1 chg=
+mtk_charger_probe: No pd_adapter found
+```
+
+| Masalah | Penyebab | Perbaikan |
+|---|---|---|
+| Android tidak tahu ada charger | Layanan health vendor mencatat catu daya sekali saat mulai dan melewati yang jenisnya belum diketahui. Kernel 4.19 menyediakan `ac` dan `usb`, kernel 6.6 tidak | `mtk_charger` menyediakan keduanya dengan jenis tetap |
+| PD tidak pernah dipakai | `mtk_charger` mencari adaptor PD 0,2 detik sebelum port Type-C siap dan tidak mencari lagi | Adaptor dicari lagi setiap kali kabel dipasang |
+| PD tetap tidak mulai setelah adaptor ditemukan | Batas arus suhu 3,15 A dianggap penghalang, padahal PD hanya memakai 3 A | Batas yang tidak lebih rendah dari arus PD diabaikan |
+| Kernel akan crash saat PD mulai | Data baterai dicari terlalu awal dan hasil gagalnya tetap dipakai | Baterai dicari lagi lewat namanya |
+| PD bisa meminta lebih dari 5 V | Kontrak awal dan indeks lama tidak diperiksa, sama seperti di 4.19 | Kembali ke 5 V |
+| Arus charger biasa 2,05 A | Nilai 2 A dari DTB stock tertimpa nilai bawaan driver | Nilai DTB dipakai |
+
+Dua yang pertama terlihat di log HP. Sisanya ditemukan di kode dan di VM. Uji
+[`typec.py`](../../profiles/6.6/tools/vm/typec.py) gagal pada modul lama dan lulus
+pada modul baru. Perbaikan ini belum diuji di HP.
+
+Seperti di stock, PD hanya dipakai di bawah 80 persen. Di atas itu charger yang sama
+dipakai dengan batas charger biasa.
 
 ### Uji recovery pertama
 
