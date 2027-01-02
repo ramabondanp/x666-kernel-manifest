@@ -1,10 +1,10 @@
-# Uji hardware lewat recovery (K4)
+# Uji hardware lewat recovery
 
 [Rencana](PLAN.md) · [Status](STATUS.md) · [Uji boot pertama](FLASH.md)
 
 Image berakhiran `-recovery` menjalankan recovery bawaan dengan kernel 6.6.
-Recovery memakai layar, sentuh, tombol dan USB tanpa GPU dan tanpa membuka
-`userdata`, jadi cocok untuk langkah pertama K4. **Android tidak dijalankan.**
+Recovery memakai layar, sentuh, tombol dan USB tanpa membuka `userdata`, jadi
+cocok untuk menguji hardware satu per satu. **Android tidak dijalankan.**
 
 ## Perlindungan data
 
@@ -39,6 +39,11 @@ adb shell sh /x666/laporan.sh > laporan.txt
 Skrip itu meminta layar disentuh dan tombol volume ditekan selama 15 detik.
 Geser naik turun saja. Geseran ke samping dan tombol daya berarti memilih menu.
 Jangan pilih apa pun.
+
+Bagian terakhir menguji GPU sekitar satu menit. Skrip mengirim job kecil ke GPU
+pada setiap titik frekuensi, lalu memeriksa hasilnya di memori. Hasil yang baik
+berbunyi `GPU benar`. Bila GPU gagal, HP bisa restart di tengah uji. Kirim
+laporan yang sudah terkumpul beserta log dari fastboot. Hentikan bila HP panas.
 
 Log tersimpan lewat crash yang disengaja, lalu HP masuk fastboot sendiri:
 

@@ -38,4 +38,25 @@ bagian recovery
 isi /tmp/recovery.log
 bagian dmesg
 dmesg | sed 's/serialno=[^ ]*/serialno=(dihapus)/g'
+# GPU diuji terakhir supaya laporan di atas tetap tersimpan kalau HP restart.
+bagian gpu
+echo "Menguji GPU, sekitar satu menit. Layar tetap menyala." >&2
+echo "x666: mulai uji GPU" > /dev/kmsg
+G=/proc/gpufreqv2
+M=/sys/class/misc/mali0/device
+isi $M/gpuinfo $M/power_policy $G/gpufreq_status $G/gpu_working_opp_table
+echo always_on > $M/power_policy
+if /x666/uji-gpu 100; then
+    i=0
+    while grep -q "^\[$(printf %02d $i)" $G/gpu_working_opp_table; do
+        echo $i > $G/fix_target_opp_index
+        echo "$i $(/x666/uji-gpu 100) $(grep REALOPP $G/gpufreq_status)"
+        i=$((i + 1))
+    done
+    echo -1 > $G/fix_target_opp_index
+fi
+echo coarse_demand > $M/power_policy
+/x666/uji-gpu 1000
+isi $G/gpufreq_status
+dmesg | sed -n '/x666: mulai uji GPU/,$p'
 echo "Selesai." >&2

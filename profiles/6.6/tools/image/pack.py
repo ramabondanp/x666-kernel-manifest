@@ -69,8 +69,9 @@ def main():
     parser.add_argument("--kernelsu", type=Path, help="kernelsu.ko untuk varian -ksu")
     parser.add_argument("--probe", action="store_true",
                         help="uji kernel tanpa menjalankan Android")
-    parser.add_argument("--recovery", type=Path, metavar="HDL_FIRMWARE",
-                        help="uji hardware lewat recovery, dengan firmware layar sentuh stock")
+    parser.add_argument("--recovery", type=Path, nargs=2, metavar=("HDL_FIRMWARE", "UJI_GPU"),
+                        help="uji hardware lewat recovery, dengan firmware layar sentuh stock"
+                        " dan program uji GPU")
     args = parser.parse_args()
 
     repack = load_boot()
@@ -97,7 +98,7 @@ def main():
     extra = newc([("init", 0o100755, args.init.read_bytes()), ("x666", 0o40755, b""),
                   *((f"x666/{x.name}", 0o100644, x.read_bytes()) for x in files),
                   *([("x666/probe", 0o100644, probe)] if args.probe or args.recovery else []),
-                  *(recovery.entries(stock, args.recovery.read_bytes()) if args.recovery
+                  *(recovery.entries(stock, *(x.read_bytes() for x in args.recovery)) if args.recovery
                     else [])])
     # Kernel membaca arsip berurutan, jadi /init ini menggantikan symlink stock.
     ramdisk = subprocess.run(["zstd", "-19", "-T0", "-q", "-c"], input=stock + extra,

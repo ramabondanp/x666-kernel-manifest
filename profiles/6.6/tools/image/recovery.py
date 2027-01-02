@@ -58,7 +58,7 @@ def permissive(policy):
     return policy[:start] + full + policy[skip(start):]
 
 
-def entries(ramdisk, firmware):
+def entries(ramdisk, firmware, gpu):
     """Berkas pengganti untuk ditaruh setelah ramdisk stock."""
     files = read_newc(ramdisk)
     props, usb, rc, policy = (files[name][1] for name in FILES)
@@ -74,5 +74,6 @@ def entries(ramdisk, firmware):
     return [*((name, files[name][0], data) for name, data in zip(FILES, changed)),
             ("x666/recovery", 0o100644, str(SECONDS).encode()),
             ("x666/laporan.sh", 0o100755, (Path(__file__).parent / "laporan.sh").read_bytes()),
+            ("x666/uji-gpu", 0o100755, gpu),
             ("lib/firmware", 0o40755, b""),
             ("lib/firmware/hdl_firmware.img", 0o100644, firmware)]

@@ -31,6 +31,7 @@ nolibc() {
 }
 nolibc "$here/modinit.c" "$out/init"
 nolibc "$TOOLS/vm/end.c" "$out/vm-end"
+nolibc "$here/uji-gpu.c" "$out/uji-gpu"
 
 python3 -B "$here/select.py" "$LAB" "$out/dt/x666-merged.dtb" "$PROFILE/devices" "$out/modules"
 "$here/kernelsu.sh" "$LAB" "$out/ksu"
@@ -43,4 +44,4 @@ pack ""
 pack -ksu --kernelsu "$out/ksu/kernelsu.ko"
 pack -ksu-probe --kernelsu "$out/ksu/kernelsu.ko" --probe
 # Uji hardware lewat recovery. Firmware sentuh diambil dari vendor stock.
-[[ -z ${STOCK_TOUCH_FW:-} ]] || pack -recovery --recovery "$STOCK_TOUCH_FW"
+[[ -z ${STOCK_TOUCH_FW:-} ]] || pack -recovery --recovery "$STOCK_TOUCH_FW" "$out/uji-gpu"
