@@ -61,6 +61,8 @@ Hasilnya ada di `out-6.6/image`:
 - `boot-x666-6.6.img` tanpa KernelSU.
 - `boot-x666-6.6-ksu.img` dengan KernelSU sebagai modul.
 - `boot-x666-6.6-ksu-probe.img` untuk [uji boot pertama](FLASH.md).
+- `boot-x666-6.6-ksu-ram.img` untuk [boot Android pertama](ANDROID.md) tanpa
+  menulis ke eMMC.
 - `boot-x666-6.6-recovery.img` untuk [uji hardware](RECOVERY.md). Dibuat bila
   `STOCK_TOUCH_FW` menunjuk ke `vendor/firmware/hdl_firmware.img` dari dump stock.
 
@@ -111,6 +113,24 @@ ditiru oleh `fake.sh`. Kasusnya `benar`, `patch`, `rusak` dan `data`. Tambahkan
 ```bash
 python3 "$P/tools/vm/kunci.py" $O/image/boot-x666-6.6-recovery.img $O/vm-modules \
     $O/fake benar --log kunci.log
+```
+
+Image `-ksu-ram` dijalankan dengan program uji sebagai pengganti init Android.
+Program itu menulis ke semua jalur, memasang f2fs terenkripsi dan mencoba menembus
+penahan, lalu isi disk dibandingkan dari luar VM. Kasusnya `waktu`, `restart`,
+`tanpa-modul` dan `tanpa-expdb`:
+
+```bash
+python3 "$P/tools/vm/ram.py" $O/image/boot-x666-6.6-ksu-ram.img $O/vm-modules \
+    $O/image/vm-ram waktu --log ram.log
+```
+
+Ulangi dengan driver dari `HSQ=y "$P/tools/vm/modules.sh" $O/lab $O/vm-hsq` supaya
+eMMC tiruan memakai antrean perintah seperti di HP. Aturan penjaganya diuji di
+komputer:
+
+```bash
+gcc -Wall -o $O/guard "$P/tools/image/ram/guard_test.c" && $O/guard
 ```
 
 Kabel Type-C dipasang dan dicabut dengan port dan charger tiruan. Uji ini

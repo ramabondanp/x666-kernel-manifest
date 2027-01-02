@@ -18,6 +18,9 @@ from pathlib import Path
 
 import recovery
 
+# Lama Android boleh berjalan sebelum log disimpan lewat crash.
+RAM_SECONDS = 600
+
 KERNEL, RAMDISK, DTB = 0, 1, 4
 SIZES = {KERNEL: 8, RAMDISK: 16, DTB: 1648}
 
@@ -73,6 +76,8 @@ def main():
                         metavar=("HDL_FIRMWARE", "UJI_GPU", "UJI_KUNCI"),
                         help="uji hardware lewat recovery, dengan firmware layar sentuh stock"
                         " dan program uji GPU serta kunci")
+    parser.add_argument("--ram", type=Path, metavar="X666_RAM_KO",
+                        help="jalankan Android dengan semua tulisan eMMC ditahan di RAM")
     args = parser.parse_args()
 
     repack = load_boot()
@@ -89,7 +94,7 @@ def main():
     kernel = args.kernel.read_bytes()
     if f"Linux version {args.release} ".encode() not in gzip.decompress(kernel):
         sys.exit("Kernel bukan " + args.release)
-    files = sorted(args.modules.iterdir()) + [x for x in [args.kernelsu] if x]
+    files = sorted(args.modules.iterdir()) + [x for x in [args.kernelsu, args.ram] if x]
     # Penanda percobaan. modinit.c hanya melanjutkan log dari image yang sama.
     digest = hashlib.sha256(kernel + args.init.read_bytes() + bytes([bool(args.recovery)]))
     for path in files:
@@ -98,7 +103,8 @@ def main():
     stock = gzip.decompress(boot.parts[RAMDISK])
     extra = newc([("init", 0o100755, args.init.read_bytes()), ("x666", 0o40755, b""),
                   *((f"x666/{x.name}", 0o100644, x.read_bytes()) for x in files),
-                  *([("x666/probe", 0o100644, probe)] if args.probe or args.recovery else []),
+                  *([("x666/probe", 0o100644, probe)] if args.probe or args.recovery or args.ram else []),
+                  *([("x666/ram", 0o100644, str(RAM_SECONDS).encode())] if args.ram else []),
                   *(recovery.entries(stock, *(x.read_bytes() for x in args.recovery)) if args.recovery
                     else [])])
     # Kernel membaca arsip berurutan, jadi /init ini menggantikan symlink stock.

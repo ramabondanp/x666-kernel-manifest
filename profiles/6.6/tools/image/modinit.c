@@ -32,6 +32,11 @@
  * lewat cmdline, jadi pada boot biasa HP di-restart ke mode recovery. Satu
  * proses tetap tinggal untuk mencatat status dan mengakhiri uji. Lamanya dalam
  * detik ditulis di /x666/recovery.
+ *
+ * Bila /x666/ram ada, Android dijalankan dengan semua tulisan ke eMMC ditahan di
+ * RAM oleh x666_ram.ko. Pengalihan itu diuji dulu dengan satu blok. Bila salah
+ * satu pengaman gagal, Android tidak dijalankan. Modul itu yang menyimpan log
+ * dan mengakhiri uji setelah waktu di /x666/ram habis.
  */
 #include <linux/elf.h>
 #include <linux/fs.h>
@@ -43,6 +48,8 @@
 /* Sisa log yang disimpan tiap percobaan. Total harus muat di pmsg 64 KB. */
 #define TAIL 10000
 #define MARK "x666-probe"
+/* Awal baris dari x666_ram.ko. Android menimpa pmsg, jadi tandanya ada di konsol. */
+#define RAM_MARK "x666-ram: "
 /* Ringkasan log ditaruh di konsol 256 KB bersama jejak crash. */
 #define SUMMARY 160000
 /* Detik laporan pertama sejak recovery berjalan. */
@@ -100,6 +107,8 @@ static int probing, tries;
 static int to_reboot;
 /* Partisi sudah dikunci dan recovery boleh berjalan. */
 static int ready;
+/* Android dijalankan dengan tulisan eMMC ditahan di RAM. */
+static int ram;
 /* Selama berkas ini terbuka, CPU hanya memakai WFI. */
 static int idle_hold = -1;
 /* Catatan semua percobaan sebelumnya. */
@@ -152,7 +161,7 @@ static void hold_idle(void)
 	say(ret ? "<3>" : "<5>", "idle dalam ditahan", "", ret);
 }
 
-static int load(const char *name)
+static int load_with(const char *name, const char *options)
 {
 	char path[128] = DIR;
 	int fd, ret;
@@ -161,9 +170,14 @@ static int load(const char *name)
 	fd = open(path, O_RDONLY);
 	if (fd < 0)
 		return -errno;
-	ret = my_syscall3(__NR_finit_module, fd, "", 0);
+	ret = my_syscall3(__NR_finit_module, fd, options, 0);
 	close(fd);
 	return ret;
+}
+
+static int load(const char *name)
+{
+	return load_with(name, "");
 }
 
 static void load_all(void)
@@ -423,7 +437,7 @@ static void resume(const char *id)
 	static char log[300000];
 	char *old = history;
 	char mark[64] = MARK " ", *at, *end;
-	char done[64] = MARK " ";
+	char done[64] = MARK " ", ended[64];
 	int fd, len, again;
 
 	strlcat(mark, id, sizeof(mark));
@@ -435,8 +449,12 @@ static void resume(const char *id)
 	len = slurp(PSTORE "console-ramoops-0", log, sizeof(log));
 	at = last(old, mark);
 	again = !!at;
-	if (!again && last(old, done)) {
-		/* Log recovery bisa menimpa catatan percobaan di pmsg. */
+	strlcpy(ended, RAM_MARK, sizeof(ended));
+	strlcat(ended, id, sizeof(ended));
+	strlcat(ended, " ", sizeof(ended));
+	again = again && !find(log, ended);
+	if (!again && (last(old, done) || find(log, ended))) {
+		/* Log recovery atau Android bisa menimpa catatan percobaan di pmsg. */
 		tries = MAX_TRY;
 	} else if (again) {
 		at += strlen(mark);
@@ -578,6 +596,9 @@ static void record_log(void)
 		if (text && !find(text, "x666-init: ") &&
 		    find(text, "init: Received sys.powerctl="))
 			put("/proc/sysrq-trigger", "c");
+		/* Setelah ini x666_ram.ko yang mengumpulkan log. */
+		if (text && find(text, "x666-init: jalankan Android"))
+			break;
 		end = text ? strchr(text, '\n') : NULL;
 		if (!end || end - record + 2 > SUMMARY - len)
 			continue;
@@ -750,6 +771,9 @@ static int normal_boot(void)
 	return !!find(cmdline, "androidboot.force_normal_boot=1");
 }
 
+/* Nama partisi userdata dan expdb di sysfs, misalnya mmcblk1p45. */
+static char data_name[32], spare_name[32];
+
 /*
  * Kunci eMMC dan semua partisinya, supaya menu hapus data di recovery ditolak
  * kernel. Kembalikan jumlah yang terkunci bila userdata termasuk di dalamnya.
@@ -789,8 +813,12 @@ static int lock_storage(void)
 				}
 				close(dev);
 				locked++;
-				if (find(event, "PARTNAME=userdata\n"))
+				if (find(event, "PARTNAME=userdata\n")) {
+					strlcpy(data_name, entry->d_name, sizeof(data_name));
 					userdata = 1;
+				}
+				if (find(event, "PARTNAME=expdb\n"))
+					strlcpy(spare_name, entry->d_name, sizeof(spare_name));
 			}
 		}
 		if (fd >= 0)
@@ -836,6 +864,134 @@ static void end_test(void)
 	put("/proc/sysrq-trigger", "c");
 	sleep(5);
 	restart("bootloader");
+}
+
+/* Isi berkas sysfs milik satu perangkat blok. */
+static long block_info(const char *name, const char *file, char *text, int size)
+{
+	char path[128] = "/sys/class/block/";
+
+	strlcat(path, name, sizeof(path));
+	strlcat(path, "/", sizeof(path));
+	strlcat(path, file, sizeof(path));
+	return slurp(path, text, size) > 0 ? atol(text) : -1;
+}
+
+static int open_block(const char *name, int flags)
+{
+	static const char node_path[] = "/dev/x666-block";
+	char path[128] = "/sys/class/block/";
+	int fd;
+
+	strlcat(path, name, sizeof(path));
+	strlcat(path, "/dev", sizeof(path));
+	unlink(node_path);
+	if (node(path, node_path, S_IFBLK))
+		return -1;
+	fd = open(node_path, flags | O_DIRECT);
+	unlink(node_path);
+	return fd;
+}
+
+#define BLOCK 4096
+
+static int block_io(int fd, void *data, long at, int write_it)
+{
+	if (lseek(fd, at, SEEK_SET) != at)
+		return -1;
+	return (write_it ? write(fd, data, BLOCK) : read(fd, data, BLOCK)) == BLOCK ? 0 : -1;
+}
+
+/*
+ * Tulis blok terakhir expdb, lalu pastikan isinya hanya berubah di RAM. Partisi
+ * itu hanya menyimpan log, sehingga aman bila pengalihan ternyata salah.
+ */
+static int check_ram(const char *disk)
+{
+	static char page[BLOCK * 4] __attribute__((aligned(BLOCK)));
+	char *before = page, *wanted = page + BLOCK, *now = page + BLOCK * 2;
+	long start, size, at;
+	char text[32];
+	int part, whole, i, ret = -1;
+
+	start = block_info(spare_name, "start", text, sizeof(text));
+	size = block_info(spare_name, "size", text, sizeof(text));
+	part = open_block(spare_name, O_RDWR);
+	whole = open_block(disk, O_RDONLY);
+	if (start <= 0 || size < 16 || part < 0 || whole < 0)
+		goto out;
+	at = (size / 8 - 1) * BLOCK;
+	if (block_io(part, before, at, 0))
+		goto out;
+	for (i = 0; i < BLOCK; i++)
+		wanted[i] = before[i] ^ (i * 7 + 1);
+	if (block_io(part, wanted, at, 1) || block_io(part, now, at, 0) ||
+	    memcmp(now, wanted, BLOCK))
+		goto out;
+	if (block_io(whole, now, start * 512 + at, 0) || memcmp(now, before, BLOCK))
+		goto out;
+	if (block_io(part, before, at, 1))
+		goto out;
+	ret = 0;
+out:
+	if (part >= 0)
+		close(part);
+	if (whole >= 0)
+		close(whole);
+	return ret;
+}
+
+/* Siapkan semua pengaman untuk boot Android. Kembali tanpa ready bila gagal. */
+static void start_android(void)
+{
+	static const char rpmb[] = "/sys/module/rpmb_mtk/parameters/read_only";
+	char options[128] = "dev=", disk[32], text[32], *end;
+	int ret, locked;
+
+	*progress = -1;
+	put("/proc/sys/kernel/printk", "7 4 1 7\n");
+	if (tries >= MAX_TRY)
+		return;
+	recall();
+	put(rpmb, "1");
+	if (slurp(rpmb, text, sizeof(text)) < 1 || text[0] != 'Y') {
+		say("<3>", "RPMB tidak terkunci", "", 0);
+		return;
+	}
+	locked = lock_storage();
+	say(locked < 0 ? "<3>" : "<5>", "partisi dikunci", "", locked);
+	if (locked < 0)
+		return;
+	/* mmcblk1p45 berada di mmcblk1. */
+	strlcpy(disk, data_name, sizeof(disk));
+	end = strrchr(disk, 'p');
+	if (!end || !spare_name[0])
+		return;
+	*end = 0;
+	if (block_info(disk, "dev", text, sizeof(text)) < 0)
+		return;
+	end = strchr(text, '\n');
+	if (end)
+		*end = 0;
+	strlcat(options, text, sizeof(options));
+	strlcat(options, " id=", sizeof(options));
+	strlcat(options, probe_id, sizeof(options));
+	strlcat(options, " seconds=", sizeof(options));
+	slurp(DIR "ram", text, sizeof(text));
+	strlcat(options, text, sizeof(options));
+	ret = load_with("x666_ram.ko", options);
+	say(ret ? "<3>" : "<5>", "penahan tulisan ", options, ret);
+	if (ret)
+		return;
+	ret = check_ram(disk);
+	say(ret ? "<3>" : "<5>", "uji penahan tulisan", "", ret);
+	if (ret)
+		return;
+	say("<5>", "jalankan Android", "", 0);
+	umount2("/sys/kernel/debug", MNT_DETACH);
+	umount2(PSTORE, MNT_DETACH);
+	umount2("/sys", MNT_DETACH);
+	ready = 1;
 }
 
 /* Jalankan recovery di proses pemanggil. Kembali bila tidak aman. */
@@ -895,6 +1051,7 @@ int main(int argc __attribute__((unused)), char **argv, char **envp)
 	put(RATELIMIT, "on\n");
 	hold_idle();
 	recovery = !stat(DIR "recovery", &st);
+	ram = !stat(DIR "ram", &st);
 	android = recovery && normal_boot();
 	if (android) {
 		to_reboot = 1;
@@ -911,13 +1068,15 @@ int main(int argc __attribute__((unused)), char **argv, char **envp)
 		start_recovery();
 	else if (tries < MAX_TRY)
 		load_kernelsu();
-	if (probing && (!recovery || tries >= MAX_TRY || !ready)) {
+	if (ram)
+		start_android();
+	if (probing && (!(recovery || ram) || tries >= MAX_TRY || !ready)) {
 		probe();
 		say("<0>", "restart ditolak", "", -errno);
 		for (;;)
 			sleep(60);
 	}
-	put(RATELIMIT, "ratelimit\n");
+	put(RATELIMIT, ram ? "on\n" : "ratelimit\n");
 	umount2("/proc", MNT_DETACH);
 	argv[0] = (char *)init;
 	execve(init, argv, envp);

@@ -40,12 +40,12 @@ def read_newc(archive, name):
     return archive[start:start + int(archive[at - 56:at - 48], 16)]
 
 
-def gpt(sectors):
+def gpt(sectors, names=PARTITIONS):
     """MBR pelindung dan GPT utama dengan partisi berukuran sama."""
-    size = (sectors - 4096) // len(PARTITIONS)
+    size = (sectors - 4096) // len(names)
     table = b"".join(struct.pack("<16s16sQQQ72s", bytes([1]) * 16, bytes([i + 2]) * 16,
                                  2048 + i * size, 2047 + (i + 1) * size, 0,
-                                 name.encode("utf-16-le")) for i, name in enumerate(PARTITIONS))
+                                 name.encode("utf-16-le")) for i, name in enumerate(names))
     table = table.ljust(128 * 128, b"\0")
 
     def header(crc):

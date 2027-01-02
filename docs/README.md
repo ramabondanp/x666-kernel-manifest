@@ -17,6 +17,7 @@
 | Batas bootloader untuk kernel 6.6 | [Bootloader 6.6](6.6/BOOTLOADER.md) |
 | Uji boot pertama 6.6 di HP | [Uji boot 6.6](6.6/FLASH.md) |
 | Uji layar, sentuh dan USB 6.6 lewat recovery | [Uji recovery 6.6](6.6/RECOVERY.md) |
+| Boot Android pertama dengan 6.6 | [Uji Android 6.6](6.6/ANDROID.md) |
 
 Tambahkan dokumen baru ke tabel ini, lalu jalankan
 `python3 tools/check-doc-links.py`.

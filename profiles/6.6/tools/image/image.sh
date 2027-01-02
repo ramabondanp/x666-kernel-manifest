@@ -31,11 +31,13 @@ nolibc() {
 }
 nolibc "$here/modinit.c" "$out/init"
 nolibc "$TOOLS/vm/end.c" "$out/vm-end"
+nolibc "$TOOLS/vm/uji-ram.c" "$out/vm-ram"
 nolibc "$here/uji-gpu.c" "$out/uji-gpu"
 nolibc "$here/uji-kunci.c" "$out/uji-kunci"
 
 python3 -B "$here/select.py" "$LAB" "$out/dt/x666-merged.dtb" "$PROFILE/devices" "$out/modules"
 "$here/kernelsu.sh" "$LAB" "$out/ksu"
+"$here/ram/build.sh" "$LAB" "$out/ram"
 pack() {
     python3 -B "$here/pack.py" "$STOCK_BOOT" "$LAB/kernel/arch/arm64/boot/Image.gz" \
         "$out/dt/x666.dtb" "$out/init" "$out/modules/x666" "$out/boot-x666-$KVER$1.img" \
@@ -45,6 +47,7 @@ jobs=()
 pack "" & jobs+=($!)
 pack -ksu --kernelsu "$out/ksu/kernelsu.ko" & jobs+=($!)
 pack -ksu-probe --kernelsu "$out/ksu/kernelsu.ko" --probe & jobs+=($!)
+pack -ksu-ram --kernelsu "$out/ksu/kernelsu.ko" --ram "$out/ram/x666_ram.ko" & jobs+=($!)
 # Uji hardware lewat recovery. Firmware sentuh diambil dari vendor stock.
 if [[ -n ${STOCK_TOUCH_FW:-} ]]; then
     pack -recovery --recovery "$STOCK_TOUCH_FW" "$out/uji-gpu" "$out/uji-kunci" & jobs+=($!)

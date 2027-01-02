@@ -88,13 +88,15 @@ class Report:
         self.bad += bool(problems)
 
 
-def check_kernelsu(args, packed, release, have):
-    """kernelsu.ko memakai simbol yang tidak diekspor, jadi hanya CRC yang ada diperiksa."""
-    path = args.image / "ksu/kernelsu.ko"
+def check_extra(path, packed, release, have, strict=False):
+    """Modul di luar daftar muat. kernelsu.ko memakai simbol yang tidak diekspor,
+    jadi tanpa strict hanya CRC yang ada diperiksa."""
     if not packed or packed[1] != path.read_bytes():
         return ["berbeda dari hasil build"]
-    _, _, crcs, info = inspect(path)
+    needs, _, crcs, info = inspect(path)
     wrong = [f"CRC {n}" for n, c in crcs.items() if n in have and have[n][1] != c]
+    if strict:
+        wrong += [f"tidak diekspor {n}" for n in sorted(needs) if n not in crcs or n not in have]
     if info.get("vermagic", [""])[0].split()[0] != release:
         wrong.append(f"vermagic {info.get('vermagic')}")
     return wrong
@@ -153,6 +155,8 @@ def audit(args, path, report):
     packed = {n.removeprefix("x666/") for n in files if n.endswith(".ko")}
     kernelsu = files.get("x666/kernelsu.ko")
     packed.discard("kernelsu.ko")
+    ram = files.get("x666/x666_ram.ko")
+    packed.discard("x666_ram.ko")
     report.check("daftar muat", [f"{n} tidak ada" for n in load if n not in packed] +
                  [f"{n} tidak dimuat" for n in packed if n not in load] +
                  ([] if len(set(load)) == len(load) else ["ada modul ganda"]))
@@ -185,10 +189,15 @@ def audit(args, path, report):
                 signed.append(f"{name}: {symbol} juga ada di {have[symbol][0]}")
             have[symbol] = (name, built.get((symbol, name.replace("-", "_"))))
     if kernelsu or "-ksu" in path.name:
-        report.check("KernelSU", check_kernelsu(args, kernelsu, release, have_kernel))
+        report.check("KernelSU", check_extra(
+            args.image / "ksu/kernelsu.ko", kernelsu, release, have_kernel))
+    if ram:
+        report.check("penahan tulisan eMMC", check_extra(
+            args.image / "ram/x666_ram.ko", ram, release, have_kernel, True))
     report.check("mode uji sesuai nama image", []
-                 if ("x666/probe" in files) == image_name.endswith(("-probe.img", "-recovery.img"))
+                 if ("x666/probe" in files) == image_name.endswith(("-probe.img", "-recovery.img", "-ram.img"))
                  and ("x666/recovery" in files) == image_name.endswith("-recovery.img")
+                 and ("x666/ram" in files) == bool(ram) == image_name.endswith("-ram.img")
                  else ["penanda uji salah"])
     report.check("vermagic modul", magic)
     report.check(f"simbol tersedia saat modul dimuat ({imports} impor)", missing)

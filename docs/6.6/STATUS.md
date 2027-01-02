@@ -6,7 +6,7 @@
 bootloader tetap tampil dan log tersimpan. Android belum pernah dijalankan dengan
 kernel ini. Lewat [uji recovery](RECOVERY.md), layar, sentuh, tombol, USB,
 adb, [GPU](#gpu) dan [kunci enkripsi](#kunci-enkripsi) terbukti bekerja. Berikutnya
-boot Android pertama.
+[boot Android pertama](ANDROID.md) dengan tulisan eMMC ditahan di RAM.
 Diperbarui 2 Januari 2027.
 
 ## Ringkasan
@@ -37,10 +37,11 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `d1cf3fdf17e3cd6544edbe08a46356416bae545cb183d4813d247f5ad6559cf5` |
-| `boot-x666-6.6-ksu.img` | `e4bc0e4892820eef36f6386343a35f9f8244c03894d4e623cc1ac8f83b4e40d4` |
-| `boot-x666-6.6-ksu-probe.img` | `baa3925298407f054ce2b36fa526cec11b05f098fe494f559419ee09397a261e` |
-| `boot-x666-6.6-recovery.img` | `80bddcc0e7c58f6b21ef10b53c3d70eb5344205df71457827ee92534269a166e` |
+| `boot-x666-6.6.img` | `bba47b57584d09ffef2104bd0e07210dfb5c148f2c66268e7cdca4458fb0618e` |
+| `boot-x666-6.6-ksu.img` | `50f53b9226fd6c51550ae076d0d08eade12a55546409f99b184a70883640d1b7` |
+| `boot-x666-6.6-ksu-probe.img` | `6bf987a71a6c6f0d440641b59ced679adb696ceb972a1f17c3d17b066699eef2` |
+| `boot-x666-6.6-ksu-ram.img` | `2224d84977826997f76aae47d9e6cf9da1168e1b3bd33aa9812f5161a8f29bcd` |
+| `boot-x666-6.6-recovery.img` | `af6d0e4985c8b5233cc9b65d1de4315130deaf192c568380e85b871b640100eb` |
 
 ## Uji
 
@@ -57,6 +58,9 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 | Kabel Type-C dipasang dan dicabut, dengan port dan charger tiruan | Kernel HP dan modul dari image | Lulus dengan urutan muat image dan dengan port yang terlambat |
 | Semua titik frekuensi GPU untuk tiga tabel tegangan, dengan register dan MCUPM tiruan | Kernel HP dan modul dari image | Lulus |
 | Membuka kunci enkripsi lewat recovery, dengan driver dan daemon TEE asli. Jawaban SMC dan disk tiruan | Kernel HP | Lulus. Kunci rusak, patch berbeda dan data yang salah ditolak. Isi disk tidak berubah |
+| Image `-ksu-ram`: tulisan acak, f2fs terenkripsi, batas RAM dan percobaan menembus penahan, dengan program uji sebagai pengganti init Android | Kernel HP dengan eMMC tiruan, tanpa dan dengan antrean perintah | Lulus, isi disk tidak berubah dan log tersimpan |
+| Image `-ksu-ram` dengan modul penahan rusak atau tanpa partisi uji | Kernel HP dengan eMMC tiruan | Lulus, Android tidak dijalankan |
+| Aturan perintah eMMC dan RPMB | Dijalankan di komputer | Satu-satunya perintah tulis yang lolos adalah permintaan baca RPMB |
 | Penyerahan idle ke MCUPM, dengan firmware tiruan di RAM | Kernel HP | Lulus. Satu peringatan `spm_cond_init` muncul karena node tiruan tidak punya `constraints`, yang ada di DTB HP |
 | Memuat KernelSU | Kernel HP dan modul dari image `-ksu` | Lulus, semua simbol ditemukan |
 | Fungsi KernelSU dengan SELinux stock | Kernel HP dan modul debug | Lulus, 17 pemeriksaan |
@@ -74,8 +78,8 @@ tambahan driver disk QEMU.
 Hash image berubah di setiap build dari nol. Kunci tanda tangan modul dibuat
 baru dan driver Wi-Fi menyimpan waktu build.
 
-**NOT RUN:** boot Android, KASAN untuk 6.6, charger selain komputer, pengisian
-sampai penuh, OTG, suspend dan pemakaian daya.
+**NOT RUN:** boot Android, penahan tulisan dengan driver eMMC MediaTek, KASAN untuk
+6.6, charger selain komputer, pengisian sampai penuh, OTG, suspend dan pemakaian daya.
 
 ## Uji di HP
 

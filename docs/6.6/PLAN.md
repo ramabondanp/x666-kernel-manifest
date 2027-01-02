@@ -99,6 +99,8 @@ kunci enkripsi terbukti terbuka. Pengisian cepat nonaktif sampai batas arus, teg
 - Uji dulu lewat [recovery bawaan](RECOVERY.md) dengan semua partisi terkunci.
 - Jalankan Android hanya setelah layar, sentuh, tombol dan USB terbukti, dan
   setelah ada cara memeriksa kunci enkripsi tanpa menulis ke `userdata`.
+- [Boot Android pertama](ANDROID.md) menahan semua tulisan eMMC di RAM. Boot biasa
+  baru dicoba setelah itu berhasil dan disetujui.
 
 ## Driver X666 yang diport ulang
 
