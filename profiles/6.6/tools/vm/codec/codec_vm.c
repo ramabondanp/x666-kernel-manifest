@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
- * IOMMU dan larb tiruan untuk uji codec di VM. Tiap domain memakai rentang
+ * IOMMU, larb dan GCE tiruan untuk uji codec di VM. Tiap domain memakai rentang
  * alamat MT6833. Pemetaan hanya dicatat karena VM tidak punya hardware yang
- * memakainya.
+ * memakainya. Register GCE ada di RAM. Dari perintah yang masuk hanya penyalinan
+ * register encoder ke RAM yang dijalankan, lalu semuanya dinyatakan selesai.
  * Modul ini tidak pernah dikemas.
  */
+#include <linux/delay.h>
+#include <linux/interrupt.h>
 #include <linux/iommu.h>
+#include <linux/kprobes.h>
+#include <linux/kthread.h>
 #include <linux/mod_devicetable.h>
 #include <linux/module.h>
 #include <linux/of.h>
+#include <linux/of_address.h>
+#include <linux/of_irq.h>
 #include <linux/platform_device.h>
 #include <linux/pm_runtime.h>
 #include <linux/slab.h>
@@ -123,8 +130,113 @@ static const struct iommu_ops ops = {
 	},
 };
 
+/* Register GCE, sama dengan mtk-cmdq-mailbox-ext.c */
+#define GCE_IRQ_STATUS		0x10
+#define GCE_THREAD(n)		(0x100 + (n) * 0x80)
+#define GCE_THREADS		24
+#define THR_WARM_RESET		0x00
+#define THR_ENABLE		0x04
+#define THR_IRQ_STATUS		0x10
+#define THR_PC			0x20
+#define THR_END			0x24
+
+static void __iomem *gce;
+static int gce_irq;
+
+#define VENC_BASE		0x1702
+#define VENC_SIZE		0x98	/* panjang hasil dalam byte */
+
+/* Salin register encoder ke alamat yang diminta. Semua terbaca 0 selain panjang. */
+static void gce_copy(u64 *inst, u64 *end)
+{
+	u32 high = 0, source = 0, value = 0;
+
+	for (; inst < end; inst++) {
+		switch (*inst >> 48) {
+		case 0xa080:
+			high = *inst & 0xffff;
+			break;
+		case 0x8080:
+			source = *inst >> 16 & 0xfffc;
+			value = high == VENC_BASE && source == VENC_SIZE ? 1000 : 0;
+			break;
+		case 0x9040:
+			*(u32 *)phys_to_virt(high << 16 | (*inst >> 32 & 0xfffc)) = value;
+			break;
+		}
+	}
+}
+
+/* Selesaikan satu perintah tiap putaran: satu baris status untuk semua utas. */
+static int gce_run(void *data)
+{
+	while (!kthread_should_stop()) {
+		int i;
+
+		usleep_range(2000, 3000);
+		for (i = 0; i < GCE_THREADS; i++) {
+			void __iomem *thread = gce + GCE_THREAD(i);
+			u32 end = readl(thread + THR_END), pc = readl(thread + THR_PC);
+
+			if (!(readl(thread + THR_ENABLE) & 1) || !end ||
+			    pc == end)
+				continue;
+			/* Alamat program dalam kelipatan 8, satu halaman tiap potong. */
+			if (pc && pc >> 9 == end >> 9)
+				gce_copy(phys_to_virt((u64)pc << 3),
+					 phys_to_virt((u64)end << 3));
+			pr_info("codec-vm gce: utas %d selesai\n", i);
+			writel(end, thread + THR_PC);
+			writel(1, thread + THR_IRQ_STATUS);
+			writel(~BIT(i), gce + GCE_IRQ_STATUS);
+			irq_set_irqchip_state(gce_irq, IRQCHIP_STATE_PENDING, true);
+			break;
+		}
+	}
+	return 0;
+}
+
+/* RAM tidak menghapus bit reset sendiri, jadi driver mengira reset gagal. */
+static int gce_reset_done(struct kretprobe_instance *ri, struct pt_regs *regs)
+{
+	regs_set_return_value(regs, 0);
+	return 0;
+}
+NOKPROBE_SYMBOL(gce_reset_done);
+
+static struct kretprobe gce_reset = {
+	.handler = gce_reset_done,
+	.kp.symbol_name = "cmdq_thread_reset",
+	.maxactive = 16,
+};
+
+static int gce_start(void)
+{
+	struct device_node *node = of_find_compatible_node(NULL, NULL, "mediatek,mt6833-gce");
+	struct task_struct *task;
+	int ret;
+
+	if (!node)
+		return -ENODEV;
+	gce = of_iomap(node, 0);
+	gce_irq = of_irq_get(node, 0);
+	of_node_put(node);
+	if (!gce || gce_irq <= 0)
+		return -ENXIO;
+	ret = register_kretprobe(&gce_reset);
+	if (ret) {
+		iounmap(gce);
+		/* driver GCE belum dimuat */
+		return ret == -ENOENT ? -EPROBE_DEFER : ret;
+	}
+	task = kthread_run(gce_run, NULL, "gce-vm");
+	return PTR_ERR_OR_ZERO(task);
+}
+
 static int codec_vm_probe(struct platform_device *pdev)
 {
+	if (of_property_present(pdev->dev.of_node, "gce"))
+		return gce_start();
 	if (of_property_present(pdev->dev.of_node, "#iommu-cells")) {
 		iommu_device_sysfs_add(&iommu, &pdev->dev, NULL, "iommu-vm");
 		return iommu_device_register(&iommu, &ops, &pdev->dev);
@@ -159,5 +271,5 @@ static struct platform_driver codec_vm = {
 };
 builtin_platform_driver(codec_vm);
 
-MODULE_DESCRIPTION("IOMMU dan larb tiruan untuk VM");
+MODULE_DESCRIPTION("IOMMU, larb dan GCE tiruan untuk VM");
 MODULE_LICENSE("GPL");

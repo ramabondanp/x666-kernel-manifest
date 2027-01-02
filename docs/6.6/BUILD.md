@@ -173,8 +173,9 @@ grep -a uji-hal: hal.0.log
 
 Driver codec diuji dengan daemon `vpud` bawaan HP. IOMMU dan larb ditiru, jadi
 yang diperiksa adalah pesan antara kernel dan `vpud` serta daftar profil dan level
-yang dibaca HAL codec. Uji ini juga membagikan buffer antara dua label SELinux
-dan mematikan `vpud` saat decoder terbuka. Decode tidak diuji. Pasang paket
+yang dibaca HAL codec. Uji ini juga membagikan buffer antara dua label SELinux,
+mematikan `vpud` saat decoder terbuka dan merekam video dengan GCE tiruan, yang
+hanya menyatakan perintah selesai. Isi hasil decode dan encode tidak diuji. Pasang paket
 `checkpolicy`. Siapkan direktori berisi `linker`,
 `vpud` dan pustaka 32-bit yang dibutuhkannya dari dump, di luar repo:
 

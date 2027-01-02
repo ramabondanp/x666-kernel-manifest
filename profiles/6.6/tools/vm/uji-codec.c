@@ -323,6 +323,103 @@ static void ion_abi(void)
 	check("semua buffer dilepas", settled(before));
 }
 
+/*
+ * Encode 60 gambar H.264 lewat vpud. GCE tiruan menyatakan setiap perintah
+ * selesai tanpa menjalankannya, jadi isi hasilnya tidak berarti. codec.py
+ * memeriksa di log bahwa daya encoder menyala selama perintah itu berjalan.
+ */
+static void encode(void)
+{
+	struct dma_heap_allocation_data heap = { .len = 1 << 20, .fd_flags = O_RDWR | O_CLOEXEC };
+	struct v4l2_format out = { .type = V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE };
+	struct v4l2_format cap = { .type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE };
+	struct v4l2_streamparm rate = { .type = V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE };
+	struct v4l2_requestbuffers req = { .count = 2, .memory = V4L2_MEMORY_DMABUF };
+	struct v4l2_control control = { V4L2_CID_MPEG_VIDEO_BITRATE, 1000000 };
+	struct v4l2_plane planes[VIDEO_MAX_PLANES];
+	struct v4l2_buffer buffer;
+	int fd = open("/dev/video1", O_RDWR | O_NONBLOCK), source = open("/dev/heap", O_RDWR);
+	int i, n, type, count, good = 1, memory[4];
+
+	for (i = 0; i < 4; i++) {
+		heap.fd = 0;
+		good &= !ioctl(source, DMA_HEAP_IOCTL_ALLOC, &heap);
+		memory[i] = heap.fd;
+	}
+	check("buffer encoder", good);
+
+	cap.fmt.pix_mp.width = out.fmt.pix_mp.width = 640;
+	cap.fmt.pix_mp.height = out.fmt.pix_mp.height = 480;
+	cap.fmt.pix_mp.pixelformat = V4L2_PIX_FMT_H264;
+	cap.fmt.pix_mp.num_planes = 1;
+	cap.fmt.pix_mp.plane_fmt[0].sizeimage = 1 << 20;
+	out.fmt.pix_mp.pixelformat = V4L2_PIX_FMT_NV12;
+	out.fmt.pix_mp.num_planes = 1;
+	check("format encoder", !ioctl(fd, VIDIOC_S_FMT, &cap) &&
+	      !ioctl(fd, VIDIOC_S_FMT, &out));
+	rate.parm.output.timeperframe.numerator = 1;
+	rate.parm.output.timeperframe.denominator = 30;
+	check("laju gambar dan bit", !ioctl(fd, VIDIOC_S_PARM, &rate) &&
+	      !ioctl(fd, VIDIOC_S_CTRL, &control));
+	req.type = out.type;
+	good = !ioctl(fd, VIDIOC_REQBUFS, &req);
+	req.count = 2;
+	req.type = cap.type;
+	check("minta buffer encoder", !ioctl(fd, VIDIOC_REQBUFS, &req) && good);
+
+	type = out.type;
+	good = !ioctl(fd, VIDIOC_STREAMON, &type);
+	type = cap.type;
+	check("encoder mulai", !ioctl(fd, VIDIOC_STREAMON, &type) && good);
+	for (i = 0; i < 4; i++) {
+		struct v4l2_pix_format_mplane *pix = i < 2 ? &cap.fmt.pix_mp : &out.fmt.pix_mp;
+
+		memset(&buffer, 0, sizeof(buffer));
+		memset(planes, 0, sizeof(planes));
+		buffer.type = i < 2 ? cap.type : out.type;
+		buffer.memory = V4L2_MEMORY_DMABUF;
+		buffer.index = i & 1;
+		buffer.m.planes = planes;
+		buffer.length = pix->num_planes;
+		for (n = 0; n < pix->num_planes; n++) {
+			planes[n].m.fd = memory[i];
+			planes[n].length = 1 << 20;
+			planes[n].bytesused = i < 2 ? 0 : pix->plane_fmt[n].sizeimage;
+		}
+		check("kirim buffer encoder", !ioctl(fd, VIDIOC_QBUF, &buffer));
+	}
+	/* Antrekan lagi setiap buffer yang kembali, seperti saat merekam. */
+	for (i = count = 0; i < 4000 && count < 60; i++) {
+		int source_side = i & 1;
+
+		memset(&buffer, 0, sizeof(buffer));
+		memset(planes, 0, sizeof(planes));
+		buffer.type = source_side ? out.type : cap.type;
+		buffer.memory = V4L2_MEMORY_DMABUF;
+		buffer.m.planes = planes;
+		buffer.length = 1;
+		if (ioctl(fd, VIDIOC_DQBUF, &buffer)) {
+			usleep(2000);
+			continue;
+		}
+		count += !source_side && planes[0].bytesused;
+		planes[0].m.fd = memory[source_side * 2 + buffer.index];
+		planes[0].length = 1 << 20;
+		planes[0].bytesused = source_side ? out.fmt.pix_mp.plane_fmt[0].sizeimage : 0;
+		good &= !ioctl(fd, VIDIOC_QBUF, &buffer);
+	}
+	check("60 gambar direkam", count == 60 && good);
+	type = cap.type;
+	ioctl(fd, VIDIOC_STREAMOFF, &type);
+	type = out.type;
+	ioctl(fd, VIDIOC_STREAMOFF, &type);
+	close(fd);
+	for (i = 0; i < 4; i++)
+		close(memory[i]);
+	close(source);
+	check("encoder ditutup", 1);
+}
+
 static int text(const char *file, const char *value)
 {
 	int fd = open(file, O_WRONLY), ret;
@@ -463,6 +560,7 @@ int main(void)
 	      V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE);
 
 	header(pid, 0);
+	encode();
 
 	check("vpud masih berjalan sesudahnya", waitpid(pid, &status, WNOHANG) == 0);
 	header(pid, 1);

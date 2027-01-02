@@ -19,7 +19,7 @@ from pathlib import Path
 
 import load
 
-IOMMU, GCE, LARB4, LARB7, VCORE = "0x2d", "0x37", "0x50", "0x51", "0x32"
+IOMMU, LARB4, LARB7, VCORE, SEC = "0x2d", "0x50", "0x51", "0x32", "0x3d"
 
 
 def nodes(dtb):
@@ -27,12 +27,18 @@ def nodes(dtb):
                           stdout=subprocess.PIPE, text=True).stdout
     soc, root = [], []
     for name in ("mtk_iommu_debug", "vcu@16000000", "vcu_iommu_venc", "vdec@16000000",
-                 "venc@17000000", "opp-table-vdec", "opp-table-venc", "jpgenc@17030000", "ion"):
+                 "venc@17000000", "opp-table-vdec", "opp-table-venc", "jpgenc@17030000",
+                 "gce_mbox@10228000", "ion"):
         node = re.search(rf"^(\t+){re.escape(name)} \{{\n.*?^\1\}};\n", text, re.M | re.S)[0]
         node = re.sub(r"(clocks = )<[^>]*>", r"\1<0x7f01>", node)
         node = re.sub(r"interrupts = <\w+ (\w+) \w+ \w+>", r"interrupts = <0 \1 4>", node)
-        # Mailbox GCE dan interconnect asli memerlukan hardware.
-        node = re.sub(r"^\t+(mboxes|interconnects).*\n", "", node, flags=re.M)
+        if name.startswith("gce"):
+            node = node.replace("<0x7f01>", "<0x7f01 0x7f01>")
+            # Register GCE ditaruh di RAM supaya bisa ditiru.
+            node = node.replace("reg = <0x00 0x10228000", "reg = <0x00 0x80228000")
+        # Interconnect dan mailbox aman asli memerlukan hardware.
+        node = re.sub(r"^\t+interconnects.*\n", "", node, flags=re.M)
+        node = node.replace(f" {SEC} 0x0c 0x00 0x01>", ">")
         (soc if node.startswith("\t\t") else root).append(node)
     # Jendela DMA sebuah device ditentukan induknya.
     bus = re.search(r"^\tsoc \{\n.*?^\t\t(dma-ranges = .*?;)", text, re.M | re.S)[1]
@@ -40,10 +46,13 @@ def nodes(dtb):
 / {{
 	clock-vm {{ compatible = "fixed-clock"; #clock-cells = <0>;
 		clock-frequency = <26000000>; phandle = <0x7f01>; }};
+	reserved-memory {{
+		soc-vm@80000000 {{ reg = <0 0x80000000 0 0x400000>; no-map; }};
+	}};
+	gce-vm {{ compatible = "x666,codec-vm"; gce; }};
 	iommu-vm {{ compatible = "x666,codec-vm"; #iommu-cells = <1>; phandle = <{IOMMU}>; }};
 	larb4-vm {{ compatible = "x666,codec-vm"; phandle = <{LARB4}>; }};
 	larb7-vm {{ compatible = "x666,codec-vm"; phandle = <{LARB7}>; }};
-	gce-vm {{ #gce-event-cells = <1>; phandle = <{GCE}>; }};
 	regulator-vm {{
 		compatible = "x666,regulator-vm";
 		vgpu {{ regulator-min-microvolt = <400000>; regulator-max-microvolt = <1293750>;
@@ -102,6 +111,17 @@ def main():
     text = args.log.read_text()
     print("\n".join(re.findall(r"uji-codec: .*", text)))
     if "uji-codec: selesai, 0 salah" not in text:
+        failed = True
+    # Daya larb encoder harus menyala selama GCE bekerja, lalu mati lagi.
+    power, done, dark = False, 0, 0
+    for event in re.findall(r"larb7-vm: larb (nyala|mati)|gce: utas 12 (selesai)", text):
+        if event[1]:
+            done += 1
+            dark += not power
+        else:
+            power = event[0] == "nyala"
+    print(f"encoder: {done} perintah GCE, {dark} tanpa daya, akhir {'nyala' if power else 'mati'}")
+    if not done or dark or power:
         failed = True
     print("LULUS" if not failed else "GAGAL")
     return failed
