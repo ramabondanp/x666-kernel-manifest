@@ -37,7 +37,9 @@ static int node(const char *sysfs, const char *dev)
 		else
 			*part = *part * 10 + text[i] - '0';
 	}
-	return mknod(dev, S_IFCHR | 0666, makedev(major, minor));
+	/* makedev() dari nolibc memotong minor di atas 255 */
+	return mknod(dev, S_IFCHR | 0666,
+		     major << 8 | (minor & 0xff) | (minor & ~0xff) << 12);
 }
 
 static int formats(int fd, int type, const char *name, int sizes)
@@ -77,14 +79,11 @@ static void codec(const char *dev, const char *name, int compressed, int raw)
 	close(fd);
 }
 
-/* Jumlah file yang sedang dibuka sebuah proses. */
-static int files(int pid)
+static int files_in(const char *name)
 {
-	char name[32] = "/proc/", list[2048];
+	char list[2048];
 	int fd, n, at, count = 0;
 
-	strlcat(name, itoa(pid), sizeof(name));
-	strlcat(name, "/fd", sizeof(name));
 	fd = open(name, O_RDONLY | O_DIRECTORY);
 	while ((n = getdents64(fd, (void *)list, sizeof(list))) > 0)
 		for (at = 0; at < n; at += ((struct linux_dirent64 *)(list + at))->d_reclen)
@@ -93,10 +92,20 @@ static int files(int pid)
 	return count;
 }
 
+/* Jumlah file yang sedang dibuka sebuah proses. */
+static int files(int pid)
+{
+	char name[32] = "/proc/";
+
+	strlcat(name, itoa(pid), sizeof(name));
+	strlcat(name, "/fd", sizeof(name));
+	return files_in(name);
+}
+
 /*
  * Buka decoder H.264 lalu kirim header sebagai dma-buf. Kernel menitipkan buffer
- * itu ke vpud dan harus menutupnya lagi. Selama /dev/ion belum ada, vpud menolak
- * membuka decoder. Kernel dan vpud harus tetap berjalan sesudahnya.
+ * itu ke vpud dan harus menutupnya lagi. vpud mengambil buffer kerjanya dari
+ * /dev/ion. Kernel dan vpud harus tetap berjalan sesudahnya.
  */
 static void header(int vpud)
 {
@@ -133,7 +142,7 @@ static void header(int vpud)
 	fmt.fmt.pix_mp.num_planes = 1;
 	fmt.fmt.pix_mp.plane_fmt[0].sizeimage = 1 << 20;
 	if (ioctl(fd, VIDIOC_S_FMT, &fmt)) {
-		printf("uji-codec: TIDAK DIUJI %s\n", "decode, vpud menolak membuka decoder");
+		check("vpud membuka decoder", 0);
 		goto out;
 	}
 	check("minta buffer", !ioctl(fd, VIDIOC_REQBUFS, &req));
@@ -153,6 +162,138 @@ out:
 	close(fd);
 	close(heap.fd);
 	close(source);
+}
+
+/* ABI ION vendor 4.19, 64-bit. Nomor port: larb << 5 | port. */
+#define ION_IOC(nr, size) _IOC(_IOC_READ | _IOC_WRITE, 'I', nr, size)
+
+static int ion;
+
+static int ion_alloc(unsigned long len, unsigned int mask, unsigned int flags)
+{
+	struct { unsigned long len, align; unsigned int mask, flags; int handle; } a = {
+		len, 64, mask, flags, 0 };
+
+	return ioctl(ion, ION_IOC(0, sizeof(a)), &a) ? -errno : a.handle;
+}
+
+static int ion_free(int handle)
+{
+	return ioctl(ion, ION_IOC(1, sizeof(handle)), &handle) ? -errno : 0;
+}
+
+/* 4 membuat fd dari handle, 5 membuat handle dari fd */
+static int ion_fd(int nr, int handle, int fd)
+{
+	int data[2] = { handle, fd };
+
+	return ioctl(ion, ION_IOC(nr, sizeof(data)), data) ? -errno : data[nr == 4];
+}
+
+static int ion_custom(unsigned int cmd, void *arg)
+{
+	struct { unsigned int cmd; void *arg; } c = { cmd, arg };
+
+	return ioctl(ion, ION_IOC(6, sizeof(c)), &c) ? -errno : 0;
+}
+
+static int ion_iova(int handle, int port, unsigned long *iova, unsigned long *len)
+{
+	struct {
+		unsigned int cmd;
+		unsigned long handle;
+		int port;
+		unsigned int security, coherent, start, end;
+		unsigned long iova, len;
+	} d = { .cmd = 8, .handle = handle, .port = port };
+	int ret = ion_custom(1, &d);
+
+	*iova = d.iova;
+	*len = d.len;
+	return ret;
+}
+
+static int ion_sync(int handle, void *va, unsigned int size, unsigned int type)
+{
+	struct {
+		unsigned int cmd;
+		unsigned long handle;
+		void *va;
+		unsigned int size, type;
+		unsigned long iova;
+	} d = { .cmd = 0, .handle = handle, .va = va, .size = size, .type = type };
+
+	return ion_custom(0, &d);
+}
+
+static int buffers(void)
+{
+	return files_in("/sys/kernel/dmabuf/buffers");
+}
+
+static void ion_abi(void)
+{
+	static const int ports[] = { 0, 1 << 5, 4 << 5, 7 << 5, 2 << 5, 2 << 5 | 3, 9 << 5 };
+	unsigned long iova, len;
+	int before = buffers(), handle, again, fd, i, good;
+	char *map;
+
+	ion = open("/dev/ion", O_RDWR);
+	check("ION dikenali sebagai versi lama", ion >= 0 && ion_free(0) == -EINVAL);
+	check("heap aman ditolak", ion_alloc(4096, 1 << 13, 0) == -ENODEV);
+	check("ukuran nol ditolak", ion_alloc(0, 1 << 10, 0) == -EINVAL);
+	check("ukuran meluap ditolak", ion_alloc(-1UL, 1 << 10, 0) == -EINVAL);
+
+	for (i = 0; i < 2; i++) {
+		handle = ion_alloc(3 << 20, 1 << 10, i ? 3 : 0);
+		fd = ion_fd(4, handle, 0);
+		map = mmap(NULL, 3 << 20, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+		check(i ? "buffer dengan cache" : "buffer tanpa cache",
+		      handle > 0 && fd >= 0 && map != MAP_FAILED);
+		if (map == MAP_FAILED)
+			return;
+		memset(map, 0x5a, 3 << 20);
+
+		again = ion_fd(5, 0, fd);
+		check("impor fd yang sama memberi handle yang sama", again == handle);
+		check("lepas satu acuan", !ion_free(again));
+
+		for (good = 0, again = 0; again < (int)(sizeof(ports) / sizeof(*ports)); again++)
+			good += !ion_iova(handle, ports[again], &iova, &len) && iova &&
+				len == 3 << 20;
+		check("alamat untuk semua larb", good == again);
+		check("port GPU memberi alamat 0", !ion_iova(handle, 31 << 5 | 31, &iova, &len) &&
+		      !iova && len == 3 << 20);
+		check("port yang tidak ada ditolak",
+		      ion_iova(handle, 30 << 5, &iova, &len) == -EINVAL &&
+		      ion_iova(handle, -1, &iova, &len) == -EINVAL);
+
+		check("sinkron sebagian", !ion_sync(handle, map + 4096, 8192, 0) &&
+		      !ion_sync(handle, map + 4096, 8192, 1) &&
+		      !ion_sync(handle, map + 100, 777, 2));
+		check("sinkron seluruh buffer", !ion_sync(handle, NULL, 0, 2));
+		check("sinkron di luar buffer ditolak",
+		      ion_sync(handle, map + (3 << 20) - 4096, 8192, 0) == -EFAULT &&
+		      ion_sync(handle, &handle, 4, 0) == -EFAULT);
+		check("sinkron semua cache ditolak", ion_sync(handle, NULL, 0, 8) == -EINVAL);
+		for (good = 1, again = 0; again < 3 << 20; again += 509)
+			good &= map[again] == 0x5a;
+		check("isi buffer tetap", good);
+
+		check("lepas handle", !ion_free(handle) && ion_free(handle) == -EINVAL);
+		map[1] = 1;
+		check("buffer tetap hidup selama dipetakan", buffers() == before + 1);
+		munmap(map, 3 << 20);
+		close(fd);
+	}
+
+	/* Handle yang tidak dilepas harus hilang bersama file. */
+	for (i = 0; i < 20; i++)
+		ion_iova(ion_alloc(1 << 20, 1 << 10, i & 1), 2 << 5, &iova, &len);
+	check("20 buffer", buffers() == before + 20);
+	close(ion);
+	usleep(200000);
+	check("semua buffer dilepas", buffers() == before);
 }
 
 int main(void)
@@ -178,7 +319,10 @@ int main(void)
 
 	check("/dev/vcu", !node("/sys/class/vcu/vcu/dev", "/dev/vcu"));
 	check("decoder terdaftar", !node("/sys/class/video4linux/video0/dev", "/dev/video0"));
+	check("/dev/ion", !node("/sys/class/misc/ion/dev", "/dev/ion"));
 	check("encoder terdaftar", !node("/sys/class/video4linux/video1/dev", "/dev/video1"));
+
+	ion_abi();
 
 	pid = fork();
 	if (!pid) {

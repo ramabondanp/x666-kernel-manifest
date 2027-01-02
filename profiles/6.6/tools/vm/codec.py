@@ -26,7 +26,7 @@ def nodes(dtb):
                           stdout=subprocess.PIPE, text=True).stdout
     found = []
     for name in ("mtk_iommu_debug", "vcu@16000000", "vcu_iommu_venc", "vdec@16000000",
-                 "venc@17000000", "opp-table-vdec", "opp-table-venc"):
+                 "venc@17000000", "opp-table-vdec", "opp-table-venc", "ion"):
         node = re.search(rf"^(\t+){re.escape(name)} \{{\n.*?^\1\}};\n", text, re.M | re.S)[0]
         node = re.sub(r"(clocks = )<[^>]*>", r"\1<0x7f01>", node)
         node = re.sub(r"interrupts = <\w+ (\w+) \w+ \w+>", r"interrupts = <0 \1 4>", node)

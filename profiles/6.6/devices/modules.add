@@ -60,6 +60,9 @@ gz_log_mod
 
 # Layar, kamera dan video
 mdp_drv_mt6833
+
+# /dev/ion untuk pustaka vendor Android 12
+mtk_ion
 mtk_disp_sec
 mtk-pwm
 
