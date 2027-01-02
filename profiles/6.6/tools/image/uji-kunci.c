@@ -344,11 +344,31 @@ static void xts_decrypt(const u8 *key, u8 *data, size_t size, u64 unit)
 
 /* ---- device-mapper ---- */
 
+#define TARGETS 32
+
 static struct {
 	struct dm_ioctl head;
-	struct dm_target_spec spec;
-	char params[1024];
+	struct {
+		struct dm_target_spec spec;
+		char params[472];
+	} target[TARGETS];
 } dm;
+static u32 targets;
+
+/* Tambah satu bagian di akhir tabel. Hasil: tempat parameternya. */
+static char *dm_target(const char *type, u64 sectors)
+{
+	struct dm_target_spec *spec = &dm.target[targets].spec;
+
+	if (!targets)
+		memset(&dm, 0, sizeof(dm));
+	spec->sector_start = targets ? dm.target[targets - 1].spec.sector_start +
+				       dm.target[targets - 1].spec.length : 0;
+	spec->length = sectors;
+	spec->next = sizeof(dm.target[0]);
+	strlcpy(spec->target_type, type, sizeof(spec->target_type));
+	return dm.target[targets++].params;
+}
 
 static int dm_call(unsigned int command, const char *name, u32 flags)
 {
@@ -362,16 +382,15 @@ static int dm_call(unsigned int command, const char *name, u32 flags)
 	dm.head.version[0] = DM_VERSION_MAJOR;
 	dm.head.data_size = sizeof(dm);
 	dm.head.data_start = sizeof(dm.head);
-	dm.head.target_count = 1;
+	dm.head.target_count = targets;
 	dm.head.flags = flags;
 	strlcpy(dm.head.name, name, sizeof(dm.head.name));
 	return ioctl(fd, command, &dm);
 }
 
-/* Buat perangkat baca saja dari tabel di dm.spec dan dm.params, lalu node-nya. */
+/* Buat perangkat baca saja dari bagian yang sudah ditambahkan, lalu node-nya. */
 static int dm_create(const char *name, char *node, size_t size)
 {
-	dm.spec.next = sizeof(dm.spec) + sizeof(dm.params);
 	if (dm_call(DM_DEV_CREATE, name, 0))
 		return fail("membuat perangkat dm", errno);
 	if (dm_call(DM_TABLE_LOAD, name, DM_READONLY_FLAG)) {
@@ -408,6 +427,7 @@ static int map_super(const char *path, const char *name)
 	struct stat st;
 	u64 sectors, start;
 	const u8 *entry, *extent;
+	char *params;
 	u32 head, count, i;
 	int fd = open(path, O_RDONLY);
 
@@ -431,19 +451,20 @@ static int map_super(const char *path, const char *name)
 	}
 	if (i == count)
 		return fail("partisi logis tidak ada", 0);
-	if (get32(entry + 44) != 1)
-		return fail("jumlah extent tidak didukung", get32(entry + 44));
+	count = get32(entry + 44);
+	if (!count || count > TARGETS)
+		return fail("jumlah extent tidak didukung", count);
 	extent = meta + head + get32(meta + 92) + get32(entry + 40) * 24;
-	memcpy(&sectors, extent, 8);
-	memcpy(&start, extent + 12, 8);
-	if (get32(extent + 8) || get32(extent + 20))
-		return fail("jenis extent tidak didukung", get32(extent + 8));
-	memset(&dm, 0, sizeof(dm));
-	dm.spec.length = sectors;
-	strlcpy(dm.spec.target_type, "linear", sizeof(dm.spec.target_type));
 	device(source, sizeof(source), st.st_rdev);
-	u64toa_r(start, offset);
-	join(dm.params, sizeof(dm.params), source, " ", offset, NULL);
+	for (i = 0; i < count; i++, extent += 24) {
+		if (extent + 24 > meta + LIMIT || get32(extent + 8) || get32(extent + 20))
+			return fail("extent tidak didukung", i);
+		memcpy(&sectors, extent, 8);
+		memcpy(&start, extent + 12, 8);
+		u64toa_r(start, offset);
+		params = dm_target("linear", sectors);
+		join(params, sizeof(dm.target[0].params), source, " ", offset, NULL);
+	}
 	join(dev, sizeof(dev), "x666-", name, NULL);
 	if (dm_create(dev, node, sizeof(node)))
 		return 1;
@@ -740,19 +761,18 @@ static int compare(const char *path, const u8 *key)
 		return fail("superblock f2fs tidak ditemukan dengan kunci ini", 0);
 	puts("superblock f2fs terbaca dengan kunci dari TEE");
 
-	memset(&dm, 0, sizeof(dm));
-	dm.spec.length = size / PAGE * 8;
-	strlcpy(dm.spec.target_type, "default-key", sizeof(dm.spec.target_type));
 	for (i = 0; i < 128; i++)
 		text[i] = hex[key[i / 2] >> (i % 2 ? 0 : 4) & 15];
 	text[i] = 0;
 	device(source, sizeof(source), st.st_rdev);
-	join(dm.params, sizeof(dm.params), "aes-xts-plain64 ", text, " 0 ", source,
+	join(dm_target("default-key", size / PAGE * 8), sizeof(dm.target[0].params),
+	     "aes-xts-plain64 ", text, " 0 ", source,
 	     " 0 2 sector_size:4096 iv_large_sectors", NULL);
 	memset(text, 0, sizeof(text));
 	if (dm_create("x666-userdata", node, sizeof(node)))
 		return 1;
 	memset(&dm, 0, sizeof(dm));
+	targets = 0;
 	mapped = open(node, O_RDONLY);
 	if (mapped < 0)
 		return fail("membuka userdata terpetakan", errno);

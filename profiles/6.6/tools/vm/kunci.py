@@ -56,15 +56,20 @@ def ext4(path, size, files):
 def super_image(images):
     """Metadata partisi logis versi 10 diikuti isi setiap partisi."""
     start, parts, extents, body = 2048, b"", b"", b""
-    for index, (name, data) in enumerate(images.items()):
-        parts += struct.pack("<36s4I", name.encode(), 1, index, 1, 0)
-        extents += struct.pack("<QIQI", len(data) // 512, 0, start + len(body) // 512, 0)
-        body += data
+    for name, data in images.items():
+        # Seperti di HP, satu partisi bisa terbagi. Potongan terakhir ditaruh lebih dulu.
+        half = len(data) // 8192 * 4096
+        parts += struct.pack("<36s4I", name.encode(), 1, len(extents) // 24, 2, 0)
+        at = start + len(body) // 512
+        rest = len(data) - half
+        extents += struct.pack("<QIQI", half // 512, 0, at + rest // 512, 0)
+        extents += struct.pack("<QIQI", rest // 512, 0, at, 0)
+        body += data[half:] + data[:half]
     tables = parts + extents
     header = struct.pack("<I2HI32sI32s", 0x414c5030, 10, 0, 128, bytes(32), len(tables),
                          hashlib.sha256(tables).digest())
     count = len(images)
-    header += struct.pack("<12I", 0, count, 52, len(parts), count, 24, len(tables), 0, 48,
+    header += struct.pack("<12I", 0, count, 52, len(parts), 2 * count, 24, len(tables), 0, 48,
                           len(tables), 0, 64)
     geometry = struct.pack("<2I32s3I", 0x616c4467, 52, bytes(32), 65536, 2, 4096)
     image = bytes(4096) + geometry.ljust(4096, b"\0") * 2 + header + tables

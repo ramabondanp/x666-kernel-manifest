@@ -40,7 +40,7 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 | `boot-x666-6.6.img` | `a7b099911470654a50e8a7d8daf664ddc157763bd4e7d2659f516949a9361841` |
 | `boot-x666-6.6-ksu.img` | `34e5636668eaf968e03435f8eb9784f3b0a84c156574d40e7fc72e5a20959341` |
 | `boot-x666-6.6-ksu-probe.img` | `c75be7d3680ceb8e67477880b41843d3e86e943213bce33c8e7da2153755887b` |
-| `boot-x666-6.6-recovery.img` | `c2b213842447485da0606338fd1c86d7634c447637f428efc8762996f7e2ad7e` |
+| `boot-x666-6.6-recovery.img` | `0b96293827c5d582af6d0bda9ac2f8aa736c7f485395a574dc38135d146250dc` |
 
 ## Uji
 
@@ -87,6 +87,7 @@ sampai penuh, OTG, suspend dan pemakaian daya.
 | `78d54d25112a` | **adb terbaca.** Layar, sentuh, tombol, USB dan pembacaan baterai bekerja | [Uraian](#uji-recovery-keempat) |
 | `06adbe75fcb6` | Driver GPU tidak lagi tertahan dan kernel tidak crash selama 131 detik. Hasil job GPU belum diketahui | Berkas laporan kosong di komputer. Skrip kini juga menyimpan hasil di HP dan di log kernel |
 | `6ccd94eca379` | **GPU bekerja** pada semua 45 titik frekuensi | [Uraian](#gpu) |
+| `c2b213842447` | Uji kunci berhenti sebelum TEE dipanggil | `system_a` terbagi dua bagian, sedangkan program uji baru mendukung satu. Sudah diperbaiki |
 
 | Image `-probe` | Hasil | Penyebab |
 |---|---|---|
