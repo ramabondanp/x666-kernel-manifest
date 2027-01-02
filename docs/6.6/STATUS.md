@@ -72,8 +72,8 @@ tambahan driver disk QEMU.
 Hash image berubah di setiap build dari nol. Kunci tanda tangan modul dibuat
 baru dan driver Wi-Fi menyimpan waktu build.
 
-**NOT RUN:** image terbaru di HP, semua fungsi hardware, KASAN untuk 6.6, pengisian,
-suhu dan pemakaian daya.
+**NOT RUN:** boot Android, KASAN untuk 6.6, charger selain komputer, pengisian
+sampai penuh, OTG, suspend dan pemakaian daya.
 
 ## Uji di HP
 
@@ -82,6 +82,7 @@ suhu dan pemakaian daya.
 | `4ffc9fdd5877` | Menu tampil, tombol daya bekerja. Volume terbalik dan terasa lambat. adb tidak terbaca dan log tidak tersimpan | [Uraian](#uji-recovery-pertama) |
 | `6dfaac39e996` | Log tersimpan lewat menu dan volume mengirim kode yang benar. adb tetap tidak terbaca | [Uraian](#uji-recovery-kedua) |
 | `89107f7cbe6e` | Kabel Type-C terdeteksi, batas waktu layar 1 detik hilang. adb tetap tidak terbaca | [Uraian](#uji-recovery-ketiga) |
+| `78d54d25112a` | **adb terbaca.** Layar, sentuh, tombol, USB dan pembacaan baterai bekerja | [Uraian](#uji-recovery-keempat) |
 
 | Image `-probe` | Hasil | Penyebab |
 |---|---|---|
@@ -152,7 +153,29 @@ belum ada. Di image, `tcpc_mt6360` dimuat hampir satu detik sesudahnya.
 | Urutan muat | [`modules.order`](../../profiles/6.6/devices/modules.order) memuat port sebelum pemakainya, sama seperti di Redmi. `mtk_charger` mencari adaptor PD hanya sekali, jadi perbaikan driver saja tidak cukup |
 | Uji VM | [`typec.py`](../../profiles/6.6/tools/vm/typec.py) memasang dan mencabut kabel tiruan. Image lama gagal dengan gejala yang sama seperti di HP, image baru lulus |
 
-Hasil perbaikannya belum diuji di HP.
+Perbaikannya terbukti di HP pada [uji keempat](#uji-recovery-keempat).
+
+### Uji recovery keempat
+
+| Bagian | Hasil di HP |
+|---|---|
+| USB | Peran `device`, `high-speed`, `configured`. adb dipakai mengambil laporan |
+| Jenis charger | Port komputer dikenali sebagai SDP |
+| Sentuh | Koordinat berubah mengikuti geseran jari |
+| Tombol | Volume mengirim kode yang benar |
+| Layar | Menu tampil, tidak ada batas waktu DSI. Dua underflow saat layar menyala pertama kali |
+| Suhu | Baterai 33 °C, CPU 37 °C |
+| Kestabilan | Sekitar 98 detik sampai crash yang disengaja |
+
+```text
+[   13.551817] mt6360_pmu_chg mt6360-chg.2.auto: mt6360_chgdet_post_process: Charger Type: STANDARD_HOST
+[   14.388041] mt6360_pmu_chg mt6360-chg.2.auto: mt6360_dump_registers: ICHG = 500mA, AICR = 500mA, MIVR = 4400mV, IEOC = 200mA, CV = 4400mV
+[   14.388129] mt6360_pmu_chg mt6360-chg.2.auto: mt6360_dump_registers: CHG_EN = 1, CHG_STATUS = done, CHG_STAT1 = 0x80
+```
+
+Batas arus dan tegangan sama dengan stock. Pengisian berhenti di 93 % dan
+4,32 V, di bawah batas 4,4 V. Sebelum jenis charger dikenali, arusnya 769 mA.
+Penyebabnya belum diketahui dan perlu diuji ulang dengan baterai di bawah 80 %.
 
 ### Layar macet saat serah terima
 
