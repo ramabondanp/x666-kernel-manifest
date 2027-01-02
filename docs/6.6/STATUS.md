@@ -39,7 +39,7 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 | `boot-x666-6.6.img` | `6020ef4f1e82067ef6776df974c771bee5906e60494de9509afc606addea8335` |
 | `boot-x666-6.6-ksu.img` | `839bba6be1dfab04693120a05820ffd43816181add84a04215c880167cb627e6` |
 | `boot-x666-6.6-ksu-probe.img` | `1a337de13e16be14c7f913cc8d28f7e7f9087ad29e233adb5bb6daf68d1d8992` |
-| `boot-x666-6.6-recovery.img` | `06adbe75fcb6cbf848b1610e47d24a78d03f604dd40f386f3b8a921e6df3bee3` |
+| `boot-x666-6.6-recovery.img` | `6ccd94eca37978da1055e5b87b4f955c7c11b5b3545c4fa601c069f7bb1a95d9` |
 
 ## Uji
 
@@ -83,6 +83,7 @@ sampai penuh, OTG, suspend dan pemakaian daya.
 | `6dfaac39e996` | Log tersimpan lewat menu dan volume mengirim kode yang benar. adb tetap tidak terbaca | [Uraian](#uji-recovery-kedua) |
 | `89107f7cbe6e` | Kabel Type-C terdeteksi, batas waktu layar 1 detik hilang. adb tetap tidak terbaca | [Uraian](#uji-recovery-ketiga) |
 | `78d54d25112a` | **adb terbaca.** Layar, sentuh, tombol, USB dan pembacaan baterai bekerja | [Uraian](#uji-recovery-keempat) |
+| `06adbe75fcb6` | Driver GPU tidak lagi tertahan dan kernel tidak crash selama 131 detik. Hasil job GPU belum diketahui | Berkas laporan kosong di komputer. Skrip kini juga menyimpan hasil di HP dan di log kernel |
 
 | Image `-probe` | Hasil | Penyebab |
 |---|---|---|

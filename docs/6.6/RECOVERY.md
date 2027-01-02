@@ -36,11 +36,14 @@ adb devices
 adb shell sh /x666/laporan.sh > laporan.txt
 ```
 
+Salinannya tersimpan di HP sampai restart. Bila berkas di komputer kosong, ambil
+dengan `adb pull /tmp/laporan.txt`. Hasil uji GPU juga tercatat di log kernel.
+
 Skrip itu meminta layar disentuh dan tombol volume ditekan selama 15 detik.
 Geser naik turun saja. Geseran ke samping dan tombol daya berarti memilih menu.
 Jangan pilih apa pun.
 
-Bagian terakhir menguji GPU sekitar satu menit. Skrip mengirim job kecil ke GPU
+Bagian terakhir menguji GPU biasanya kurang dari satu menit. Skrip mengirim job kecil ke GPU
 pada setiap titik frekuensi, lalu memeriksa hasilnya di memori. Hasil yang baik
 berbunyi `GPU benar`. Bila GPU gagal, HP bisa restart di tengah uji. Kirim
 laporan yang sudah terkumpul beserta log dari fastboot. Hentikan bila HP panas.
