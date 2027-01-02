@@ -125,3 +125,14 @@ r8152
 
 # Baris Hardware di /proc/cpuinfo untuk pustaka vendor
 mtk_cpuinfo
+
+# Kamera: driver ISP 6s lama tidak punya alias, dibuka HAL lewat /dev
+camera_isp
+camera_dip_isp6s
+camera_dpe_isp60
+camera_rsc_isp6s
+camera_mfb_isp6s
+camera_fdvt_isp51
+camera_mem
+ccu_isp6s
+mainaf

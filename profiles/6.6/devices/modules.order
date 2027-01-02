@@ -9,3 +9,6 @@ mtk_pd_adapter
 mtk_chg_type_det
 # Mencari pd_adapter satu kali saja.
 mtk_charger_framework
+# Init DIP memakai tabel fungsi yang diisi init MDP. Tanpa urutan ini crash.
+mdp_drv_mt6833
+camera_dip_isp6s

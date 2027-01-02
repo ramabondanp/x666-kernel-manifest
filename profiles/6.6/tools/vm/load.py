@@ -80,7 +80,7 @@ NODES = """
 """
 # Fungsi init modul ini langsung membaca hardware atau menunggu probe.
 HARDWARE = {"scp.ko", "ccci_fsm_scp.ko", "nanohub.ko", "mtk-vow.ko", "mtk-scp-vow.ko",
-            "mt6833_dcm.ko", "mtk_perf_common.ko"}
+            "mt6833_dcm.ko", "mtk_perf_common.ko", "cam_qos.ko", "camera_isp.ko"}
 
 RAM = 0x40000000
 LK_KERNEL, LK_DTB, LK_RAMDISK, LK_STUB = 0x40080000, 0x47c80000, 0x51100000, 0x60000000
