@@ -3,9 +3,10 @@
 """Jalankan kunci.sh dari image -recovery di QEMU dengan disk buatan.
 
 Disk berisi super dengan dua partisi logis, metadata dengan kunci terbungkus
-dan userdata terenkripsi. TEE diganti modul tiruan, jadi uji ini memeriksa
-skrip, program uji, device-mapper dan jaminan disk tidak berubah. Jawaban TEE
-asli hanya bisa diuji di HP.
+dan userdata terenkripsi. Driver TEE dijalankan utuh, hanya jawaban panggilan SMC
+yang ditiru. Dengan --vendor, daemon TEE bawaan ikut dijalankan. Uji ini memeriksa
+skrip, driver, device-mapper dan jaminan disk tidak berubah. Jawaban TEE asli
+hanya bisa diuji di HP.
 """
 import argparse
 import gzip
@@ -36,8 +37,6 @@ CASES = {
     "patch": ("KUNCI GAGAL", "gagal: begin, Keymaster menjawab -62"),
     "rusak": ("KUNCI GAGAL", "gagal: finish, Keymaster menjawab -"),
     "data": ("KUNCI GAGAL", "gagal: superblock f2fs tidak ditemukan"),
-    # Daemon bawaan berhenti karena driver TEE tidak ada, tetapi harus bisa dimuat.
-    "asli": ("KUNCI GAGAL: daemon TEE berhenti", ""),
 }
 
 
@@ -76,6 +75,12 @@ def super_image(images):
     return image.ljust(start * 512, b"\0") + body
 
 
+def trusted(uuid, kind=3):
+    """Header MCLF seperlunya supaya driver TEE menerima berkasnya."""
+    return struct.pack("<4s5I16s", b"MCLF", 0x20004, 0, 0, kind, 1, bytes.fromhex(uuid)).ljust(
+        9000, b"\0")
+
+
 def make_disk(path, tmp, case, vendor):
     key, kek, nonce, secret = (os.urandom(x) for x in (64, 32, 12, 16384))
     app_id = hashlib.sha512(b"Android secdiscardable SHA512".ljust(128, b"\0") + secret).digest()
@@ -86,7 +91,7 @@ def make_disk(path, tmp, case, vendor):
     place = "vold/metadata_encryption/key/"
     metadata = ext4(tmp / "metadata.img", SIZE // 4096 * 4096, {
         place + "encrypted_key": wrapped, place + "keymaster_key_blob": blob,
-        place + "secdiscardable": secret, place + "stretching": b"nopassword",
+        place + "secdiscardable": secret,
         place + "version": b"1"})
     if vendor:
         files = {str(x.relative_to(vendor)): x.read_bytes()
@@ -94,9 +99,10 @@ def make_disk(path, tmp, case, vendor):
     else:
         registry = "app/mcRegistry/"
         files = {"bin/mcDriverDaemon": b"#!/system/bin/sh\nexec sleep 1000\n",
-                 registry + "0706000000000000000000000000004d.tlbin": b"TA",
-                 registry + "07170000000000000000000000000000.drbin": b"driver",
-                 registry + "05120000000000000000000000000000.drbin": b"driver"}
+                 **{f"{registry}{x}.drbin": trusted(x, 1) for x in
+                    ("07170000000000000000000000000000", "05120000000000000000000000000000")},
+                 registry + "0706000000000000000000000000004d.tlbin":
+                     trusted("0706000000000000000000000000004d")}
     files["build.prop"] = b"ro.vendor.build.security_patch=2023-05-05\n"
     system = {"system/build.prop": b"ro.build.version.release=16\n"
               b"ro.build.version.security_patch=2025-12-05\n"}
@@ -122,18 +128,16 @@ def main():
     parser.add_argument("drivers", type=Path, help="hasil vm/modules.sh")
     parser.add_argument("fake", type=Path, help="hasil vm/fake.sh")
     parser.add_argument("case", choices=CASES)
-    parser.add_argument("--vendor", type=Path, help="vendor stock untuk kasus asli")
+    parser.add_argument("--vendor", type=Path,
+                        help="isi partisi vendor stock, untuk memakai daemon TEE bawaan")
     parser.add_argument("--log", type=Path, required=True)
     args = parser.parse_args()
-    if (args.case == "asli") != bool(args.vendor):
-        parser.error("--vendor hanya dan harus dipakai untuk kasus asli")
 
     parts = load_boot().Boot(args.boot.read_bytes()).parts
     ramdisk = subprocess.run(["zstd", "-dqc"], input=parts[RAMDISK], check=True,
                              stdout=subprocess.PIPE).stdout
     names = [f"{x}.ko" for x in DRIVERS]
     listing = read_newc(ramdisk, "x666/modules.load").decode().rstrip("\n")
-    fake = [] if args.vendor else ["tee_vm.ko"]
     rc = read_newc(ramdisk, "init.recovery.mt6833.rc") + b"""
 service uji-kunci /system/bin/sh /x666/kunci.sh
     seclabel u:r:adbd:s0
@@ -144,9 +148,10 @@ on property:init.svc.recovery=running
     start uji-kunci
 """
     extra = newc([*((f"x666/{x}", 0o100644, (args.drivers / x).read_bytes()) for x in names),
-                  *((f"x666/{x}", 0o100644, (args.fake / x).read_bytes()) for x in fake),
+                  ("x666/mcDrvModule.ko", 0o100644,
+                   (args.fake / "tee/mcDrvModule.ko").read_bytes()),
                   ("x666/modules.load", 0o100644,
-                   "\n".join([*names, listing, *fake, ""]).encode()),
+                   "\n".join([*names, listing, ""]).encode()),
                   ("init.recovery.mt6833.rc", 0o100750, rc)])
     with tempfile.TemporaryDirectory() as name:
         tmp = Path(name)
@@ -155,11 +160,15 @@ on property:init.svc.recovery=running
         disk = tmp / "disk.img"
         make_disk(disk, tmp, args.case, args.vendor)
         before = hashlib.sha256(disk.read_bytes()).hexdigest()
-        append = ("console=ttyAMA0 loglevel=7 panic=-1 kvm-arm.mode=none androidboot.hardware=mt6833"
+        append = ("console=ttyAMA0 loglevel=7 panic=-1 kvm-arm.mode=none"
+                  " androidboot.hardware=mt6833"
                   " androidboot.serialno=VM androidboot.verifiedbootstate=orange"
                   f" androidboot.slot_suffix=_a androidboot.boot_devices=4010000000.pcie {RAMOOPS}")
+        dtb = make_dtb(tmp)
+        subprocess.run(["fdtput", "-t", "x", dtb, "/mobicore", "interrupts", "0", "53", "1"],
+                       check=True)
         command = [*QEMU, "-M", MACHINE, "-serial", "stdio",
-                   *place_like_lk(tmp, tmp / "Image", tmp / "initrd", make_dtb(tmp), append),
+                   *place_like_lk(tmp, tmp / "Image", tmp / "initrd", dtb, append),
                    "-device", "virtio-gpu-pci,xres=1080,yres=2408", "-device", "sdhci-pci",
                    "-device", "sd-card,drive=emmc",
                    "-drive", f"if=none,id=emmc,format=raw,file={disk}"]

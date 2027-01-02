@@ -1,42 +1,102 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
- * TEE tiruan untuk uji-kunci di VM. Modul ini tidak pernah dikemas.
- * Blob kuncinya berisi AppId 64 bita, kunci AES 32 bita dan versi patch.
+ * Sisi aman tiruan di balik panggilan SMC untuk VM. Berkas ini dibangun bersama
+ * salinan driver TEE, jadi driver dan daemon yang diuji tetap yang asli. Tidak
+ * pernah dikemas. Blob kunci tiruan berisi AppId 64 bita, kunci AES 32 bita dan
+ * versi patch.
  */
 #include <crypto/aead.h>
-#include <linux/miscdevice.h>
-#include <linux/module.h>
+#include <linux/irq.h>
+#include <linux/interrupt.h>
+#include <linux/mm.h>
+#include <linux/mutex.h>
+#include <linux/of_irq.h>
 #include <linux/scatterlist.h>
 #include <linux/slab.h>
-#include <linux/uaccess.h>
 #include <asm/unaligned.h>
 
-#include "mc_user.h"
+#include "public/mc_user.h"
+#include "mci/mcifc.h"
+#include "mci/mcimcp.h"
+#include "mci/mcinq.h"
+#include "smc_vm.h"
 
 #define TCI_WORDS 80
 #define BASE 0x100000
+#define ENTRIES (PAGE_SIZE / sizeof(u64))
 
 struct blob {
 	u8 id[64], key[32];
 	__le32 patch;
 };
 
-static u64 tci_at, areas[32];
-static u32 opened, mapped, patch;
+/* Memori dunia normal yang dijelaskan driver lewat dua tingkat tabel. */
+struct area {
+	u64 table;
+	u32 offset, size;
+};
+
+static const u8 keymaster[16] = { 7, 6, [15] = 0x4d };
+static DEFINE_MUTEX(lock);
+static struct notification_queue *tx, *rx;
+static struct mcp_buffer *mcp;
+static struct area tci_area, areas[32];
+static u32 opened, patch, key_session;
 static struct blob blob;
 static u8 nonce[12];
-static int verdict;
+static int verdict, irq;
+static bool running;
 
-static u64 user_at(u32 address)
+static void *page_of(u64 entry)
+{
+	entry &= GENMASK_ULL(47, PAGE_SHIFT);
+	if (WARN_ON_ONCE(!entry || !pfn_valid(PHYS_PFN(entry))))
+		return NULL;
+	return phys_to_virt(entry);
+}
+
+static int copy(const struct area *area, u32 at, void *data, u32 size, bool write)
+{
+	if (size > area->size || at > area->size - size)
+		return -EFAULT;
+	at += area->offset;
+	while (size) {
+		u32 page = at / PAGE_SIZE, part = min_t(u32, size, PAGE_SIZE - at % PAGE_SIZE);
+		u64 *table = page_of(area->table);
+		u8 *from;
+
+		table = table ? page_of(table[page / ENTRIES]) : NULL;
+		from = table ? page_of(table[page % ENTRIES]) : NULL;
+		if (!from)
+			return -EFAULT;
+		from += at % PAGE_SIZE;
+		if (write)
+			memcpy(from, data, part);
+		else
+			memcpy(data, from, part);
+		at += part;
+		data += part;
+		size -= part;
+	}
+	return 0;
+}
+
+static int user(void *data, u32 address, u32 size, bool write)
 {
 	u32 i = address / BASE - 1;
 
-	return i < mapped ? areas[i] + address % BASE : 0;
+	return i < ARRAY_SIZE(areas) ? copy(&areas[i], address % BASE, data, size, write) :
+				       -EFAULT;
 }
 
 static int take(void *data, u32 address, u32 size)
 {
-	return copy_from_user(data, (void __user *)user_at(address), size) ? -EFAULT : 0;
+	return user(data, address, size, false);
+}
+
+static int give(void *data, u32 address, u32 size)
+{
+	return user(data, address, size, true);
 }
 
 /* Cari satu parameter. Hasil: ukurannya, 0 bila tidak ada. */
@@ -125,7 +185,7 @@ static int update(u32 *tci, u8 *data)
 	have = 0;
 	verdict = decrypt(data, 80);
 	tci[11] = 64;
-	return copy_to_user((void __user *)user_at(tci[10]), data, 64) ? -EFAULT : 0;
+	return give(data, tci[10], 64);
 }
 
 static int answer(u32 *tci, u8 *data)
@@ -146,66 +206,145 @@ static int answer(u32 *tci, u8 *data)
 	return -100;
 }
 
-static int notify(void)
+static void notify(u32 session)
 {
-	void __user *at = (void __user *)tci_at;
+	struct notification *slot = &rx->notification[rx->hdr.write_cnt % rx->hdr.queue_size];
+
+	slot->session_id = session;
+	slot->payload = 0;
+	smp_wmb(); /* Isi dulu, baru penghitung yang dibaca driver. */
+	rx->hdr.write_cnt++;
+	WARN_ON_ONCE(irq_set_irqchip_state(irq, IRQCHIP_STATE_PENDING, true));
+}
+
+/* TA Keymaster dibangunkan. */
+static void work(void)
+{
 	u32 tci[TCI_WORDS];
-	u8 *data;
-	int ret = 0;
+	u8 *data = kzalloc(PAGE_SIZE, GFP_KERNEL);
 
-	if (copy_from_user(tci, at, sizeof(tci)))
-		return -EFAULT;
-	data = kzalloc(PAGE_SIZE, GFP_KERNEL);
-	if (!data)
-		return -ENOMEM;
-	tci[1] = answer(tci, data);
-	if (copy_to_user(at, tci, sizeof(tci)))
-		ret = -EFAULT;
-	kfree(data);
-	return ret;
-}
-
-static long tee_ioctl(struct file *file, unsigned int command, unsigned long arg)
-{
-	void __user *user = (void __user *)arg;
-	struct mc_ioctl_open_trustlet trustlet;
-	struct mc_ioctl_map map;
-
-	switch (command) {
-	case MC_IO_OPEN_TRUSTLET:
-		if (copy_from_user(&trustlet, user, sizeof(trustlet)))
-			return -EFAULT;
-		if (!opened)
-			tci_at = trustlet.tci;
-		trustlet.sid = ++opened;
-		return copy_to_user(user, &trustlet, sizeof(trustlet)) ? -EFAULT : 0;
-	case MC_IO_MAP:
-		if (copy_from_user(&map, user, sizeof(map)))
-			return -EFAULT;
-		if (mapped == ARRAY_SIZE(areas) || map.sid != 1 || map.buf.len > BASE)
-			return -EINVAL;
-		areas[mapped++] = map.buf.va;
-		map.buf.sva = mapped * BASE;
-		return copy_to_user(user, &map, sizeof(map)) ? -EFAULT : 0;
-	case MC_IO_NOTIFY:
-		return arg == 1 ? notify() : -ENXIO;
-	case MC_IO_WAIT:
-		return 0;
+	if (data && !copy(&tci_area, 0, tci, sizeof(tci), false)) {
+		tci[1] = answer(tci, data);
+		copy(&tci_area, 0, tci, sizeof(tci), true);
 	}
-	return -ENOTTY;
+	kfree(data);
+	notify(key_session);
 }
 
-static const struct file_operations tee_fops = {
-	.owner = THIS_MODULE,
-	.unlocked_ioctl = tee_ioctl,
-};
+static void open_session(union mcp_message *m)
+{
+	struct area load = { m->cmd_open.adr_load_data, m->cmd_open.ofs_load_data,
+			     m->cmd_open.len_load_data };
+	u8 first[4] = { 0 }, last;
+	int bad = 0;
 
-static struct miscdevice tee_device = {
-	.minor = MISC_DYNAMIC_MINOR,
-	.name = "mobicore-user",
-	.fops = &tee_fops,
-};
-module_misc_device(tee_device);
+	/* Seluruh berkas harus bisa dibaca lewat tabel dari driver. */
+	if (load.size)
+		bad = copy(&load, 0, first, min(load.size, 4u), false) ?:
+		      copy(&load, load.size - 1, &last, 1, false);
+	opened++;
+	pr_info("tee_vm: sesi %u, uuid %*phN, %u bita, awal %*phN%s\n", opened, 16,
+		m->cmd_open.uuid.value, load.size, 4, first, bad ? ", tidak terbaca" : "");
+	if (!memcmp(m->cmd_open.uuid.value, keymaster, 16)) {
+		key_session = opened;
+		tci_area = (struct area){ m->cmd_open.adr_tci_buffer, m->cmd_open.ofs_tci_buffer,
+					  m->cmd_open.len_tci_buffer };
+	}
+	m->rsp_open.session_id = opened;
+	m->rsp_header.result = bad ? MC_MCP_RET_ERR_INVALID_WSM : MC_MCP_RET_OK;
+}
 
-MODULE_DESCRIPTION("X666 VM Trustonic Keymaster");
-MODULE_LICENSE("GPL");
+static void command(void)
+{
+	union mcp_message *m = &mcp->message;
+	u32 id = m->cmd_header.cmd_id, i;
+
+	switch (id) {
+	case MC_MCP_CMD_OPEN_SESSION:
+		open_session(m);
+		break;
+	case MC_MCP_CMD_MAP:
+		for (i = 0; i < ARRAY_SIZE(areas) && areas[i].size; i++)
+			;
+		m->rsp_header.result = MC_MCP_RET_ERR_OUT_OF_RESOURCES;
+		if (i == ARRAY_SIZE(areas) || m->cmd_map.len_buffer > BASE)
+			break;
+		areas[i] = (struct area){ m->cmd_map.adr_buffer, m->cmd_map.ofs_buffer,
+					  m->cmd_map.len_buffer };
+		m->rsp_map.secure_va = (i + 1) * BASE;
+		m->rsp_header.result = MC_MCP_RET_OK;
+		break;
+	case MC_MCP_CMD_UNMAP:
+		i = m->cmd_unmap.secure_va / BASE - 1;
+		if (i < ARRAY_SIZE(areas))
+			areas[i].size = 0;
+		m->rsp_header.result = MC_MCP_RET_OK;
+		break;
+	case MC_MCP_CMD_GET_MOBICORE_VERSION:
+		memset(&m->rsp_get_version.version_info, 0,
+		       sizeof(m->rsp_get_version.version_info));
+		strscpy(m->rsp_get_version.version_info.product_id, "t-base-VM", 64);
+		m->rsp_get_version.version_info.version_mci = 1 << 16 | 8;
+		m->rsp_header.result = MC_MCP_RET_OK;
+		break;
+	default:
+		pr_info("tee_vm: perintah %u\n", id);
+		m->rsp_header.result = MC_MCP_RET_OK;
+	}
+	m->rsp_header.rsp_id = id | FLAG_RESPONSE;
+	notify(SID_MCP);
+}
+
+static void run(void)
+{
+	while (running && tx->hdr.write_cnt != tx->hdr.read_cnt) {
+		u32 session = tx->notification[tx->hdr.read_cnt % tx->hdr.queue_size].session_id;
+
+		tx->hdr.read_cnt++;
+		if (session == SID_MCP)
+			command();
+		else if (session == key_session)
+			work();
+	}
+	if (running)
+		mcp->flags.required_workers = 0;
+}
+
+int smc_fastcall(void *data, size_t size)
+{
+	u32 *reg = data, word = reg[0], base = reg[1], info = reg[2], off = reg[3] >> 16;
+	struct device_node *node;
+	void *mci;
+
+	mutex_lock(&lock);
+	reg[1] = MC_FC_RET_OK;
+	reg[2] = 0;
+	reg[3] = 0;
+	switch (word) {
+	case MC_FC_INIT:
+		mci = phys_to_virt((u64)(info >> 16) << 32 | base);
+		tx = mci;
+		rx = mci + (info & 0xffff) / 2;
+		mcp = mci + off;
+		break;
+	case MC_FC_INFO:
+		reg[2] = running ? MC_STATUS_INITIALIZED : MC_STATUS_NOT_INITIALIZED;
+		break;
+	case MC_SMC_N_SIQ:
+		if (!running) {
+			node = of_find_compatible_node(NULL, NULL, "trustonic,mobicore");
+			irq = irq_of_parse_and_map(node, 0);
+			of_node_put(node);
+			running = true;
+		}
+		mcp->flags.required_workers = 1;
+		break;
+	case MC_SMC_N_YIELD:
+		run();
+		reg[0] = MC_SMC_S_YIELD;
+		reg[2] = -1;
+		break;
+	}
+	mutex_unlock(&lock);
+	return 0;
+}
