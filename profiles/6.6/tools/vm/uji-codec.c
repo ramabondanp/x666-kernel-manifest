@@ -233,8 +233,10 @@ static int buffers(void)
 
 static void ion_abi(void)
 {
-	static const int ports[] = { 0, 1 << 5, 4 << 5, 7 << 5, 2 << 5, 2 << 5 | 3, 9 << 5 };
-	static const int region[] = { 0, 0, 1, 1, 2, 2, 2 };	/* kelipatan 4 GB */
+	static const int ports[] = { 0, 1 << 5, 4 << 5, 7 << 5, 2 << 5, 2 << 5 | 3, 9 << 5,
+				     22 << 5, 23 << 5 };
+	/* awal jendela dalam kelipatan 64 MB, CCU hanya punya satu kelipatan */
+	static const int window[] = { 0, 0, 64, 64, 128, 128, 128, 144, 145 };
 	unsigned long iova, len;
 	int before = buffers(), handle, again, fd, i, good;
 	char *map;
@@ -261,7 +263,9 @@ static void ion_abi(void)
 
 		for (good = 0, again = 0; again < (int)(sizeof(ports) / sizeof(*ports)); again++)
 			good += !ion_iova(handle, ports[again], &iova, &len) && iova &&
-				iova >> 32 == (unsigned long)region[again] && len == 3 << 20;
+				iova >> 26 >= (unsigned long)window[again] &&
+				(iova + len - 1) >> 26 < (unsigned long)window[again] +
+				(window[again] > 128 ? 1 : 64) && len == 3 << 20;
 		check("alamat untuk semua larb", good == again);
 		check("port GPU memberi alamat 0", !ion_iova(handle, 31 << 5 | 31, &iova, &len) &&
 		      !iova && len == 3 << 20);

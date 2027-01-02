@@ -3,6 +3,7 @@
  * Cari sensor, baca kalibrasi dan gerakkan lensa lewat ioctl yang dipakai HAL
  * kamera vendor 4.19, lalu buka semua driver ISP. Gambar tidak diuji.
  */
+#include <linux/dma-heap.h>
 #include <linux/reboot.h>
 
 #define FEATURE_CONTROL _IOWR('i', 15, struct feature)
@@ -11,6 +12,11 @@
 #define SENSOR_SET_DRIVER 3107
 #define EEPROM_SET_SENSOR _IOW('i', 10, unsigned int)
 #define LENS_MOVE _IOW('A', 1, unsigned int)
+#define CCU_ALLOC _IOW('c', 33, int)
+#define CCU_FREE _IOW('c', 34, int)
+#define ISP_IMPORT _IOW('k', 27, struct isp_buffer)
+#define ISP_FREE _IOW('k', 28, struct isp_buffer)
+#define ISP_FREE_MODULE _IOW('k', 30, unsigned int)
 #define LENS_SET_NAME _IOW('A', 10, struct lens_name)
 
 struct feature {
@@ -136,6 +142,93 @@ static void lens(void)
 	close(fd);
 }
 
+/* Struktur pustaka vendor 4.19 untuk memori program CCU. */
+struct ccu_memory {
+	int fd;
+	unsigned int aligned, mva, size, occupied, cached;
+	_Bool log;
+	char *va;
+};
+
+static void ccu(void)
+{
+	struct ccu_memory memory = { .size = 4 << 20, .cached = 0 };
+	int fd = open("/dev/ccu", O_RDWR);
+
+	check("CCU memberi memori program", !ioctl(fd, CCU_ALLOC, &memory));
+	check("CCU melepas memori program", !ioctl(fd, CCU_FREE, &memory) && memory.size == 4 << 20);
+	close(fd);
+}
+
+struct isp_buffer {
+	unsigned int module;
+	int port, fd;
+	unsigned long long pa, va;
+	unsigned int size;
+	char name[64];
+};
+
+static int buffer(void)
+{
+	struct dma_heap_allocation_data data = { .len = 1 << 20, .fd_flags = O_RDWR | O_CLOEXEC };
+	int heap = open("/dev/dma_heap/system", O_RDWR);
+	int ret = ioctl(heap, DMA_HEAP_IOCTL_ALLOC, &data);
+
+	close(heap);
+	return ret ? -1 : (int)data.fd;
+}
+
+static int buffers(void)
+{
+	char entry[512];
+	int fd = open("/sys/kernel/dmabuf/buffers", O_RDONLY | O_DIRECTORY);
+	int size, at, count = 0;
+
+	while ((size = getdents64(fd, (void *)entry, sizeof(entry))) > 0)
+		for (at = 0; at < size; at += ((struct linux_dirent64 *)(entry + at))->d_reclen)
+			count += ((struct linux_dirent64 *)(entry + at))->d_name[0] != '.';
+	close(fd);
+	return count;
+}
+
+/* Buffer yang dipakai ISP harus bertahan walau HAL menutup fd-nya. */
+static void isp(void)
+{
+	struct isp_buffer data = { .module = 7, .port = 3 };
+	int fd = open("/dev/camera-isp", O_RDWR), before, first;
+
+	mkdir("/dev/dma_heap", 0755);
+	node("/sys/class/dma_heap/system/dev", "/dev/dma_heap/system");
+	usleep(200000);		/* buffer lama dilepas di belakang */
+	before = buffers();
+	first = data.fd = buffer();
+	check("buffer ISP dipesan", data.fd > 0 && buffers() == before + 1);
+	check("ISP memegang buffer", !ioctl(fd, ISP_IMPORT, &data) && !ioctl(fd, ISP_IMPORT, &data));
+	close(data.fd);
+	usleep(100000);
+	check("buffer bertahan setelah ditutup", buffers() == before + 1);
+	data.fd = buffer();
+	check("fd yang sama untuk buffer baru", data.fd == first && !ioctl(fd, ISP_IMPORT, &data));
+	close(data.fd);
+	check("ISP melepas buffer pertama", !ioctl(fd, ISP_FREE, &data) &&
+	      !ioctl(fd, ISP_FREE, &data));
+	usleep(100000);
+	check("buffer pertama hilang", buffers() == before + 1);
+	check("ISP melepas semua buffer modul", !ioctl(fd, ISP_FREE_MODULE, &data.module));
+	usleep(100000);
+	check("buffer kedua hilang", buffers() == before);
+	check("lepas berlebih ditolak", ioctl(fd, ISP_FREE, &data) < 0);
+	data.port = 1000;
+	data.fd = buffer();
+	check("port yang tidak ada ditolak", ioctl(fd, ISP_IMPORT, &data) < 0);
+	data.port = 3;
+	check("ISP memegang lagi", !ioctl(fd, ISP_IMPORT, &data));
+	close(data.fd);
+	close(fd);
+	usleep(200000);
+	check("buffer dilepas bersama file", buffers() == before);
+}
+
 /*
  * Semua node yang dibuka HAL. Membuka driver juga menyalakan clock dan larb.
  * Mesin yang memerlukan mailbox GCE tidak dibuka karena VM tidak memilikinya.
@@ -189,6 +282,8 @@ int main(void)
 	eeprom();
 	lens();
 	engines();
+	ccu();
+	isp();
 	printf("uji-camera: selesai, %d salah\n", wrong);
 	sleep(1);
 	reboot(LINUX_REBOOT_CMD_RESTART);

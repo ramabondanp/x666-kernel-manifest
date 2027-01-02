@@ -85,10 +85,13 @@ static struct iommu_group *vm_group(struct device *dev)
 
 	if (id >= ARRAY_SIZE(regions))
 		return ERR_PTR(-EINVAL);
-	if (!groups[id])
+	if (!groups[id]) {
 		groups[id] = iommu_group_alloc();
-	else
-		iommu_group_ref_get(groups[id]);
+		if (IS_ERR(groups[id]))
+			return xchg(&groups[id], NULL);
+	}
+	/* Acuan pertama tetap dipegang, perangkat bisa gagal dan dilepas. */
+	iommu_group_ref_get(groups[id]);
 	return groups[id];
 }
 
