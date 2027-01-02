@@ -12,6 +12,8 @@ Tanpa tahap, semuanya dijalankan berurutan. OUT bawaan ../out-6.6.
   image     pilih modul dan kemas boot image
   audit     periksa simbol, CRC dan isi boot image
 Tahap image memerlukan STOCK_BOOT dan STOCK_DTBO dari dump firmware X666.
+Hanya image -ksu yang dikemas. IMAGES="ksu polos probe ram recovery" menambah
+image tanpa KernelSU dan image uji.
 EOF
 }
 start=$SECONDS

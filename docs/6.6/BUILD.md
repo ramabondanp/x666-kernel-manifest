@@ -56,16 +56,20 @@ Bila berbeda, [kunci enkripsi](STATUS.md#kunci-enkripsi) bisa berubah versi.
 Satu tahap bisa dijalankan sendiri, misalnya `build.sh image`. Kernel dan modul
 yang masukannya tidak berubah dipakai ulang.
 
-Hasilnya ada di `out-6.6/image`:
+Hasilnya `out-6.6/image/boot-x666-6.6-ksu.img` dengan KernelSU sebagai modul, untuk
+[boot biasa](ANDROID.md#tahap-2-boot-biasa). Image lain hanya dikemas bila disebut
+di `IMAGES`, misalnya `IMAGES="ksu ram recovery" build.sh image`:
 
-- `boot-x666-6.6.img` tanpa KernelSU.
-- `boot-x666-6.6-ksu.img` dengan KernelSU sebagai modul, untuk
-  [boot biasa](ANDROID.md#tahap-2-boot-biasa).
-- `boot-x666-6.6-ksu-probe.img` untuk [uji boot pertama](FLASH.md).
-- `boot-x666-6.6-ksu-ram.img` untuk [boot Android pertama](ANDROID.md) tanpa
-  menulis ke eMMC.
-- `boot-x666-6.6-recovery.img` untuk [uji hardware](RECOVERY.md). Dibuat bila
-  `STOCK_TOUCH_FW` menunjuk ke `vendor/firmware/hdl_firmware.img` dari dump stock.
+| Nama | Image | Guna |
+|---|---|---|
+| `polos` | `boot-x666-6.6.img` | Tanpa KernelSU |
+| `probe` | `boot-x666-6.6-ksu-probe.img` | [Uji boot pertama](FLASH.md) |
+| `ram` | `boot-x666-6.6-ksu-ram.img` | [Boot Android](ANDROID.md) tanpa menulis ke eMMC |
+| `recovery` | `boot-x666-6.6-recovery.img` | [Uji hardware](RECOVERY.md). Perlu `STOCK_TOUCH_FW` yang menunjuk ke `vendor/firmware/hdl_firmware.img` dari dump stock |
+
+Kemas `ram` dan `recovery` lalu jalankan uji VM keduanya hanya bila TEE, eMMC, lapisan
+block, program init atau alat image itu sendiri berubah. Selain itu tulis
+**NOT RUN** di [status](STATUS.md#uji).
 
 ## Cara image bekerja
 

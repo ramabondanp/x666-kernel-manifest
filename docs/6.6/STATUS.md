@@ -40,11 +40,7 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `66600375c6efe447653247165d52e42b73756ef6482b420745d45505ccaec3d2` |
 | `boot-x666-6.6-ksu.img` | `76f4c9cab19e202b7531742c993b220f231d24992bf4eb23d0a18c082446ee36` |
-| `boot-x666-6.6-ksu-probe.img` | `aab1d53c91ea6b140bffd167c82564bc0a8deaa962ad5da592dab1d599f26c51` |
-| `boot-x666-6.6-ksu-ram.img` | `0cdf1b784f9ec17c05fde668c95e83b20b53521b4f6ff509d91db0eed0a4f533` |
-| `boot-x666-6.6-recovery.img` | `e56675ba6212ef5eab91adb2ee627f417d27a470862559941dd87f45ec82b433` |
 
 ## Uji
 

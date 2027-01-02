@@ -40,19 +40,28 @@ nolibc "$here/uji-kunci.c" "$out/uji-kunci"
 
 python3 -B "$here/select.py" "$LAB" "$out/dt/x666-merged.dtb" "$PROFILE/devices" "$out/modules"
 "$here/kernelsu.sh" "$LAB" "$out/ksu"
-"$here/ram/build.sh" "$LAB" "$out/ram"
 pack() {
     python3 -B "$here/pack.py" "$STOCK_BOOT" "$LAB/kernel/arch/arm64/boot/Image.gz" \
         "$out/dt/x666.dtb" "$out/init" "$out/modules/x666" "$out/boot-x666-$KVER$1.img" \
         --release "$release" "${@:2}"
 }
+ksu=(--kernelsu "$out/ksu/kernelsu.ko")
 jobs=()
-pack "" & jobs+=($!)
-pack -ksu --kernelsu "$out/ksu/kernelsu.ko" & jobs+=($!)
-pack -ksu-probe --kernelsu "$out/ksu/kernelsu.ko" --probe & jobs+=($!)
-pack -ksu-ram --kernelsu "$out/ksu/kernelsu.ko" --ram "$out/ram/x666_ram.ko" & jobs+=($!)
-# Uji hardware lewat recovery. Firmware sentuh diambil dari vendor stock.
-if [[ -n ${STOCK_TOUCH_FW:-} ]]; then
-    pack -recovery --recovery "$STOCK_TOUCH_FW" "$out/uji-gpu" "$out/uji-kunci" & jobs+=($!)
-fi
+for image in ${IMAGES:-ksu}; do
+    case $image in
+        ksu) args=(-ksu "${ksu[@]}") ;;
+        polos) args=("") ;;
+        probe) args=(-ksu-probe "${ksu[@]}" --probe) ;;
+        ram)
+            "$here/ram/build.sh" "$LAB" "$out/ram"
+            args=(-ksu-ram "${ksu[@]}" --ram "$out/ram/x666_ram.ko")
+            ;;
+        recovery) # Firmware sentuh diambil dari vendor stock.
+            [[ -f ${STOCK_TOUCH_FW:-} ]] || die "Image recovery memerlukan STOCK_TOUCH_FW"
+            args=(-recovery --recovery "$STOCK_TOUCH_FW" "$out/uji-gpu" "$out/uji-kunci")
+            ;;
+        *) die "Image tidak dikenal: $image" ;;
+    esac
+    pack "${args[@]}" & jobs+=($!)
+done
 for job in "${jobs[@]}"; do wait "$job"; done
