@@ -7,9 +7,9 @@ tombol, USB, adb, [GPU](#gpu) dan [kunci enkripsi](#kunci-enkripsi) terbukti
 bekerja di HP. **[Android berjalan penuh](#boot-android-keempat)** dengan tulisan
 langsung ke eMMC: layar, sentuh, Wi-Fi, suara, sinyal, sensor cahaya, persen baterai
 dan pola kunci bekerja, begitu juga getar, ketuk dua kali, kamera, foto, senter dan
-video TikTok. Gambar di layar tidak rusak lagi. Pada
-[uji terakhir](#boot-android-kedelapan) kernel panic saat merekam video.
-Perbaikannya belum diuji di HP.
+video TikTok. Kernel panic saat [merekam video](#boot-android-kedelapan), dan image
+perbaikan pertamanya [gagal boot](#boot-android-kesembilan). Perbaikan keduanya belum
+diuji di HP.
 Diperbarui 2 Januari 2027.
 
 ## Ringkasan
@@ -30,7 +30,7 @@ Diperbarui 2 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `08b8c8720053`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `d82135e1bcf9`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `1ec85a16fdaa` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -40,9 +40,12 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6-ksu.img` | `76f4c9cab19e202b7531742c993b220f231d24992bf4eb23d0a18c082446ee36` |
+| `boot-x666-6.6-ksu.img` | `c1e2d418f2a4d69f5b602df69a36052ba16376e5bc71e3b12c3e917ad9006d4e` |
 
 ## Uji
+
+Hasil image `-ksu-ram` dan `-recovery` berasal dari build 20270102-1518. Untuk pin
+sekarang **NOT RUN**, karena yang berubah hanya driver codec. KASAN 6.6 juga **NOT RUN**.
 
 | Uji | Kernel yang dipakai | Hasil |
 |---|---|---|
@@ -286,6 +289,25 @@ rusak lagi. Kernel panic saat merekam video.
 Uji VM codec kini merekam 60 gambar lewat `vpud` bawaan HP sampai ke GCE tiruan.
 Modul image lama mengirim ke-60 perintah tanpa daya, yang baru selalu dengan daya.
 Hardware encoder sendiri hanya bisa diuji di HP.
+
+### Boot Android kesembilan
+
+**Jangan pakai image `76f4c9cab19e` (20270102-1518).** Kernel panic saat modul
+dimuat, sebelum Android berjalan.
+
+| Masalah | Penyebab | Perbaikan |
+|---|---|---|
+| Kernel panic pada detik ke-2 | Mailbox GCE aman menunda probe sampai driver MTEE siap, dan VCU ikut menunggu. Driver codec mendaftarkan fungsinya ke VCU saat probe, sebelum VCU ada | Fungsi didaftarkan saat codec dibuka, sama seperti driver `mtk-vcodec` donor |
+
+```text
+[    2.196415][    T1] Unable to handle kernel paging request at virtual address 0000000000011a00
+[    2.237172][    T1] pc : [0xffffffd42a3e8b38] vcu_set_v4l2_callback+0x5c/0xc8 [mtk_vcu]
+[    2.237215][    T1] lr : [0xffffffd42a402678] mtk_vcodec_dec_probe+0x60/0x47c [mtk_vcodec_k419]
+```
+
+Uji VM codec tidak menangkapnya karena mailbox aman dibuang dari DTB uji, sehingga
+VCU selalu siap lebih dulu. Sekarang mailbox itu ditiru dan baru siap setelah semua
+modul dimuat. Dengan urutan itu image lama panic di alamat yang sama seperti di HP.
 
 ### Uji recovery pertama
 

@@ -8,8 +8,8 @@ common_tree=0ae2454270909f57dd8dec3c77b3507cab4a3043
 # Motorola kernel_device_modules-6.6 1561b421959f tanpa berkas uji Mali tertutup,
 # ditambah commit X666.
 device_url=https://github.com/ramabondanp/x666-kernel_device_modules-6.6
-device_commit=a635c1add13996a739ba9b14f1b371fc48c58728
-device_tree=95d01946ee9621b6e02b5c835ac545cb1c5350bd
+device_commit=d82135e1bcf91d3d762ee8805e081b52c1efba00
+device_tree=cf14e40ccdbbfa8b18c45bdd20b5a000fd3eef66
 # GPU Motorola c5a2c57e6dcd dan konektivitas OPPO fd665efc2233 ditambah commit X666.
 vendor_url=https://github.com/ramabondanp/x666-vendor_modules-6.6
 vendor_commit=1ec85a16fdaa95a3a35864b31256c114484320b5
