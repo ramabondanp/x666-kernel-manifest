@@ -35,6 +35,8 @@ nolibc "$TOOLS/vm/uji-ram.c" "$out/vm-ram"
 nolibc "$TOOLS/vm/uji-hal.c" "$out/vm-hal"
 nolibc "$TOOLS/vm/uji-codec.c" "$out/vm-codec" -isystem "$TOOLS/vm/codec"
 nolibc "$TOOLS/vm/uji-camera.c" "$out/vm-camera"
+nolibc "$TOOLS/vm/uji-baterai.c" "$out/vm-baterai"
+nolibc "$TOOLS/vm/uji-baterai.c" "$out/vm-baterai-tanpa" -DTANPA_DAEMON
 nolibc "$here/uji-gpu.c" "$out/uji-gpu"
 nolibc "$here/uji-kunci.c" "$out/uji-kunci"
 
