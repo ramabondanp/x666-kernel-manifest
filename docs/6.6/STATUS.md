@@ -6,9 +6,10 @@
 tombol, USB, adb, [GPU](#gpu) dan [kunci enkripsi](#kunci-enkripsi) terbukti
 bekerja di HP. **[Android berjalan penuh](#boot-android-keempat)** dengan tulisan
 langsung ke eMMC: layar, sentuh, Wi-Fi, suara, sinyal, sensor cahaya, persen baterai
-dan pola kunci bekerja, begitu juga getar, ketuk dua kali dan tampilan kamera.
-Pada [uji terakhir](#boot-android-ketujuh) foto dan video tidak tersimpan, senter
-mati dan TikTok membuat kernel panic. Perbaikannya belum diuji di HP.
+dan pola kunci bekerja, begitu juga getar, ketuk dua kali, kamera, foto, senter dan
+video TikTok. Gambar di layar tidak rusak lagi. Pada
+[uji terakhir](#boot-android-kedelapan) kernel panic saat merekam video.
+Perbaikannya belum diuji di HP.
 Diperbarui 2 Januari 2027.
 
 ## Ringkasan
@@ -21,7 +22,7 @@ Diperbarui 2 Januari 2027.
 | Audit | Semua simbol dan CRC modul cocok dengan kernel dan modul build yang sama |
 | DTB | Overlay stock dapat digabung |
 | Batas pengisian dan data baterai | Sama dengan stock, diperiksa pada setiap build |
-| Driver yang sudah diport | Panel, sentuh, sidik jari, flash, amplifier speaker, batas pengisian, codec video (decoder terbuka, decode belum diuji), `/dev/ion` untuk pustaka vendor, tiga sensor kamera, lensa dan driver ISP (gambar belum diuji) |
+| Driver yang sudah diport | Panel, sentuh, sidik jari, flash, amplifier speaker, batas pengisian, codec video (pemutaran bekerja di HP, perekaman belum), `/dev/ion` untuk pustaka vendor, tiga sensor kamera, lensa dan driver ISP (foto bekerja di HP) |
 | Driver yang belum diport | HVDCP, TC30 |
 
 ## Pin
@@ -39,11 +40,11 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `74ca1ee1ac70d02bf28cde30c8f6c1a4e45d19ac0e1e2d97fee00e0c33a0d70e` |
-| `boot-x666-6.6-ksu.img` | `a29573e5c07cd90cef8ab8a0c34ced5863bd76c7aab07293d611f5ff3fe17834` |
-| `boot-x666-6.6-ksu-probe.img` | `7943d0d1052b924baf1d9d4723897e7d162a569250ca54aef3ff5fb90c5e1829` |
-| `boot-x666-6.6-ksu-ram.img` | `468a8794e06340acadc35f3a70dc0093fe0c6113589febc913e35c9090f8a59f` |
-| `boot-x666-6.6-recovery.img` | `587d01bfb7378290028b103c298b8757955dbc1dfb2f272548873b672cd36670` |
+| `boot-x666-6.6.img` | `66600375c6efe447653247165d52e42b73756ef6482b420745d45505ccaec3d2` |
+| `boot-x666-6.6-ksu.img` | `76f4c9cab19e202b7531742c993b220f231d24992bf4eb23d0a18c082446ee36` |
+| `boot-x666-6.6-ksu-probe.img` | `aab1d53c91ea6b140bffd167c82564bc0a8deaa962ad5da592dab1d599f26c51` |
+| `boot-x666-6.6-ksu-ram.img` | `0cdf1b784f9ec17c05fde668c95e83b20b53521b4f6ff509d91db0eed0a4f533` |
+| `boot-x666-6.6-recovery.img` | `e56675ba6212ef5eab91adb2ee627f417d27a470862559941dd87f45ec82b433` |
 
 ## Uji
 
@@ -65,6 +66,7 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 | Uji tulis eMMC sebelum boot biasa: disk baik, tulisan yang hilang, `expdb` tidak ada dan tulisan salah tempat | Kernel HP dengan eMMC tiruan, tanpa dan dengan antrean perintah | Lulus. Android hanya jalan pada disk baik, dan isi disk kembali seperti semula |
 | Alokasi buffer grafis, paket sensor dan `/proc/cpuinfo` seperti pustaka vendor 4.19 | Kernel HP dan modul dari image | Lulus. Ukuran dan nomor di luar batas ditolak |
 | Daftar profil, level dan ukuran codec video, dengan daemon `vpud` bawaan HP. IOMMU dan larb tiruan | Kernel HP dan modul dari image | Lulus. `vpud` membuka decoder H.264 dan menerima header. Kernel bertahan bila `vpud` mati dengan decoder terbuka. Decode tidak diuji |
+| Merekam 60 gambar H.264 lewat `vpud` bawaan HP, dengan GCE tiruan | Kernel HP dan modul dari image | Lulus. Daya encoder selalu menyala selama perintah berjalan. Isi hasilnya tidak diuji |
 | `/dev/ion`: alokasi, berbagi fd, alamat untuk semua larb dan kedua inti CCU, sinkronisasi cache, permintaan yang salah dan kebocoran buffer. IOMMU tiruan dengan jendela alamat MT6833 | Kernel HP dan modul dari image | Lulus. Pemanggil 32-bit diuji lewat `vpud` bawaan HP |
 | Berbagi buffer `/dev/ion` antara dua label SELinux dengan aturan tiruan, dan empat kontrol encoder JPEG | Kernel HP dan modul dari image | Lulus. Encode tidak diuji |
 | Kamera: pencarian S5KJN1, GC08A3 dan GC6133 serta nyala dan mati, kalibrasi EEPROM, gerak lensa, semua node ISP yang dibuka HAL, memori program CCU, serta buffer yang dititipkan ke ISP. Sensor, EEPROM dan lensa tiruan hanya menjawab bila pin dan catunya benar | Kernel HP, modul dari image dan pin dari DTB HP | Lulus. Pengambilan gambar tidak diuji. Mesin MFB, RSC, DPE dan FDVT hanya sampai probe |
@@ -269,6 +271,25 @@ type=1400 audit(0.0:1541): avc:  denied  { use } for  comm="venc_srv" path="/dma
 Uji VM codec mengulang panic, penolakan SELinux dan kontrol JPEG yang hilang pada
 modul image lama, lalu lulus pada yang baru. Encode H.264 dan JPEG serta nyala
 senter memerlukan HP.
+
+### Boot Android kedelapan
+
+Foto tersimpan, senter menyala, video TikTok diputar dan gambar di layar tidak
+rusak lagi. Kernel panic saat merekam video.
+
+| Masalah | Penyebab | Perbaikan |
+|---|---|---|
+| Kernel panic saat merekam | VCU menyalakan daya dan clock encoder lewat fungsi yang harus didaftarkan driver codec. Hasil port dari 4.19 tidak mendaftarkannya, jadi GCE menulis ke encoder yang mati | Fungsi kedua driver codec didaftarkan saat probe |
+
+```text
+[   75.456762][    C0] [DEVAPC]: Violation - master: GCE_M access violation slave: VENCSYS
+[   75.456773][    C0] [DEVAPC]: Reason: power/clock is not enabled
+[   75.464536][    C0] kernel BUG at ../kernel_device_modules-6.6/drivers/soc/mediatek/devapc/devapc-mtk-multi-ao.c:1016!
+```
+
+Uji VM codec kini merekam 60 gambar lewat `vpud` bawaan HP sampai ke GCE tiruan.
+Modul image lama mengirim ke-60 perintah tanpa daya, yang baru selalu dengan daya.
+Hardware encoder sendiri hanya bisa diuji di HP.
 
 ### Uji recovery pertama
 
@@ -588,7 +609,7 @@ regulator dan firmware MCUPM tiruan. Mali tidak ada di VM. Di HP, program uji di
 - **Firmware lama.** SSPM, MCUPM, SPM dan SCP dibuat untuk kernel 4.19.
 - **Suspend.** Belum pernah terjadi di 6.6, karena SCP yang gagal menahan HP tetap
   bangun. HP bisa macet saat pertama kali tidur.
-- **Kamera.** Foto, rekaman video dan senter belum pernah berhasil di 6.6.
+- **Kamera.** Rekaman video belum pernah berhasil di 6.6.
 - **Layar.** 21 perintah DRM untuk PQ dan AAL tidak ada, jadi HAL warna
   mungkin gagal.
 - **Baterai.** Tiga opsi perkiraan penuaan baterai aktif di stock tetapi mati di
