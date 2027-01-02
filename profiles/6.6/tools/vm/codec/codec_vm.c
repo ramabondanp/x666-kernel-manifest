@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
- * IOMMU dan larb tiruan untuk uji codec di VM. Alamat tidak diterjemahkan.
+ * IOMMU dan larb tiruan untuk uji codec di VM. Tiap domain memakai rentang
+ * alamat MT6833. Pemetaan hanya dicatat karena VM tidak punya hardware yang
+ * memakainya.
  * Modul ini tidak pernah dikemas.
  */
 #include <linux/iommu.h>
@@ -10,12 +12,28 @@
 #include <linux/platform_device.h>
 #include <linux/pm_runtime.h>
 #include <linux/slab.h>
+#include <linux/xarray.h>
 
+#define ID_TO_DOMAIN(id) ((id) >> 16 & 0xf)
+
+/* layar, codec, MDP dan kamera, CCU0, CCU1 */
+static const struct { u64 base, size; } regions[] = {
+	{ 0, SZ_4G }, { SZ_4G, SZ_4G }, { SZ_4G * 2, SZ_4G },
+	{ 0x240000000, SZ_64M }, { 0x244000000, SZ_64M },
+};
+
+static DEFINE_XARRAY(pages);
 static struct iommu_device iommu;
+static struct iommu_group *groups[ARRAY_SIZE(regions)];
 static const struct iommu_ops ops;
 
 static int vm_attach(struct iommu_domain *domain, struct device *dev)
 {
+	unsigned int id = ID_TO_DOMAIN(dev_iommu_fwspec_get(dev)->ids[0]);
+
+	domain->geometry.aperture_start = regions[id].base;
+	domain->geometry.aperture_end = regions[id].base + regions[id].size - 1;
+	domain->geometry.force_aperture = true;
 	return 0;
 }
 
@@ -26,14 +44,52 @@ static void vm_free(struct iommu_domain *domain)
 
 static struct iommu_domain *vm_alloc(unsigned int type)
 {
-	if (type != IOMMU_DOMAIN_IDENTITY)
+	if (type != IOMMU_DOMAIN_DMA)
 		return NULL;
 	return kzalloc(sizeof(struct iommu_domain), GFP_KERNEL);
 }
 
-static int vm_type(struct device *dev)
+static int vm_map(struct iommu_domain *domain, unsigned long iova, phys_addr_t pa,
+		  size_t size, size_t count, int prot, gfp_t gfp, size_t *mapped)
 {
-	return IOMMU_DOMAIN_IDENTITY;
+	size_t done;
+
+	for (done = 0; done < size * count; done += PAGE_SIZE)
+		if (xa_err(xa_store(&pages, (iova + done) >> PAGE_SHIFT,
+				    xa_mk_value((pa + done) >> PAGE_SHIFT), gfp)))
+			break;
+	*mapped = done;
+	return done ? 0 : -ENOMEM;
+}
+
+static size_t vm_unmap(struct iommu_domain *domain, unsigned long iova, size_t size,
+		       size_t count, struct iommu_iotlb_gather *gather)
+{
+	size_t done;
+
+	for (done = 0; done < size * count; done += PAGE_SIZE)
+		xa_erase(&pages, (iova + done) >> PAGE_SHIFT);
+	return size * count;
+}
+
+static phys_addr_t vm_phys(struct iommu_domain *domain, dma_addr_t iova)
+{
+	void *page = xa_load(&pages, iova >> PAGE_SHIFT);
+
+	return page ? PFN_PHYS(xa_to_value(page)) + offset_in_page(iova) : 0;
+}
+
+static struct iommu_group *vm_group(struct device *dev)
+{
+	unsigned int id = ID_TO_DOMAIN(dev_iommu_fwspec_get(dev)->ids[0]);
+
+	if (id >= ARRAY_SIZE(regions))
+		return ERR_PTR(-EINVAL);
+	if (!groups[id])
+		groups[id] = iommu_group_alloc();
+	else
+		iommu_group_ref_get(groups[id]);
+	return groups[id];
 }
 
 static struct iommu_device *vm_probe_device(struct device *dev)
@@ -50,14 +106,16 @@ static int vm_xlate(struct device *dev, struct of_phandle_args *args)
 
 static const struct iommu_ops ops = {
 	.domain_alloc = vm_alloc,
-	.def_domain_type = vm_type,
 	.probe_device = vm_probe_device,
-	.device_group = generic_device_group,
+	.device_group = vm_group,
 	.of_xlate = vm_xlate,
 	.owner = THIS_MODULE,
 	.pgsize_bitmap = PAGE_SIZE,
 	.default_domain_ops = &(const struct iommu_domain_ops) {
 		.attach_dev = vm_attach,
+		.map_pages = vm_map,
+		.unmap_pages = vm_unmap,
+		.iova_to_phys = vm_phys,
 		.free = vm_free,
 	},
 };

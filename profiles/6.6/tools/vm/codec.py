@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Uji driver codec dan VCU dari image HP dengan daemon vpud bawaan HP.
 
-Node VCU, decoder dan encoder diambil dari DT gabungan. Larb dan IOMMU ditiru,
-register terbaca nol. Yang diuji adalah pesan antara kernel dan vpud serta
-daftar kemampuan yang dibaca HAL codec. Decode dan encode tidak diuji.
+Node VCU, decoder dan encoder diambil dari DT gabungan. Larb dan IOMMU ditiru
+dengan jendela alamat MT6833, register terbaca nol. Yang diuji adalah pesan
+antara kernel dan vpud serta daftar kemampuan yang dibaca HAL codec. Decode dan
+encode tidak diuji.
 Direktori root berisi berkas stock: system/bin/linker, system/lib, vendor/lib
 dan vendor/bin/vpud. Berkas itu tidak boleh masuk repo.
 """
@@ -24,14 +25,17 @@ IOMMU, GCE, LARB4, LARB7, VCORE = "0x2d", "0x37", "0x50", "0x51", "0x32"
 def nodes(dtb):
     text = subprocess.run(["dtc", "-q", "-I", "dtb", "-O", "dts", dtb], check=True,
                           stdout=subprocess.PIPE, text=True).stdout
-    found = []
+    soc, root = [], []
     for name in ("mtk_iommu_debug", "vcu@16000000", "vcu_iommu_venc", "vdec@16000000",
                  "venc@17000000", "opp-table-vdec", "opp-table-venc", "ion"):
         node = re.search(rf"^(\t+){re.escape(name)} \{{\n.*?^\1\}};\n", text, re.M | re.S)[0]
         node = re.sub(r"(clocks = )<[^>]*>", r"\1<0x7f01>", node)
         node = re.sub(r"interrupts = <\w+ (\w+) \w+ \w+>", r"interrupts = <0 \1 4>", node)
         # Mailbox GCE dan interconnect asli memerlukan hardware.
-        found.append(re.sub(r"^\t+(mboxes|interconnects|dma-ranges).*\n", "", node, flags=re.M))
+        node = re.sub(r"^\t+(mboxes|interconnects).*\n", "", node, flags=re.M)
+        (soc if node.startswith("\t\t") else root).append(node)
+    # Jendela DMA sebuah device ditentukan induknya.
+    bus = re.search(r"^\tsoc \{\n.*?^\t\t(dma-ranges = .*?;)", text, re.M | re.S)[1]
     return f"""
 / {{
 	clock-vm {{ compatible = "fixed-clock"; #clock-cells = <0>;
@@ -45,7 +49,14 @@ def nodes(dtb):
 		vgpu {{ regulator-min-microvolt = <400000>; regulator-max-microvolt = <1293750>;
 			phandle = <{VCORE}>; }};
 	}};
-{''.join(found)}}};
+	soc-vm {{
+		compatible = "simple-bus";
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+		{bus}
+{''.join(soc)}	}};
+{''.join(root)}}};
 """
 
 
