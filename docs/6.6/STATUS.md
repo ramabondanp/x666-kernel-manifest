@@ -6,8 +6,9 @@
 tombol, USB, adb, [GPU](#gpu) dan [kunci enkripsi](#kunci-enkripsi) terbukti
 bekerja di HP. **[Android berjalan penuh](#boot-android-keempat)** dengan tulisan
 langsung ke eMMC: layar, sentuh, Wi-Fi, suara, sinyal, sensor cahaya, persen baterai
-dan pola kunci bekerja. Kamera belum diport. Getar, ketuk dua kali dan pemutaran
-video bermasalah pada uji terakhir. Perbaikan getar dan video belum diuji di HP.
+dan pola kunci bekerja, begitu juga getar. Ketuk dua kali belum bekerja. HP
+[crash saat memutar video](#boot-android-kelima) pada uji terakhir. Perbaikannya
+dan driver kamera belum diuji di HP.
 Diperbarui 2 Januari 2027.
 
 ## Ringkasan
@@ -15,20 +16,20 @@ Diperbarui 2 Januari 2027.
 | Bagian | Hasil |
 |---|---|
 | Kernel | 6.6.118, terbangun dengan CFI dan tanpa LTO, sama seperti config GKI |
-| Modul | 484 terbangun, 271 dikemas |
-| Ukuran `boot` | Tersisa 6,2 MB dari 41,9 MB. Varian KernelSU tersisa 6,1 MB |
+| Modul | 484 terbangun, 282 dikemas |
+| Ukuran `boot` | Tersisa 6,0 MB dari 41,9 MB. Varian KernelSU tersisa 5,9 MB |
 | Audit | Semua simbol dan CRC modul cocok dengan kernel dan modul build yang sama |
 | DTB | Overlay stock dapat digabung |
 | Batas pengisian dan data baterai | Sama dengan stock, diperiksa pada setiap build |
-| Driver yang sudah diport | Panel, sentuh, sidik jari, flash, amplifier speaker, batas pengisian, codec video (decoder terbuka, decode belum diuji), `/dev/ion` untuk pustaka vendor |
-| Driver yang belum diport | Kamera dan lensa, HVDCP, TC30 |
+| Driver yang sudah diport | Panel, sentuh, sidik jari, flash, amplifier speaker, batas pengisian, codec video (decoder terbuka, decode belum diuji), `/dev/ion` untuk pustaka vendor, tiga sensor kamera, lensa dan driver ISP (gambar belum diuji) |
+| Driver yang belum diport | HVDCP, TC30 |
 
 ## Pin
 
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `b3664294a9ca`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `cf69b45e4be5`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `1ec85a16fdaa` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -38,17 +39,17 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `935d7adc61277407421c2a589c21459c79c106524d7a22de40612735ba22f660` |
-| `boot-x666-6.6-ksu.img` | `d22727a1425a88db91e03358ac93283e41b0a920206362873c5296c9e8eb525d` |
-| `boot-x666-6.6-ksu-probe.img` | `7ecbb0538997f0fab95904b414d7a72cce42c9edd64259f851c09e70db961117` |
-| `boot-x666-6.6-ksu-ram.img` | `8b42bbbba756840d79ac9c6ccbc211ef775facb4d681b7c7de4e1def2cfafc9d` |
-| `boot-x666-6.6-recovery.img` | `a6d4036d0c843cdf9e92f0879c22127e7b8459e20ae1c85c03b959a32ca3428d` |
+| `boot-x666-6.6.img` | `9db8d335c83055ad5d29e802589acf178582336ce769089500d5ff7353c368b0` |
+| `boot-x666-6.6-ksu.img` | `c0f3f3cfe2733e33a942bd969932f77e44046ccb4beba56f18882c37e94cf938` |
+| `boot-x666-6.6-ksu-probe.img` | `2b49eb81c19cd3998b30154631f055af0b50f04b9ad7e00b5d41356706fa3193` |
+| `boot-x666-6.6-ksu-ram.img` | `4e2fba834a5350edd178c34fd4e29074f2cfc2a2c6e57ef211c91f26d297f78d` |
+| `boot-x666-6.6-recovery.img` | `a181a8b1f558a38ecc1225236daf84406f26ce91520b8bf3a32ba6a2e0c779ae` |
 
 ## Uji
 
 | Uji | Kernel yang dipakai | Hasil |
 |---|---|---|
-| Memuat 271 modul | Kernel HP | 264 termuat tanpa peringatan. Tujuh [butuh hardware](#modul-yang-gagal-di-vm) |
+| Memuat 282 modul | Kernel HP | 273 termuat tanpa peringatan. Sembilan [butuh hardware](#modul-yang-gagal-di-vm) |
 | Boot dengan alamat muat bootloader X666 | Kernel HP | Lulus |
 | Image uji boot: menunggu, mencatat status, crash, lalu meminta fastboot di boot berikutnya | Kernel HP | Lulus |
 | Image uji boot dengan satu modul yang sengaja macet | Kernel HP | Lulus, dilewati pada boot berikutnya |
@@ -64,7 +65,8 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 | Uji tulis eMMC sebelum boot biasa: disk baik, tulisan yang hilang, `expdb` tidak ada dan tulisan salah tempat | Kernel HP dengan eMMC tiruan, tanpa dan dengan antrean perintah | Lulus. Android hanya jalan pada disk baik, dan isi disk kembali seperti semula |
 | Alokasi buffer grafis, paket sensor dan `/proc/cpuinfo` seperti pustaka vendor 4.19 | Kernel HP dan modul dari image | Lulus. Ukuran dan nomor di luar batas ditolak |
 | Daftar profil, level dan ukuran codec video, dengan daemon `vpud` bawaan HP. IOMMU dan larb tiruan | Kernel HP dan modul dari image | Lulus. `vpud` membuka decoder H.264 dan menerima header. Decode tidak diuji |
-| `/dev/ion`: alokasi, berbagi fd, alamat untuk semua larb, sinkronisasi cache, permintaan yang salah dan kebocoran buffer. IOMMU tiruan | Kernel HP dan modul dari image | Lulus. Pemanggil 32-bit diuji lewat `vpud` bawaan HP |
+| `/dev/ion`: alokasi, berbagi fd, alamat untuk semua larb, sinkronisasi cache, permintaan yang salah dan kebocoran buffer. IOMMU tiruan dengan jendela alamat MT6833 | Kernel HP dan modul dari image | Lulus. Pemanggil 32-bit diuji lewat `vpud` bawaan HP |
+| Kamera: pencarian S5KJN1, GC08A3 dan GC6133 serta nyala dan mati, kalibrasi EEPROM, gerak lensa, dan semua node ISP yang dibuka HAL. Sensor, EEPROM dan lensa tiruan hanya menjawab bila pin dan catunya benar | Kernel HP, modul dari image dan pin dari DTB HP | Lulus. Pengambilan gambar tidak diuji. Mesin MFB, RSC, DPE dan FDVT hanya sampai probe |
 | Perintah lapisan, modifier dan blending composer 4.19 | Kode driver dijalankan di komputer | Lulus. Layar sendiri tidak ikut diuji |
 | Aturan perintah eMMC dan RPMB | Dijalankan di komputer | Satu-satunya perintah tulis yang lolos adalah permintaan baca RPMB |
 | Penyerahan idle ke MCUPM, dengan firmware tiruan di RAM | Kernel HP | Lulus. Satu peringatan `spm_cond_init` muncul karena node tiruan tidak punya `constraints`, yang ada di DTB HP |
@@ -202,6 +204,26 @@ video, composer bawaan HP berhenti dan membawa serta SurfaceFlinger dan
 | Log kernel hanya memuat beberapa detik terakhir | Satu underflow saat boot menyalakan log rinci layar untuk seterusnya. Ini juga membuang waktu CPU | Underflow tidak lagi mengubah tingkat log |
 | Ketuk dua kali tidak menyalakan layar | **Belum diketahui.** Driver sentuh dan panel berperilaku sama dengan stock di komputer, dan peta tombol Android sudah benar. Layar mati tidak terekam di log | Gesture yang masuk saat HP tidur kini menunggu SPI siap. Setelan dan gesture dicatat di log |
 | Kamera mati | Sensor S5KJN1, GC08A3 dan GC6133 serta lensa AW8601W belum diport ke 6.6 | — |
+
+### Boot Android kelima
+
+Getar bekerja. HP crash begitu TikTok memutar video. Kamera belum ada di image itu.
+
+| Masalah | Penyebab | Perbaikan |
+|---|---|---|
+| Crash saat memutar video | Node `ion` berada di luar bus `soc`, jadi jendela DMA-nya hanya 4 GB. Alamat codec mulai dari 4 GB dan MDP dari 8 GB. IOMMU gagal dipasang untuk keduanya dan alamatnya dikira alamat RAM | Node memakai jendela bus `soc`. `/dev/ion` tidak dibuat bila IOMMU gagal dipasang |
+| Uji VM sebelumnya meloloskannya | IOMMU tiruan tidak menerjemahkan alamat dan tidak punya batas | IOMMU tiruan kini memakai jendela MT6833. Crash yang sama terulang sebelum perbaikan |
+| Kamera mati | Driver belum diport | Driver sensor, lensa dan kalibrasi dari 4.19, serta driver ISP 6.6 |
+
+```text
+[   65.753133][ T2035] Unable to handle kernel paging request at virtual address ffffff81bfa00000
+[   65.777164][ T2035]  dma_direct_sync_sg_for_device+0xd8/0x118
+[   65.777244][ T2035]  ion_handle_map+0x104/0x198 [mtk_ion 14c4bcdf199c513f9151e11c5101649e66821b77]
+```
+
+Uji VM kamera menemukan empat masalah sebelum image dikirim: init DIP crash karena
+dimuat sebelum MDP, init CCU memakai perangkat sebelum probe, EEPROM menolak nama
+node X666, dan catu I/O sensor menunjuk regulator kosong.
 
 ### Uji recovery pertama
 
@@ -466,6 +488,7 @@ Image uji kini [melanjutkan sendiri](FLASH.md#bila-kernel-crash) setelah crash.
 
 `scp`, `ccci_fsm_scp`, `nanohub`, `mtk-vow`, `mtk-scp-vow`, `mt6833_dcm` dan
 `mtk_perf_common` memerlukan register atau firmware yang tidak ada di QEMU.
+`cam_qos` dan `camera_isp` mencari node kamera. Keduanya termuat di uji kamera.
 
 ## Bug yang ditemukan tanpa HP
 

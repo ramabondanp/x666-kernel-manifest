@@ -182,6 +182,15 @@ python3 "$P/tools/vm/codec.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/init
     stock --log codec.log
 ```
 
+Driver kamera diuji dengan sensor, EEPROM dan lensa tiruan. Pin dan catu dayanya
+dibaca dari DTB HP, jadi urutan nyala yang salah membuat sensor tidak terdeteksi:
+
+```bash
+python3 "$P/tools/vm/camera.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/init \
+    $O/image/vm-camera $O/image/modules/x666 $O/image/dt/x666-merged.dtb $O/fake \
+    --log camera.log
+```
+
 Penerjemah perintah layar diuji di komputer oleh `verify/lapisan.py`. Tahap `audit`
 sudah menjalankannya.
 
