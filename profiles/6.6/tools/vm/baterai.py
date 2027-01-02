@@ -105,7 +105,8 @@ def main():
         "persen tetap setelah daemon dijalankan ulang": abs(again[-1] - first[-1]) <= 15 and again[-1] > 0,
         "persen naik saat diisi": charge[-1] > min(charge) > 0,
         "data tersimpan": "uji-baterai: berkas old_fg_data" in text,
-        "daemon tetap hidup": text.count("uji-baterai: daemon hidup") == 2,
+        # Baris kernel bisa menyela kalimat di konsol yang sama.
+        "daemon tetap hidup": "MATI" not in text and text.count("hidup") == 2,
         "uji selesai": "uji-baterai: selesai" in text and "uji-baterai: SALAH" not in text,
     }
     for name, good in wants.items():
