@@ -28,7 +28,7 @@ Diperbarui 2 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `e51630fdf4ca`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `9499bdd297f0`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `1ec85a16fdaa` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -38,14 +38,14 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6-ksu.img` (20270102-1646) | `a689ed8674f42dfd7844eefdf3640698b15ebf294ca2c367b08a541ab8d1eb50` |
+| `boot-x666-6.6-ksu.img` (20270102-1701) | `fea6c507d4ecd5a5a07b75e8c8ceb87750a1da5fcbcb211d225bc14bf122c792` |
 
 ## Uji
 
 Hasil image `-ksu-ram` dan `-recovery` berasal dari build 20270102-1518. Untuk pin
 sekarang **NOT RUN**, karena yang berubah sejak itu hanya driver codec, charger,
-penghitung baterai dan satu node layar di DTB. Untuk pin sekarang KASAN hanya
-dijalankan pada penghitung baterai.
+penghitung baterai, pengiriman firmware sentuh dan satu node layar di DTB. Untuk pin
+sekarang KASAN hanya dijalankan pada penghitung baterai dan pengiriman itu.
 
 | Uji | Kernel yang dipakai | Hasil |
 |---|---|---|
@@ -661,6 +661,27 @@ Image uji kini [melanjutkan sendiri](FLASH.md#bila-kernel-crash) setelah crash.
 `scp`, `ccci_fsm_scp`, `nanohub`, `mtk-vow`, `mtk-scp-vow`, `mt6833_dcm` dan
 `mtk_perf_common` memerlukan register atau firmware yang tidak ada di QEMU.
 `cam_qos` dan `camera_isp` mencari node kamera. Keduanya termuat di uji kamera.
+
+### Sentuh mati setelah bangun tidur
+
+Di image `4d8e85a99e50` (20270102-1606) sentuh tiba-tiba mati setelah HP bangun
+tidur. Log pengguna:
+
+```
+16:55:46.658 zeroflash_do_romboot_firmware_download info: Prepare ROMBOOT firmware download
+16:55:46.710 spi_master spi4: noqueue transfer failed
+16:55:46.710 ovt_tcm_spi_write error: (line 554) Failed to complete SPI transfer, error = -12
+16:55:52.130 ovt_tcm_resume error: (line 2973) Failed to wait for completion of host download
+```
+
+Firmware sentuh dikirim ulang setiap kali layar menyala. Driver SPI 6.6 meminta
+buffer terima pada setiap pengiriman, tidak seperti 4.19, jadi kernel mencari
+157 KB memori berurutan setiap kali. Saat RAM penuh permintaan itu gagal. Driver
+sentuh kini menyimpan buffer dari pengiriman pertama.
+
+[`sentuh.py`](../../profiles/6.6/tools/vm/sentuh.py) menjalankan kode pengiriman yang asli
+setelah semua memori berurutan habis. Kode lama gagal dengan galat yang sama, kode
+baru lulus, juga dengan KASAN. Belum dicoba di HP.
 
 ## Bug yang ditemukan tanpa HP
 

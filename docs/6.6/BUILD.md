@@ -217,6 +217,13 @@ python3 "$P/tools/vm/baterai.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/in
 Pakai `$O/image/vm-baterai-tanpa` dengan `--tanpa-daemon` untuk menguji kernel tanpa
 layanan itu.
 
+Pengiriman firmware sentuh diuji saat memori berurutan habis:
+
+```bash
+python3 "$P/tools/vm/sentuh.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/init \
+    $O/image/vm-end $O/fake --log sentuh.log
+```
+
 Penerjemah perintah layar diuji di komputer oleh `verify/lapisan.py`. Tahap `audit`
 sudah menjalankannya.
 
