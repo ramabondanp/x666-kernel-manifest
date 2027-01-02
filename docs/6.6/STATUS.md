@@ -14,7 +14,7 @@ Diperbarui 2 Januari 2027.
 | Bagian | Hasil |
 |---|---|
 | Kernel | 6.6.118, terbangun dengan CFI dan tanpa LTO, sama seperti config GKI |
-| Modul | 484 terbangun, 269 dikemas |
+| Modul | 484 terbangun, 270 dikemas |
 | Ukuran `boot` | Tersisa 6,2 MB dari 41,9 MB. Varian KernelSU tersisa 6,1 MB |
 | Audit | Semua simbol dan CRC modul cocok dengan kernel dan modul build yang sama |
 | DTB | Overlay stock dapat digabung |
@@ -27,7 +27,7 @@ Diperbarui 2 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `b3ef4084c937`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `6d6bbb86e08e`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `6a6b909151f5` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -37,16 +37,16 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `552bd6fcb40ba1cd16d64e35a5b3febfc22fe1f1fcc32e2b7835ae10d4a37923` |
-| `boot-x666-6.6-ksu.img` | `89c10868eb0bbcc92f2f8b80526541bd78aa64a778b71f4d68f0fa2f5ef32aa9` |
-| `boot-x666-6.6-ksu-probe.img` | `844cb6fdefa306e6ad8a960fbb0057d7fd56aad182623da0499a65076a0664ec` |
-| `boot-x666-6.6-recovery.img` | `6dfaac39e996437de4b8cb92c8971c1008b845eee5f3b98a39e81b673501c4c9` |
+| `boot-x666-6.6.img` | `e7db7dc48eb6f08e1bffa14b02eb87e3f942033e11d24ad6858c7b025701bddd` |
+| `boot-x666-6.6-ksu.img` | `45e4f71735548fee68cdaf534aec370080ffe1d1f8f9b28b362d34a3dfbf3423` |
+| `boot-x666-6.6-ksu-probe.img` | `44d083ea41f150702a9dd7e554327f82a76dd28f4156018a2819d2d02f8c2c80` |
+| `boot-x666-6.6-recovery.img` | `89107f7cbe6e1e83bb0f72f0b00ae595d317eb8c44a272fc1c90f118b3f91470` |
 
 ## Uji
 
 | Uji | Kernel yang dipakai | Hasil |
 |---|---|---|
-| Memuat 269 modul | Kernel HP | 262 termuat tanpa peringatan. Tujuh [butuh hardware](#modul-yang-gagal-di-vm) |
+| Memuat 270 modul | Kernel HP | 263 termuat tanpa peringatan. Tujuh [butuh hardware](#modul-yang-gagal-di-vm) |
 | Boot dengan alamat muat bootloader X666 | Kernel HP | Lulus |
 | Image uji boot: menunggu, mencatat status, crash, lalu meminta fastboot di boot berikutnya | Kernel HP | Lulus |
 | Image uji boot dengan satu modul yang sengaja macet | Kernel HP | Lulus, dilewati pada boot berikutnya |
@@ -79,6 +79,7 @@ suhu dan pemakaian daya.
 | Image `-recovery` | Hasil | Penyebab |
 |---|---|---|
 | `4ffc9fdd5877` | Menu tampil, tombol daya bekerja. Volume terbalik dan terasa lambat. adb tidak terbaca dan log tidak tersimpan | [Uraian](#uji-recovery-pertama) |
+| `6dfaac39e996` | Log tersimpan lewat menu dan volume mengirim kode yang benar. adb tetap tidak terbaca | [Uraian](#uji-recovery-kedua) |
 
 | Image `-probe` | Hasil | Penyebab |
 |---|---|---|
@@ -102,6 +103,31 @@ suhu dan pemakaian daya.
 | Tombol terasa lambat | Belum diketahui, perlu log | — |
 
 Menu recovery digambar oleh kernel 6.6, jadi jalur layar terbukti bekerja.
+
+### Uji recovery kedua
+
+| Masalah | Penyebab | Perbaikan |
+|---|---|---|
+| adb tidak terbaca | `tcpci_late_sync` tidak dikemas karena tidak punya node DTB. Tanpa modul itu interupsi Type-C tidak pernah dinyalakan, sehingga kabel dan jenis charger tidak terdeteksi | Modul dikemas dan dimuat di akhir |
+| Menu lambat | Keluar dari idle, driver menulis ulang porch ke bridge MT6382 walaupun tidak berubah. Penulisan itu menunggu DSI berhenti, yang tidak terjadi di mode video, sampai batas 1 detik | Penulisan dilewati bila panel tidak punya porch hemat daya |
+| Log hanya memuat 12 detik terakhir | Satu underflow menyalakan log rinci layar tanpa batas | Log rinci dimatikan selama uji, pesan USB masuk ringkasan |
+
+```text
+[   59.710408] mt6360_pmu_chg mt6360-chg.2.auto: mt6360_pmu_pwr_rdy_evt_handler: pwr_rdy = 1
+[   58.558790] [DISP]<0>(0)[cmdq][err] timeout for thread:0x00000000296a6bb2 idx:0 usage:2
+[   58.559240] [DISP][E]mtk_crtc_cmdq_timeout_cb cmdq timeout, crtc id:0
+```
+
+Penyebab adb dibuktikan dari kode dan isi image. Hasil perbaikannya belum diuji
+di HP.
+
+Sebuah Redmi MT6833 dengan kernel 6.6.118 dari pabrik dipakai sebagai pembanding.
+`modules.load` dan `modules.load.recovery` di `vendor_boot`-nya sama-sama memuat
+`tcpci_late_sync` sesudah `rt_pd_manager`, dan node Type-C-nya memakai GPIO
+interupsi yang sama. Modul lain yang hanya ada di Redmi belum dibutuhkan: driver
+khusus perangkat itu, alat diagnosis, driver tanpa node di DTB X666, dan
+`cmdq-bdg-mailbox` yang tidak dipanggil driver layar. Tidak ada
+berkas dari firmware itu yang dipakai atau disimpan di repo.
 
 ### Layar macet saat serah terima
 
