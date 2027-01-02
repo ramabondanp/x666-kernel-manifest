@@ -87,7 +87,7 @@ Hash image berubah di setiap build dari nol. Kunci tanda tangan modul dibuat
 baru dan driver Wi-Fi menyimpan waktu build.
 
 **NOT RUN:** penahan tulisan dengan driver eMMC MediaTek, KASAN untuk
-6.6, decode dan encode video, penskalaan gambar MDP, rotasi dan sensor dekat, pengisian PD di HP, pengisian sampai penuh, OTG, suspend dan pemakaian daya.
+6.6, decode dan encode video, penskalaan gambar MDP, rotasi dan sensor dekat, arus PD di bawah 80 persen, pengisian sampai penuh, OTG, suspend dan pemakaian daya.
 
 ## Uji di HP
 
@@ -343,7 +343,20 @@ mtk_charger_probe: No pd_adapter found
 
 Dua yang pertama terlihat di log HP. Sisanya ditemukan di kode dan di VM. Uji
 [`typec.py`](../../profiles/6.6/tools/vm/typec.py) gagal pada modul lama dan lulus
-pada modul baru. Perbaikan ini belum diuji di HP.
+pada modul baru.
+
+**Terbukti di HP** dengan image `4d8e85a99e50` (20270102-1606). Android membedakan
+charger (`chg=a`) dari komputer (`chg=u`), dan kontrak PD 5 V terbentuk:
+
+```
+healthd: battery l=90 v=4399 t=38.0 h=2 st=2 c=559600 fc=2946000 cc=1 chg=a
+TCPC-PE:SelectCap1, rdo:0x130320c8
+TCPC-PE:pd_state=8
+pd_adapter pd_adapter: pd_tcp_notifier_call: sink vbus mv:5000, ma:2000, type:132
+Vbat=4402 vbats=4382 vbus:4637 ibus:1722 I=696 T=38 uisoc:90 type:std>std idx:0 ta_stat:0
+```
+
+Arus PD sampai 3 A belum teruji karena baterai masih 90 persen.
 
 Seperti di stock, PD hanya dipakai di bawah 80 persen. Di atas itu charger yang sama
 dipakai dengan batas charger biasa.
