@@ -59,7 +59,8 @@ yang masukannya tidak berubah dipakai ulang.
 Hasilnya ada di `out-6.6/image`:
 
 - `boot-x666-6.6.img` tanpa KernelSU.
-- `boot-x666-6.6-ksu.img` dengan KernelSU sebagai modul.
+- `boot-x666-6.6-ksu.img` dengan KernelSU sebagai modul, untuk
+  [boot biasa](ANDROID.md#tahap-2-boot-biasa).
 - `boot-x666-6.6-ksu-probe.img` untuk [uji boot pertama](FLASH.md).
 - `boot-x666-6.6-ksu-ram.img` untuk [boot Android pertama](ANDROID.md) tanpa
   menulis ke eMMC.
@@ -72,6 +73,8 @@ Di ramdisk stock, `/init` hanya tautan ke `/system/bin/init`. Penggantinya
 memuat modul secara berurutan, mencatat yang gagal di log kernel, lalu
 menjalankan init stock itu.
 Di varian `-ksu`, KernelSU dimuat paling akhir.
+Dua varian pertama menguji tulisan eMMC sebelum menjalankan Android. Lepas
+pemeriksaan itu setelah driver eMMC terbukti lewat pemakaian harian.
 
 Modul dipilih dari kebutuhan DTB. Tambahan dan pengecualiannya ada di
 [`modules.add`](../../profiles/6.6/devices/modules.add) dan
@@ -125,9 +128,16 @@ python3 "$P/tools/vm/ram.py" $O/image/boot-x666-6.6-ksu-ram.img $O/vm-modules \
     $O/image/vm-ram waktu --log ram.log
 ```
 
-Ulangi dengan driver dari `HSQ=y "$P/tools/vm/modules.sh" $O/lab $O/vm-hsq` supaya
-eMMC tiruan memakai antrean perintah seperti di HP. Aturan penjaganya diuji di
-komputer:
+Uji tulis eMMC pada boot biasa punya kasus `baik`, `hilang` dan `tanpa-expdb`:
+
+```bash
+python3 "$P/tools/vm/tulis.py" $O/image/boot-x666-6.6-ksu.img $O/vm-modules \
+    $O/image/vm-end baik --log tulis.log
+```
+
+Ulangi `ram.py` dan `tulis.py` dengan driver dari
+`HSQ=y "$P/tools/vm/modules.sh" $O/lab $O/vm-hsq` supaya eMMC tiruan memakai antrean
+perintah seperti di HP. Aturan penjaga RAM diuji di komputer:
 
 ```bash
 gcc -Wall -o $O/guard "$P/tools/image/ram/guard_test.c" && $O/guard

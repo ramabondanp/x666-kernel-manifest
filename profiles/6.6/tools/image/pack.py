@@ -103,7 +103,9 @@ def main():
     stock = gzip.decompress(boot.parts[RAMDISK])
     extra = newc([("init", 0o100755, args.init.read_bytes()), ("x666", 0o40755, b""),
                   *((f"x666/{x.name}", 0o100644, x.read_bytes()) for x in files),
-                  *([("x666/probe", 0o100644, probe)] if args.probe or args.recovery or args.ram else []),
+                  # Tanpa mode uji, Android menulis ke eMMC setelah /init menguji drivernya.
+                  ("x666/probe" if args.probe or args.recovery or args.ram else "x666/tulis",
+                   0o100644, probe),
                   *([("x666/ram", 0o100644, str(RAM_SECONDS).encode())] if args.ram else []),
                   *(recovery.entries(stock, *(x.read_bytes() for x in args.recovery)) if args.recovery
                     else [])])

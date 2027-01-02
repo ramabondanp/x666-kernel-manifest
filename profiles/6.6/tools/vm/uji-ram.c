@@ -8,12 +8,10 @@
 #define main uji_kunci_main
 #include "../image/uji-kunci.c"
 #undef main
+#include "../image/acak.h"
 #include <linux/mmc/ioctl.h>
 #include <linux/reboot.h>
 
-#define REGION (4 << 20)
-#define PROCS 4
-#define OPS 400
 #define KMSG "/dev/kmsg"
 
 static void note(const char *what, long value)
@@ -24,15 +22,6 @@ static void note(const char *what, long value)
 	join(line, sizeof(line), "<4>x666-uji: ", what, " ", ltoa(value), "\n", NULL);
 	write(fd, line, strlen(line));
 	close(fd);
-}
-
-static u32 seed;
-
-static u32 rnd(void)
-{
-	seed ^= seed << 13;
-	seed ^= seed >> 17;
-	return seed ^= seed << 5;
 }
 
 static int write_at(int fd, const void *data, size_t size, u64 at)
@@ -74,62 +63,6 @@ static int make_node(const char *name, char *path, size_t size, u64 *start)
 		return mknod(path, S_IFBLK | 0600, major << 8 | minor);
 	}
 	return -1;
-}
-
-/* Operasi acak di satu daerah. Setiap bacaan harus sama dengan salinannya. */
-static int churn(const char *path, int number)
-{
-	u8 *model = alloc(REGION), *buffer = alloc(256 << 10);
-	u64 base = (u64)number * REGION, range[2];
-	int fd = open(path, O_RDWR | O_DIRECT), i;
-
-	seed = 0x1234567 + number * 7919;
-	if (fd < 0 || read_at(fd, model, REGION, base))
-		return 1;
-	for (i = 0; i < OPS; i++) {
-		u32 kind = rnd() % 10, size = (rnd() % (rnd() % 4 ? 32 : 512) + 1) * 512;
-		u32 at = rnd() % ((REGION - size) / 512) * 512, j;
-
-		if (!kind) {
-			/* Isi setelah discard tidak dijanjikan, jadi langsung ditulis lagi. */
-			range[0] = base + at;
-			range[1] = size;
-			if (ioctl(fd, BLKDISCARD, range))
-				return 2;
-		}
-		if (kind < 5) {
-			for (j = 0; j < size; j += 4)
-				*(u32 *)(buffer + j) = rnd();
-			if (write_at(fd, buffer, size, base + at))
-				return 3;
-			memcpy(model + at, buffer, size);
-		} else {
-			if (read_at(fd, buffer, size, base + at))
-				return 4;
-			if (memcmp(buffer, model + at, size))
-				return 5;
-		}
-	}
-	for (i = 0; i < REGION; i += 256 << 10)
-		if (read_at(fd, buffer, 256 << 10, base + i) ||
-		    memcmp(buffer, model + i, 256 << 10))
-			return 6;
-	return 0;
-}
-
-static int churn_all(const char *path)
-{
-	int i, status, bad = 0;
-
-	for (i = 0; i < PROCS; i++)
-		if (!fork())
-			exit(churn(path, i));
-	for (i = 0; i < PROCS; i++) {
-		wait(&status);
-		if (status)
-			bad = status;
-	}
-	return bad;
 }
 
 /* Kirim satu perintah mentah lewat ioctl eMMC. Hasil: 0 bila diterima. */
@@ -176,14 +109,14 @@ static int file_test(const char *dir, int verify)
 
 		itoa_r(i, number);
 		join(path, sizeof(path), dir, "/f", number, NULL);
-		seed = i + 99;
+		churn_seed = i + 99;
 		fd = open(path, verify ? O_RDONLY : O_RDWR | O_CREAT, 0600);
 		if (fd < 0)
 			return 1;
 		if (verify && read_at(fd, data, 64 << 10, 0))
 			return 2;
 		for (j = 0; j < 64 << 10; j += 4) {
-			u32 value = rnd();
+			u32 value = churn_random();
 
 			if (verify && *(u32 *)(data + j) != value)
 				return 3;
@@ -273,7 +206,8 @@ int main(void)
 	if (load("/x666", "uji", &mode) <= 0)
 		mode = (u8 *)"";
 	note("mulai", 0);
-	note("acak", make_node("super", path, sizeof(path), &start) ?: churn_all(path));
+	note("acak", make_node("super", path, sizeof(path), &start) ?:
+	     churn_all(open(path, O_RDWR | O_DIRECT), 0, 400));
 	note("tembus", leak(start));
 	note("f2fs", make_node("userdata", path, sizeof(path), NULL) ?: encrypted(path));
 	note("batas", make_node("tranfs", path, sizeof(path), NULL) ?: overflow(path));

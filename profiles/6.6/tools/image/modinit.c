@@ -37,10 +37,16 @@
  * RAM oleh x666_ram.ko. Pengalihan itu diuji dulu dengan satu blok. Bila salah
  * satu pengaman gagal, Android tidak dijalankan. Modul itu yang menyimpan log
  * dan mengakhiri uji setelah waktu di /x666/ram habis.
+ *
+ * Bila /x666/tulis ada, Android dijalankan dengan tulisan langsung ke eMMC.
+ * Sebelumnya driver eMMC diuji di daerah kosong expdb. Bila ada bacaan yang
+ * salah, Android tidak dijalankan dan HP berakhir di fastboot.
  */
 #include <linux/elf.h>
 #include <linux/fs.h>
 #include <linux/reboot.h>
+
+#include "acak.h"
 
 #define MNT_DETACH 2
 
@@ -749,13 +755,13 @@ static void probe(void)
 }
 
 /* Setelah crash, LK meminta boot Android lagi. Uji yang selesai tidak diulang. */
-static int finished(void)
+static int finished(const char *id)
 {
 	char done[64] = MARK " ";
 
 	mount("sysfs", "/sys", "sysfs", 0, 0);
 	mount("pstore", PSTORE, "pstore", 0, 0);
-	slurp(DIR "probe", probe_id, sizeof(probe_id));
+	slurp(id, probe_id, sizeof(probe_id));
 	strlcat(done, probe_id, sizeof(done));
 	strlcat(done, FINISHED, sizeof(done));
 	slurp(PSTORE "pmsg-ramoops-0", history, sizeof(history));
@@ -775,14 +781,14 @@ static int normal_boot(void)
 static char data_name[32], spare_name[32];
 
 /*
- * Kunci eMMC dan semua partisinya, supaya menu hapus data di recovery ditolak
- * kernel. Kembalikan jumlah yang terkunci bila userdata termasuk di dalamnya.
+ * Cari partisi eMMC. Bila lock, kunci juga semuanya, supaya menu hapus data di
+ * recovery ditolak kernel. Kembalikan jumlahnya bila userdata termasuk.
  */
-static int lock_storage(void)
+static int find_storage(int lock)
 {
 	static const char path[] = "/dev/x666-block";
 	static char entries[8192], event[1024];
-	int wait, fd, got, at, locked, userdata, on = 1;
+	int wait, fd, got, at, locked, userdata;
 	struct linux_dirent64 *entry;
 	char name[128];
 
@@ -807,8 +813,8 @@ static int lock_storage(void)
 				if (node(name, path, S_IFBLK))
 					return -1;
 				dev = open(path, O_RDONLY);
-				if (dev < 0 || ioctl(dev, BLKROSET, &on)) {
-					say("<3>", "tidak terkunci ", entry->d_name, -errno);
+				if (dev < 0 || (lock && ioctl(dev, BLKROSET, &lock))) {
+					say("<3>", "partisi tidak terbuka ", entry->d_name, -errno);
 					return -1;
 				}
 				close(dev);
@@ -941,6 +947,102 @@ out:
 	return ret;
 }
 
+/* Daerah uji di expdb. LK hanya memakai 2 MB terakhir dari 40 MB. */
+#define SAFE_START (16L << 20)
+#define SAFE_SIZE (CHURN_PROCS * CHURN_REGION)
+#define GUARD (1L << 20)
+
+/* Isi whole mulai dari at harus sama dengan data. */
+static int same(int whole, const unsigned char *data, long size, long at, unsigned char *buffer)
+{
+	long done;
+
+	for (done = 0; done < size; done += CHURN_MAX)
+		if (churn_io(whole, buffer, CHURN_MAX, at + done, 0) ||
+		    memcmp(buffer, data + done, CHURN_MAX))
+			return 0;
+	return 1;
+}
+
+/*
+ * Uji tulis sungguhan ke eMMC. Partisi dibaca ulang lewat disk utuh, supaya
+ * tulisan yang salah alamat juga ketahuan. Isi lama dikembalikan.
+ */
+static int check_write(const char *disk)
+{
+	long total = SAFE_SIZE + 2 * GUARD, first = SAFE_START - GUARD, start, size, at;
+	unsigned char *before = churn_alloc(total), *now = churn_alloc(total);
+	unsigned char *buffer = churn_alloc(CHURN_MAX);
+	int part, whole, ret;
+	char text[32];
+
+	start = block_info(spare_name, "start", text, sizeof(text)) * 512;
+	size = block_info(spare_name, "size", text, sizeof(text)) * 512;
+	part = open_block(spare_name, O_RDWR);
+	whole = open_block(disk, O_RDONLY);
+	if (!before || !now || !buffer || start <= 0 || size < first + total ||
+	    part < 0 || whole < 0)
+		return 10;
+	for (at = 0; at < total; at += CHURN_MAX)
+		if (churn_io(part, before + at, CHURN_MAX, first + at, 0))
+			return 11;
+	ret = churn_all(part, SAFE_START, 150);
+	if (ret)
+		return ret >> 8 ? ret >> 8 : 12;
+	if (fsync(part))
+		return 13;
+	for (at = 0; at < total; at += CHURN_MAX)
+		if (churn_io(part, now + at, CHURN_MAX, first + at, 0))
+			return 14;
+	if (memcmp(now, before, GUARD) ||
+	    memcmp(now + GUARD + SAFE_SIZE, before + GUARD + SAFE_SIZE, GUARD))
+		return 15;
+	if (!memcmp(now + GUARD, before + GUARD, SAFE_SIZE) ||
+	    !same(whole, now, total, start + first, buffer))
+		return 16;
+	for (at = GUARD; at < GUARD + SAFE_SIZE; at += CHURN_MAX)
+		if (churn_io(part, before + at, CHURN_MAX, first + at, 1))
+			return 17;
+	if (fsync(part) || !same(whole, before, total, start + first, buffer))
+		return 18;
+	return 0;
+}
+
+/* Kembali hanya bila eMMC terbukti bisa ditulis dengan benar. */
+static void check_storage(void)
+{
+	int status = -1, second, pid, count;
+	char disk[32], *end;
+
+	if (finished(DIR "tulis")) {
+		say("<3>", "uji tulis sudah gagal, ke fastboot", "", 0);
+		sleep(1);
+		restart("bootloader");
+	}
+	node("/sys/class/pmsg/pmsg0/dev", "/dev/pmsg0", S_IFCHR);
+	count = find_storage(0);
+	strlcpy(disk, data_name, sizeof(disk));
+	/* mmcblk1p45 berada di mmcblk1. */
+	end = strrchr(disk, 'p');
+	if (count > 0 && end && spare_name[0]) {
+		*end = 0;
+		pid = fork();
+		if (!pid)
+			exit(check_write(disk));
+		/* Permintaan eMMC yang macet tidak bisa dihentikan, jadi jangan ditunggu. */
+		for (second = 0; pid > 0 && second < 120; second++) {
+			if (waitpid(pid, &status, WNOHANG) == pid)
+				break;
+			sleep(1);
+		}
+	}
+	say(status ? "<3>" : "<5>", "uji tulis eMMC", "", status);
+	if (status)
+		end_test();
+	umount2(PSTORE, MNT_DETACH);
+	umount2("/sys", MNT_DETACH);
+}
+
 /* Siapkan semua pengaman untuk boot Android. Kembali tanpa ready bila gagal. */
 static void start_android(void)
 {
@@ -958,7 +1060,7 @@ static void start_android(void)
 		say("<3>", "RPMB tidak terkunci", "", 0);
 		return;
 	}
-	locked = lock_storage();
+	locked = find_storage(1);
 	say(locked < 0 ? "<3>" : "<5>", "partisi dikunci", "", locked);
 	if (locked < 0)
 		return;
@@ -1007,7 +1109,7 @@ static void start_recovery(void)
 	recall();
 	slurp(DIR "recovery", text, sizeof(text));
 	limit = atoi(text);
-	locked = lock_storage();
+	locked = find_storage(1);
 	say(locked < 0 ? "<3>" : "<5>", "partisi dikunci", "", locked);
 	if (locked < 0)
 		return;
@@ -1062,7 +1164,7 @@ int main(int argc __attribute__((unused)), char **argv, char **envp)
 	load_all();
 	if (android) {
 		sleep(1);
-		restart(finished() ? "bootloader" : "recovery");
+		restart(finished(DIR "probe") ? "bootloader" : "recovery");
 	}
 	if (recovery)
 		start_recovery();
@@ -1070,6 +1172,8 @@ int main(int argc __attribute__((unused)), char **argv, char **envp)
 		load_kernelsu();
 	if (ram)
 		start_android();
+	else if (!stat(DIR "tulis", &st))
+		check_storage();
 	if (probing && (!(recovery || ram) || tries >= MAX_TRY || !ready)) {
 		probe();
 		say("<0>", "restart ditolak", "", -errno);
