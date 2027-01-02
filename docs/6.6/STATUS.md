@@ -5,7 +5,8 @@
 **K1 sampai K3 selesai.** Di HP semua 269 modul termuat, eMMC terbaca, logo
 bootloader tetap tampil dan log tersimpan. Android belum pernah dijalankan dengan
 kernel ini. Lewat [uji recovery](RECOVERY.md), layar, sentuh, tombol, USB dan
-adb terbukti bekerja. Berikutnya [GPU](#gpu), yang belum diuji di HP.
+adb dan [GPU](#gpu) terbukti bekerja. Berikutnya membaca kunci enkripsi tanpa
+menulis `userdata`.
 Diperbarui 2 Januari 2027.
 
 ## Ringkasan
@@ -84,6 +85,7 @@ sampai penuh, OTG, suspend dan pemakaian daya.
 | `89107f7cbe6e` | Kabel Type-C terdeteksi, batas waktu layar 1 detik hilang. adb tetap tidak terbaca | [Uraian](#uji-recovery-ketiga) |
 | `78d54d25112a` | **adb terbaca.** Layar, sentuh, tombol, USB dan pembacaan baterai bekerja | [Uraian](#uji-recovery-keempat) |
 | `06adbe75fcb6` | Driver GPU tidak lagi tertahan dan kernel tidak crash selama 131 detik. Hasil job GPU belum diketahui | Berkas laporan kosong di komputer. Skrip kini juga menyimpan hasil di HP dan di log kernel |
+| `6ccd94eca379` | **GPU bekerja** pada semua 45 titik frekuensi | [Uraian](#gpu) |
 
 | Image `-probe` | Hasil | Penyebab |
 |---|---|---|
@@ -349,7 +351,22 @@ Dua bug KernelSU itu sudah diperbaiki di port 4.19. Fork utamanya belum diubah.
 
 ## GPU
 
-Belum diuji di HP. Yang dicocokkan dengan kernel dan firmware stock:
+**Bekerja di HP.** Mali-G57 MC2 menjalankan 5.600 job tanpa kesalahan pada 45 titik,
+dari 390 sampai 1068 MHz. Frekuensi dan tegangan yang dibaca kembali sama dengan
+tabel. Chip ini segmen 3, yang juga mendapat 1068 MHz di kernel stock. Daya GPU
+mati sendiri saat idle.
+
+```text
+x666: 0 GPU benar: 100 job, antarmuka 11.0 [GPU-REALOPP]   FmeterFreq: 0, Con1Freq: 1068000, ReguVolt: 85000, ReguVsram: 85000
+x666: 44 GPU benar: 100 job, antarmuka 11.0 [GPU-REALOPP]   FmeterFreq: 0, Con1Freq: 390000, ReguVolt: 57500, ReguVsram: 75000
+x666: GPU benar: 1000 job, antarmuka 11.0 [GPU-REALOPP]   FmeterFreq: 0, Con1Freq: 0, ReguVolt: 0, ReguVsram: 0
+```
+
+Job ini hanya menulis nilai ke memori. Shader, beban lama, suhu saat bermain dan
+library vendor belum diuji. Frekuensi dibaca dari register PLL karena pengukur
+frekuensi selalu melapor nol.
+
+Yang dicocokkan dengan kernel dan firmware stock:
 
 | Bagian | Hasil |
 |---|---|
@@ -375,6 +392,6 @@ regulator dan firmware MCUPM tiruan. Mali tidak ada di VM. Di HP, program uji di
   mungkin gagal.
 - **Baterai.** Tiga opsi perkiraan penuaan baterai aktif di stock tetapi mati di
   driver 6.6. Struktur data untuk layanan `fuelgauged` belum dibandingkan.
-- **GPU.** Driver Mali dan perintah ke firmware MCUPM belum pernah berjalan di
-  HP. Kegagalan pindah frekuensi sengaja menjatuhkan kernel, seperti di 4.19.
+- **GPU.** Shader dan beban penuh belum diuji. Kegagalan pindah frekuensi
+  sengaja menjatuhkan kernel, seperti di 4.19.
 - **RAM.** Buffer `trace_printk` memakai sekitar 11 MB.
