@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Bangun port Type-C tiruan untuk uji VM dengan header dan konfigurasi modul HP.
+set -euo pipefail
+source "$(dirname "$0")/../common.sh"
+[[ $# == 2 ]] || die "Pemakaian: vm/typec.sh LAB OUTDIR"
+LAB=$(realpath "$1") out=$(realpath -m "$2")
+verify_lab "$LAB"
+require_kernel "$LAB"
+device=$LAB/$TREE
+export KCONFIG_EXT_PREFIX=$device/ OUT_DIR=$LAB/obj/mgk MTK_PLATFORM=mt6833
+export DEVICE_MODULES_REL_DIR=../$TREE
+export DEVICE_MODULES_PATH='$(srctree)/$(DEVICE_MODULES_REL_DIR)'
+rm -rf "$out"
+mkdir -p "$out"
+cp "$(dirname "$0")/typec/"*.c "$out"
+cat > "$out/Makefile" <<EOF
+obj-m := charger_vm.o typec_vm.o
+ccflags-y += -I$device/include -I$device/include/uapi -I$device/drivers/power/supply
+ccflags-y += -I$device/drivers/misc/mediatek/typec/tcpc -Wno-unused-function
+EOF
+kmake "$LAB/obj/mgk" -s M="$out" KERNELRELEASE="$(cat "$LAB/kernel/include/config/kernel.release")" \
+    KBUILD_EXTRA_SYMBOLS="$LAB/obj/$TREE/Module.symvers" modules
