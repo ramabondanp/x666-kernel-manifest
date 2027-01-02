@@ -150,6 +150,9 @@ def audit(args, path, report):
     dtb = boot.parts[DTB][64:]
     report.check("DTB", [] if dtb.rstrip(b"\0") ==
                  (args.image / "dt/x666.dtb").read_bytes().rstrip(b"\0") else ["DTB berbeda"])
+    # Label SELinux vendor ditentukan oleh jalur sysfs, jadi oleh nama node ini.
+    report.check("nama node getar", [] if b"\0\0\0\x01regulator_vibrator\0" in dtb
+                 else ["regulator_vibrator tidak ada"])
 
     load = files["x666/modules.load"][1].decode().split()
     packed = {n.removeprefix("x666/") for n in files if n.endswith(".ko")}
