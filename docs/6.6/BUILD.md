@@ -101,6 +101,11 @@ Semua uji VM memakai alamat muat [bootloader X666](BOOTLOADER.md). Tambahkan `--
 untuk menguji image uji boot. `--probe --stall mtk-kpd.ko` membuat satu modul
 macet dan memastikan boot berikutnya melewatinya.
 
+`KASAN=y` di depan uji VM mana pun menyalakan MTE di QEMU. KASAN HW Tags yang sudah
+ada di kernel HP lalu memeriksa kernel dan semua modul tanpa build lain, seperti
+cara yang dipakai X6871. Uji gagal bila KASAN ternyata tidak aktif. HP tidak punya MTE, jadi
+pemeriksaan ini hanya ada di VM. Jalankan juga tanpa `KASAN=y`, karena mode ini mematikan KFENCE.
+
 Image `-recovery` dijalankan utuh dengan layar, tombol dan eMMC tiruan. Uji ini
 juga memilih menu hapus data dan memastikan isi disk tidak berubah:
 

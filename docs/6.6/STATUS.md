@@ -43,10 +43,11 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 ## Uji
 
 Hasil image `-ksu-ram` dan `-recovery` berasal dari build 20270102-1518. Untuk pin
-sekarang **NOT RUN**, karena yang berubah sejak itu hanya driver codec dan charger. KASAN 6.6 juga **NOT RUN**.
+sekarang **NOT RUN**, karena yang berubah sejak itu hanya driver codec dan charger.
 
 | Uji | Kernel yang dipakai | Hasil |
 |---|---|---|
+| [KASAN](BUILD.md) pada kernel dan modul image 1606: muat modul, Type-C, codec, GPU, GED, kamera dan tulis eMMC | Kernel HP dengan MTE QEMU | Semua lulus tanpa laporan KASAN. Modul kontrol yang sengaja salah tertangkap |
 | Memuat 282 modul | Kernel HP | 273 termuat tanpa peringatan. Sembilan [butuh hardware](#modul-yang-gagal-di-vm) |
 | Boot dengan alamat muat bootloader X666 | Kernel HP | Lulus |
 | Image uji boot: menunggu, mencatat status, crash, lalu meminta fastboot di boot berikutnya | Kernel HP | Lulus |
@@ -86,8 +87,8 @@ tambahan driver disk QEMU.
 Hash image berubah di setiap build dari nol. Kunci tanda tangan modul dibuat
 baru dan driver Wi-Fi menyimpan waktu build.
 
-**NOT RUN:** penahan tulisan dengan driver eMMC MediaTek, KASAN untuk
-6.6, decode dan encode video, penskalaan gambar MDP, rotasi dan sensor dekat, arus PD di bawah 80 persen, pengisian sampai penuh, OTG, suspend dan pemakaian daya.
+**NOT RUN:** penahan tulisan dengan driver eMMC MediaTek, KASAN
+untuk image `-ksu-ram` dan `-recovery`, decode dan encode video, penskalaan gambar MDP, rotasi dan sensor dekat, arus PD di bawah 80 persen, pengisian sampai penuh, OTG, suspend dan pemakaian daya.
 
 ## Uji di HP
 
