@@ -5,5 +5,8 @@
 # membuat SError di HP.
 clk-disable-unused
 mtk-pm-domain-disable-unused
+# Menyalakan deteksi kabel Type-C setelah semua pemakainya terdaftar. Tanpa
+# modul ini USB, OTG dan jenis charger tidak pernah terdeteksi.
+tcpci_late_sync
 # Melepas kunci voltase tinggi setelah semua driver meminta kebutuhannya.
 mtk-dvfsrc-start

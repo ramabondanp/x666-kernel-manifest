@@ -499,6 +499,23 @@ static void resume(const char *id)
 }
 
 /* Pesan yang layak dibawa pulang: error, baris /init dan hasil probe. */
+static int is_usb(char *text)
+{
+	static const char *const keys[] = {
+		"tcpc", "typec", "TYPEC", "rt-pd-manager", "extcon", "chg_type_det", "pwr_rdy",
+		"chgdet", "Charger Type", "musb", "role_sx", "sys.usb", "adbd",
+	};
+	unsigned int i;
+
+	/* Waktu initcall dan daftar modul memuat nama yang sama. */
+	if (find(text, "initcall") || find(text, "calling ") || find(text, "Modules linked"))
+		return 0;
+	for (i = 0; i < sizeof(keys) / sizeof(keys[0]); i++)
+		if (find(text, keys[i]))
+			return 1;
+	return 0;
+}
+
 static int wanted(int level, char *text)
 {
 	static unsigned char seen[16384];
@@ -511,7 +528,8 @@ static int wanted(int level, char *text)
 	if (level <= 6 && (find(text, "SMI]") || find(text, "smi init") ||
 			   find(text, "_first_enable")))
 		return 1;
-	if (level > 4 && !(find(text, "returned -") && !find(text, "returned -517")))
+	/* Jalur kabel USB memakai pesan biasa, jadi ikut dicatat. */
+	if (level > 4 && !is_usb(text) && !(find(text, "returned -") && !find(text, "returned -517")))
 		return 0;
 	/* Baris yang hanya berbeda angka atau heksanya cukup dicatat empat kali. */
 	for (at = text; *at; at++)
@@ -797,6 +815,10 @@ static void report(void)
 	show("/sys/class/power_supply/battery/temp");
 	show("/proc/bus/input/devices");
 	show("/sys/class/udc/musb-hdrc/state");
+	show("/sys/class/udc/musb-hdrc/device/cmode");
+	show("/sys/class/typec/port0/data_role");
+	show("/sys/class/typec/port0/power_role");
+	show("/sys/class/power_supply/primary_chg/uevent");
 	show("/sys/kernel/debug/dri/0/state");
 	show("/sys/kernel/debug/devices_deferred");
 	show("/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq");
@@ -820,7 +842,7 @@ static void end_test(void)
 static void start_recovery(void)
 {
 	char text[16];
-	int locked, limit, i;
+	int locked, limit, i, second;
 
 	*progress = -1;
 	put("/proc/sys/kernel/printk", "7 4 1 7\n");
@@ -836,6 +858,8 @@ static void start_recovery(void)
 	if (!fork()) {
 		for (i = 0; i < limit; i += 30) {
 			say("<5>", "recovery berjalan", "", i);
+			/* Satu underflow menyalakan log rinci layar tanpa batas. */
+			put("/proc/mtkfb", "mobile:off");
 			/*
 			 * adbd juga menulis ke pmsg dan bisa menimpa penanda.
 			 * Crash sejak titik ini langsung berakhir di fastboot.
@@ -844,7 +868,10 @@ static void start_recovery(void)
 			/* Menu bisa dipakai keluar lebih awal, jadi catat juga di awal. */
 			if (i == REPORT_AT)
 				report();
-			sleep(30);
+			for (second = 0; second < 30; second += 5) {
+				sleep(5);
+				put("/proc/mtkfb", "mobile:off");
+			}
 		}
 		report();
 		end_test();

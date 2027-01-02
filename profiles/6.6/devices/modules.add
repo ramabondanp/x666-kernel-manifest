@@ -68,6 +68,7 @@ mtk-kpd
 musb_main
 mtk_u_ether
 mtk_usb_f_rndis
+tcpci_late_sync
 
 # Modem
 ccci_ccif
