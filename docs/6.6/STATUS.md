@@ -4,9 +4,8 @@
 
 **K1 sampai K3 selesai.** Di HP semua 269 modul termuat, eMMC terbaca, logo
 bootloader tetap tampil dan log tersimpan. Android belum pernah dijalankan dengan
-kernel ini. K4 berjalan lewat [uji recovery](RECOVERY.md): menu recovery tampil
-dan tombol volume serta daya bekerja. Sentuh, USB, GPU, pengisian dan fungsi
-lain belum terbukti.
+kernel ini. Lewat [uji recovery](RECOVERY.md), layar, sentuh, tombol, USB dan
+adb terbukti bekerja. Berikutnya [GPU](#gpu), yang belum diuji di HP.
 Diperbarui 2 Januari 2027.
 
 ## Ringkasan
@@ -27,7 +26,7 @@ Diperbarui 2 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `7aeec0ff1017`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `61e6ad01af63`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `6a6b909151f5` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -37,10 +36,10 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `7093cc85ae4666fc1b3fa1e51cc706c0d938fe6c5b1d06b64dca66a98f74feea` |
-| `boot-x666-6.6-ksu.img` | `cfede00beb4e034e73cbe539ec9ebebf0540c2d7f3f9ac4efbb451e0dc39c31a` |
-| `boot-x666-6.6-ksu-probe.img` | `a171401b791a9612cfe1f2910d035db7026e454403e1574e953b6298c44d01fd` |
-| `boot-x666-6.6-recovery.img` | `78d54d25112a1e05be70e2646c8460242a5f32fa4f324ea4f2bc013f639c87f4` |
+| `boot-x666-6.6.img` | `6020ef4f1e82067ef6776df974c771bee5906e60494de9509afc606addea8335` |
+| `boot-x666-6.6-ksu.img` | `839bba6be1dfab04693120a05820ffd43816181add84a04215c880167cb627e6` |
+| `boot-x666-6.6-ksu-probe.img` | `1a337de13e16be14c7f913cc8d28f7e7f9087ad29e233adb5bb6daf68d1d8992` |
+| `boot-x666-6.6-recovery.img` | `06adbe75fcb6cbf848b1610e47d24a78d03f604dd40f386f3b8a921e6df3bee3` |
 
 ## Uji
 
@@ -55,6 +54,7 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 | Image `-recovery`: restart lewat menu | Kernel HP dengan layar, tombol dan eMMC tiruan | Lulus, log tersimpan lalu ke fastboot |
 | Image `-recovery` pada boot biasa, sebelum dan sesudah uji selesai | Kernel HP | Lulus, ke recovery lalu ke fastboot |
 | Kabel Type-C dipasang dan dicabut, dengan port dan charger tiruan | Kernel HP dan modul dari image | Lulus dengan urutan muat image dan dengan port yang terlambat |
+| Semua titik frekuensi GPU untuk tiga tabel tegangan, dengan register dan MCUPM tiruan | Kernel HP dan modul dari image | Lulus |
 | Penyerahan idle ke MCUPM, dengan firmware tiruan di RAM | Kernel HP | Lulus. Satu peringatan `spm_cond_init` muncul karena node tiruan tidak punya `constraints`, yang ada di DTB HP |
 | Memuat KernelSU | Kernel HP dan modul dari image `-ksu` | Lulus, semua simbol ditemukan |
 | Fungsi KernelSU dengan SELinux stock | Kernel HP dan modul debug | Lulus, 17 pemeriksaan |
@@ -210,8 +210,8 @@ Manajer baterai dulu berhenti permanen karena probe lebih dulu daripada gauge.
 Sekarang ia menunggu. Suhu 34,0 °C dan tegangan 4,14 V terbaca. Kapasitas masih
 `-1` karena dihitung oleh layanan Android yang tidak berjalan di uji ini.
 
-GPU menunggu `fhctl`, yang belum diaktifkan karena protokol MCUPM pada
-firmware HP belum dicocokkan. GPU dikerjakan di [K5](PLAN.md#tahap).
+GPU menunggu `fhctl`, yang saat itu belum diaktifkan. Lihat
+[GPU](#gpu).
 
 ### Layar pada uji keenam
 
@@ -346,6 +346,23 @@ Image uji kini [melanjutkan sendiri](FLASH.md#bila-kernel-crash) setelah crash.
 
 Dua bug KernelSU itu sudah diperbaiki di port 4.19. Fork utamanya belum diubah.
 
+## GPU
+
+Belum diuji di HP. Yang dicocokkan dengan kernel dan firmware stock:
+
+| Bagian | Hasil |
+|---|---|
+| Driver Mali | r32p1 di stock dan 6.6, sesuai library vendor |
+| Urutan daya MFG0–3 dan proteksi bus, termasuk `WAY_EN` | Sama |
+| Perintah pindah frekuensi ke MCUPM | Sama. Firmware HP membalas nomor transaksi yang diminta driver 6.6 |
+| PLL selain MFGPLL | Firmware mengabaikan pembagi, jadi PLL itu tetap diatur langsung seperti di 4.19 |
+| Tabel tegangan | Stock punya tiga, dipilih lewat efuse. 6.6 hanya membawa yang terendah, sampai 50 mV terlalu rendah. Dua tabel lain ditambahkan |
+| Batas frekuensi | 6.6 memberi 1068 MHz pada chip kode 7 dan 8. Stock membatasinya di 955 MHz dan batas itu dipakai lagi |
+
+Di VM, ketiga tabel tegangan menjalani semua titik frekuensi dengan register,
+regulator dan firmware MCUPM tiruan. Mali tidak ada di VM. Di HP, program uji di
+[image recovery](RECOVERY.md#jalankan) mengirim job ke GPU dan memeriksa hasilnya.
+
 ## Yang masih berisiko di HP
 
 - **Bootloader.** Batas ukuran dan cara memakai DTB [sudah dibaca](BOOTLOADER.md)
@@ -357,8 +374,6 @@ Dua bug KernelSU itu sudah diperbaiki di port 4.19. Fork utamanya belum diubah.
   mungkin gagal.
 - **Baterai.** Tiga opsi perkiraan penuaan baterai aktif di stock tetapi mati di
   driver 6.6. Struktur data untuk layanan `fuelgauged` belum dibandingkan.
-- **Lompatan frekuensi.** `fhctl` gagal karena jalur MCUPM mati di config.
-  Protokolnya perlu dibandingkan dengan firmware stock sebelum dinyalakan.
-- **GPU.** Domain daya `mfg1` di 4.19 punya satu langkah proteksi bus tambahan
-  (`MFG1_PROT_STEP0_WAY_EN`) yang tidak ada di 6.6. Periksa sebelum uji GPU.
+- **GPU.** Driver Mali dan perintah ke firmware MCUPM belum pernah berjalan di
+  HP. Kegagalan pindah frekuensi sengaja menjatuhkan kernel, seperti di 4.19.
 - **RAM.** Buffer `trace_printk` memakai sekitar 11 MB.

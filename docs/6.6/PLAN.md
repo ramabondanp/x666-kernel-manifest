@@ -61,7 +61,9 @@ Modul perangkat dan vendor memakai repo sendiri.
 | K6 | Pengisian, Wi-Fi, Bluetooth, GPS, modem dan audio | Ya | — |
 | K7 | Kamera, flash dan fingerprint | Ya | — |
 
-K4 wajib selesai sebelum K5. Pengisian cepat nonaktif sampai batas arus,
+GPU diuji lewat recovery setelah layar, sentuh dan USB terbukti di K4, selagi
+semua partisi masih terkunci. Android juga membutuhkan GPU. Sisa K4, yaitu
+membaca kunci enkripsi, wajib selesai sebelum Android dijalankan. Pengisian cepat nonaktif sampai batas arus,
 tegangan dan suhu stock diport dan diuji seperti di 4.19.
 
 ### K1 — build dan VM
