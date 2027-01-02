@@ -62,9 +62,8 @@ Modul perangkat dan vendor memakai repo sendiri.
 | K7 | Kamera, flash dan fingerprint | Ya | — |
 
 GPU diuji lewat recovery setelah layar, sentuh dan USB terbukti di K4, selagi
-semua partisi masih terkunci. Android juga membutuhkan GPU. Sisa K4, yaitu
-membaca kunci enkripsi, wajib selesai sebelum Android dijalankan. Pengisian cepat nonaktif sampai batas arus,
-tegangan dan suhu stock diport dan diuji seperti di 4.19.
+semua partisi masih terkunci. Android juga membutuhkan GPU. K4 selesai setelah
+kunci enkripsi terbukti terbuka. Pengisian cepat nonaktif sampai batas arus, tegangan dan suhu stock diport dan diuji seperti di 4.19.
 
 ### K1 — build dan VM
 
@@ -117,7 +116,7 @@ tegangan dan suhu stock diport dan diuji seperti di 4.19.
 | Risiko | Kapan terjawab |
 |---|---|
 | Firmware lama tidak cocok dengan driver 6.6 | K3 dan K5 |
-| Kunci enkripsi `userdata` tidak bisa dibuka | K4 |
+| Kunci enkripsi `userdata` tidak bisa dibuka | Terjawab di K4, kunci terbuka |
 | HAL layar dan warna gagal tanpa 21 perintah lama | K4 |
 | HAL audio, kamera dan modem memakai antarmuka lama | K6 dan K7 |
 | Program BPF, SELinux dan init vendor bergantung pada 4.19 | K4 |

@@ -2,11 +2,11 @@
 
 [Rencana](PLAN.md) · [Cara build](BUILD.md) · [Status 4.19](../4.19/STATUS.md)
 
-**K1 sampai K3 selesai.** Di HP semua 269 modul termuat, eMMC terbaca, logo
+**K1 sampai K4 selesai.** Di HP semua 269 modul termuat, eMMC terbaca, logo
 bootloader tetap tampil dan log tersimpan. Android belum pernah dijalankan dengan
 kernel ini. Lewat [uji recovery](RECOVERY.md), layar, sentuh, tombol, USB,
-adb dan [GPU](#gpu) terbukti bekerja. Berikutnya [kunci enkripsi](#kunci-enkripsi),
-yang belum diuji di HP.
+adb, [GPU](#gpu) dan [kunci enkripsi](#kunci-enkripsi) terbukti bekerja. Berikutnya
+boot Android pertama.
 Diperbarui 2 Januari 2027.
 
 ## Ringkasan
@@ -90,6 +90,7 @@ sampai penuh, OTG, suspend dan pemakaian daya.
 | `c2b213842447` | Uji kunci berhenti sebelum TEE dipanggil | `system_a` terbagi dua bagian, sedangkan program uji baru mendukung satu. Sudah diperbaiki |
 | `0b96293827c5` | Kernel crash saat daemon TEE tersambung | Antrean notifikasi TEE dideklarasikan berisi satu elemen, sehingga pemeriksa batas array menghentikan kernel. Crash terulang di VM pada alamat yang sama dan sudah diperbaiki |
 | `8b3fd3208b3d` | **TEE bekerja.** Daemon tersambung dan driver TEE menjawab tanpa crash. Kunci belum diuji | Program uji salah membaca panjang awalan blob sehingga kunci TEE dikira buatan perangkat lunak. Sudah diperbaiki. TEE tidak mencoba menulis RPMB |
+| `80bddcc0e7c5` | **Kunci enkripsi terbuka.** | TEE membuka kunci metadata dan kernel membaca `userdata` dengan benar. Log berakhir pada restart yang diminta pengguna |
 
 | Image `-probe` | Hasil | Penyebab |
 |---|---|---|
@@ -164,8 +165,13 @@ Perbaikannya terbukti di HP pada [uji keempat](#uji-recovery-keempat).
 
 ### Kunci enkripsi
 
-Kunci belum pernah dibuka di HP dengan kernel ini. `vold` menyimpan kunci metadata dalam keadaan terbungkus, dan
-hanya applet Keymaster di TEE yang bisa membukanya. Yang sudah dicocokkan:
+**Terbukti di HP.** `vold` menyimpan kunci metadata dalam keadaan terbungkus, dan
+hanya applet Keymaster di TEE yang bisa membukanya. TEE membukanya tanpa meminta
+kenaikan versi. Superblock F2FS terbaca, dan empat potongan `userdata` yang
+didekripsi kernel sama dengan hitungan program uji.
+
+Belum terbukti: kunci per pengguna yang memakai PIN atau pola, penulisan ke
+`userdata` dan RPMB, serta daemon TEE dengan argumen lengkap seperti di Android.
 
 | Bagian | Hasil |
 |---|---|
@@ -180,6 +186,9 @@ di HP memakai 2023-04. Kunci terikat ke versi patch, sehingga Android bisa menai
 versi kunci dan membuat 4.19 tidak bisa membuka data lagi. Semua image sekarang
 memakai basis B-OP 230421, sama seperti 4.19. Image lama tidak pernah menjalankan
 Android, jadi data tidak terpengaruh.
+
+TEE melaporkan versi patch boot 2030-01-01, bukan nilai dari header. Asalnya belum
+ditelusuri, jadi aturan basis di atas tetap berlaku.
 
 ### Uji recovery keempat
 
