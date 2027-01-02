@@ -108,9 +108,9 @@ def hardware(path, hops):
         if read(SPM + 0x16c) != status:
             write(SPM + 0x16c, status)
             write(SPM + 0x170, status)
-        if read(CLR):
-            write(CLR, 0)
+        if read(CLR):                           # CLR nol berarti RECV sudah bersih
             write(RECV, 0)
+            write(CLR, 0)
         ask = read(SET)
         if ask:
             write(SET, 0)
