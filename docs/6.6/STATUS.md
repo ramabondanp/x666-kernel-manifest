@@ -4,9 +4,9 @@
 
 **K1 sampai K3 selesai.** Di HP semua 269 modul termuat, eMMC terbaca, logo
 bootloader tetap tampil dan log tersimpan. Android belum pernah dijalankan dengan
-kernel ini. Lewat [uji recovery](RECOVERY.md), layar, sentuh, tombol, USB dan
-adb dan [GPU](#gpu) terbukti bekerja. Berikutnya membaca kunci enkripsi tanpa
-menulis `userdata`.
+kernel ini. Lewat [uji recovery](RECOVERY.md), layar, sentuh, tombol, USB,
+adb dan [GPU](#gpu) terbukti bekerja. Berikutnya [kunci enkripsi](#kunci-enkripsi),
+yang belum diuji di HP.
 Diperbarui 2 Januari 2027.
 
 ## Ringkasan
@@ -27,7 +27,7 @@ Diperbarui 2 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `61e6ad01af63`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `62efd201abfe`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `6a6b909151f5` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -37,10 +37,10 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `6020ef4f1e82067ef6776df974c771bee5906e60494de9509afc606addea8335` |
-| `boot-x666-6.6-ksu.img` | `839bba6be1dfab04693120a05820ffd43816181add84a04215c880167cb627e6` |
-| `boot-x666-6.6-ksu-probe.img` | `1a337de13e16be14c7f913cc8d28f7e7f9087ad29e233adb5bb6daf68d1d8992` |
-| `boot-x666-6.6-recovery.img` | `6ccd94eca37978da1055e5b87b4f955c7c11b5b3545c4fa601c069f7bb1a95d9` |
+| `boot-x666-6.6.img` | `a7b099911470654a50e8a7d8daf664ddc157763bd4e7d2659f516949a9361841` |
+| `boot-x666-6.6-ksu.img` | `34e5636668eaf968e03435f8eb9784f3b0a84c156574d40e7fc72e5a20959341` |
+| `boot-x666-6.6-ksu-probe.img` | `c75be7d3680ceb8e67477880b41843d3e86e943213bce33c8e7da2153755887b` |
+| `boot-x666-6.6-recovery.img` | `c2b213842447485da0606338fd1c86d7634c447637f428efc8762996f7e2ad7e` |
 
 ## Uji
 
@@ -56,6 +56,7 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 | Image `-recovery` pada boot biasa, sebelum dan sesudah uji selesai | Kernel HP | Lulus, ke recovery lalu ke fastboot |
 | Kabel Type-C dipasang dan dicabut, dengan port dan charger tiruan | Kernel HP dan modul dari image | Lulus dengan urutan muat image dan dengan port yang terlambat |
 | Semua titik frekuensi GPU untuk tiga tabel tegangan, dengan register dan MCUPM tiruan | Kernel HP dan modul dari image | Lulus |
+| Membuka kunci enkripsi lewat recovery, dengan TEE dan disk tiruan | Kernel HP | Lulus. Kunci rusak, patch berbeda dan data yang salah ditolak. Isi disk tidak berubah |
 | Penyerahan idle ke MCUPM, dengan firmware tiruan di RAM | Kernel HP | Lulus. Satu peringatan `spm_cond_init` muncul karena node tiruan tidak punya `constraints`, yang ada di DTB HP |
 | Memuat KernelSU | Kernel HP dan modul dari image `-ksu` | Lulus, semua simbol ditemukan |
 | Fungsi KernelSU dengan SELinux stock | Kernel HP dan modul debug | Lulus, 17 pemeriksaan |
@@ -157,6 +158,25 @@ belum ada. Di image, `tcpc_mt6360` dimuat hampir satu detik sesudahnya.
 | Uji VM | [`typec.py`](../../profiles/6.6/tools/vm/typec.py) memasang dan mencabut kabel tiruan. Image lama gagal dengan gejala yang sama seperti di HP, image baru lulus |
 
 Perbaikannya terbukti di HP pada [uji keempat](#uji-recovery-keempat).
+
+### Kunci enkripsi
+
+Belum diuji di HP. `vold` menyimpan kunci metadata dalam keadaan terbungkus, dan
+hanya applet Keymaster di TEE yang bisa membukanya. Yang sudah dicocokkan:
+
+| Bagian | Hasil |
+|---|---|
+| Driver TEE | Versi 500. Antarmuka untuk daemon dan service sama dengan 4.19 |
+| Daemon TEE bawaan | Bisa dimuat di recovery |
+| Struktur eMMC yang disalin driver RPMB | Bagian yang dipakai sama dengan kernel 6.6.118 |
+| Penolakan tulis RPMB | Benar di 64 kombinasi perintah, diuji di komputer |
+
+**Versi patch di header `boot` harus sama dengan `boot` yang dipakai HP.** Image
+6.6 sampai `6ccd94eca379` memakai dump 2024-06, sedangkan image 4.19 yang berjalan
+di HP memakai 2023-04. Kunci terikat ke versi patch, sehingga Android bisa menaikkan
+versi kunci dan membuat 4.19 tidak bisa membuka data lagi. Semua image sekarang
+memakai basis B-OP 230421, sama seperti 4.19. Image lama tidak pernah menjalankan
+Android, jadi data tidak terpengaruh.
 
 ### Uji recovery keempat
 

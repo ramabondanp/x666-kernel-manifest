@@ -135,8 +135,8 @@ def audit(args, path, report):
     if "x666/recovery" in files and stock_path:
         # Hanya perubahan untuk uji recovery yang boleh ada, dengan isi yang sama.
         firmware = Path(os.environ["STOCK_TOUCH_FW"]).read_bytes()
-        gpu = (args.image / "uji-gpu").read_bytes()
-        changed = recovery.entries(gzip.decompress(stock.parts[RAMDISK]), firmware, gpu)
+        tests = [(args.image / x).read_bytes() for x in ("uji-gpu", "uji-kunci")]
+        changed = recovery.entries(gzip.decompress(stock.parts[RAMDISK]), firmware, *tests)
         stock_files.update((name, (mode, data)) for name, mode, data in changed)
     wrong += [f"berkas stock berubah: {n}" for n, v in stock_files.items()
               if n != "init" and files.get(n) != v]

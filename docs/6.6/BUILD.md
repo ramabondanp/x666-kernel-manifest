@@ -42,6 +42,9 @@ export STOCK_BOOT=/path/ke/boot.img STOCK_DTBO=/path/ke/dtbo.img
 "$MANIFEST_ROOT/profiles/6.6/build.sh"
 ```
 
+`STOCK_BOOT` harus memakai versi patch yang sama dengan `boot` yang berjalan di HP.
+Bila berbeda, [kunci enkripsi](STATUS.md#kunci-enkripsi) bisa berubah versi.
+
 | Tahap | Isi |
 |---|---|
 | `source` | Salinan sumber bersih di `out-6.6/lab` |
@@ -100,6 +103,15 @@ python3 "$P/tools/vm/recovery.py" $O/image/boot-x666-6.6-recovery.img $O/vm-modu
 
 `--normal` memastikan boot biasa dialihkan ke mode recovery. Tambahkan
 `--finished` untuk memastikan uji yang sudah selesai berakhir di fastboot.
+
+Uji kunci memakai disk buatan dan TEE tiruan dari `fake.sh`. Kasusnya `benar`,
+`patch`, `rusak` dan `data`. Kasus `asli` dengan `--vendor` memastikan daemon TEE
+dari dump stock bisa dimuat:
+
+```bash
+python3 "$P/tools/vm/kunci.py" $O/image/boot-x666-6.6-recovery.img $O/vm-modules \
+    $O/fake benar --log kunci.log
+```
 
 Kabel Type-C dipasang dan dicabut dengan port dan charger tiruan. Uji ini
 memastikan urutan muat modul meneruskan jenis charger ke driver USB dan PD:

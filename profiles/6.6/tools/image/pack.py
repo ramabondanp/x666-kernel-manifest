@@ -69,9 +69,10 @@ def main():
     parser.add_argument("--kernelsu", type=Path, help="kernelsu.ko untuk varian -ksu")
     parser.add_argument("--probe", action="store_true",
                         help="uji kernel tanpa menjalankan Android")
-    parser.add_argument("--recovery", type=Path, nargs=2, metavar=("HDL_FIRMWARE", "UJI_GPU"),
+    parser.add_argument("--recovery", type=Path, nargs=3,
+                        metavar=("HDL_FIRMWARE", "UJI_GPU", "UJI_KUNCI"),
                         help="uji hardware lewat recovery, dengan firmware layar sentuh stock"
-                        " dan program uji GPU")
+                        " dan program uji GPU serta kunci")
     args = parser.parse_args()
 
     repack = load_boot()
