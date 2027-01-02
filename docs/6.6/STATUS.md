@@ -27,7 +27,7 @@ Diperbarui 2 Januari 2027.
 | Sumber | Commit |
 |---|---|
 | Kernel | AOSP `2a6719a1c8d1` ditambah satu [patch F2FS](../../profiles/6.6/patches/common/0001-f2fs-accept-the-tran_gc-mount-option.patch) |
-| `x666-kernel_device_modules-6.6` | `6d6bbb86e08e`, dari Motorola `1561b421959f` |
+| `x666-kernel_device_modules-6.6` | `7aeec0ff1017`, dari Motorola `1561b421959f` |
 | `x666-vendor_modules-6.6` | `6a6b909151f5` |
 | KernelSU | `803701fe8f6f` ditambah satu [patch](../../profiles/6.6/patches/kernelsu/selinux-policy-size.patch) |
 
@@ -37,10 +37,10 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 
 | Image | SHA-256 |
 |---|---|
-| `boot-x666-6.6.img` | `e7db7dc48eb6f08e1bffa14b02eb87e3f942033e11d24ad6858c7b025701bddd` |
-| `boot-x666-6.6-ksu.img` | `45e4f71735548fee68cdaf534aec370080ffe1d1f8f9b28b362d34a3dfbf3423` |
-| `boot-x666-6.6-ksu-probe.img` | `44d083ea41f150702a9dd7e554327f82a76dd28f4156018a2819d2d02f8c2c80` |
-| `boot-x666-6.6-recovery.img` | `89107f7cbe6e1e83bb0f72f0b00ae595d317eb8c44a272fc1c90f118b3f91470` |
+| `boot-x666-6.6.img` | `7093cc85ae4666fc1b3fa1e51cc706c0d938fe6c5b1d06b64dca66a98f74feea` |
+| `boot-x666-6.6-ksu.img` | `cfede00beb4e034e73cbe539ec9ebebf0540c2d7f3f9ac4efbb451e0dc39c31a` |
+| `boot-x666-6.6-ksu-probe.img` | `a171401b791a9612cfe1f2910d035db7026e454403e1574e953b6298c44d01fd` |
+| `boot-x666-6.6-recovery.img` | `78d54d25112a1e05be70e2646c8460242a5f32fa4f324ea4f2bc013f639c87f4` |
 
 ## Uji
 
@@ -54,6 +54,7 @@ Mali r47p0 dibuang karena bertanda rahasia milik ARM dan tidak dipakai X666.
 | Image `-recovery`: partisi dikunci, menu recovery stock tampil, hapus data ditolak, lalu fastboot | Kernel HP dengan layar, tombol dan eMMC tiruan | Lulus, isi disk tidak berubah |
 | Image `-recovery`: restart lewat menu | Kernel HP dengan layar, tombol dan eMMC tiruan | Lulus, log tersimpan lalu ke fastboot |
 | Image `-recovery` pada boot biasa, sebelum dan sesudah uji selesai | Kernel HP | Lulus, ke recovery lalu ke fastboot |
+| Kabel Type-C dipasang dan dicabut, dengan port dan charger tiruan | Kernel HP dan modul dari image | Lulus dengan urutan muat image dan dengan port yang terlambat |
 | Penyerahan idle ke MCUPM, dengan firmware tiruan di RAM | Kernel HP | Lulus. Satu peringatan `spm_cond_init` muncul karena node tiruan tidak punya `constraints`, yang ada di DTB HP |
 | Memuat KernelSU | Kernel HP dan modul dari image `-ksu` | Lulus, semua simbol ditemukan |
 | Fungsi KernelSU dengan SELinux stock | Kernel HP dan modul debug | Lulus, 17 pemeriksaan |
@@ -80,6 +81,7 @@ suhu dan pemakaian daya.
 |---|---|---|
 | `4ffc9fdd5877` | Menu tampil, tombol daya bekerja. Volume terbalik dan terasa lambat. adb tidak terbaca dan log tidak tersimpan | [Uraian](#uji-recovery-pertama) |
 | `6dfaac39e996` | Log tersimpan lewat menu dan volume mengirim kode yang benar. adb tetap tidak terbaca | [Uraian](#uji-recovery-kedua) |
+| `89107f7cbe6e` | Kabel Type-C terdeteksi, batas waktu layar 1 detik hilang. adb tetap tidak terbaca | [Uraian](#uji-recovery-ketiga) |
 
 | Image `-probe` | Hasil | Penyebab |
 |---|---|---|
@@ -118,8 +120,7 @@ Menu recovery digambar oleh kernel 6.6, jadi jalur layar terbukti bekerja.
 [   58.559240] [DISP][E]mtk_crtc_cmdq_timeout_cb cmdq timeout, crtc id:0
 ```
 
-Penyebab adb dibuktikan dari kode dan isi image. Hasil perbaikannya belum diuji
-di HP.
+Perbaikan Type-C dan menu terbukti di HP pada [uji ketiga](#uji-recovery-ketiga).
 
 Sebuah Redmi MT6833 dengan kernel 6.6.118 dari pabrik dipakai sebagai pembanding.
 `modules.load` dan `modules.load.recovery` di `vendor_boot`-nya sama-sama memuat
@@ -128,6 +129,30 @@ interupsi yang sama. Modul lain yang hanya ada di Redmi belum dibutuhkan: driver
 khusus perangkat itu, alat diagnosis, driver tanpa node di DTB X666, dan
 `cmdq-bdg-mailbox` yang tidak dipanggil driver layar. Tidak ada
 berkas dari firmware itu yang dipakai atau disimpan di repo.
+
+### Uji recovery ketiga
+
+Port Type-C mengenali komputer dan adbd sudah siap, tetapi jenis charger tidak
+pernah diteruskan ke driver USB:
+
+```text
+[   43.215379] <   43.215>TCPC-TYPEC:** Attached.SNK
+[   43.216361] mtk-extcon-usb extcon_usb: old_state=0, new_state=1
+[   43.229429] mt6360_pmu_chg mt6360-chg.2.auto: mt6360_pmu_pwr_rdy_evt_handler: pwr_rdy = 1
+```
+
+`mtk_chg_type_det` seharusnya ikut menjawab di antara baris itu. Modul itu
+mencari `type_c_port0` lewat nama saat probe dan menyerah dengan `-ENODEV` bila
+belum ada. Di image, `tcpc_mt6360` dimuat hampir satu detik sesudahnya.
+`mtk_pd_adapter` punya cacat yang sama, sehingga PD juga tidak akan aktif.
+
+| Perbaikan | Isi |
+|---|---|
+| Driver | Kedua driver kini menunggu port dengan `-EPROBE_DEFER` |
+| Urutan muat | [`modules.order`](../../profiles/6.6/devices/modules.order) memuat port sebelum pemakainya, sama seperti di Redmi. `mtk_charger` mencari adaptor PD hanya sekali, jadi perbaikan driver saja tidak cukup |
+| Uji VM | [`typec.py`](../../profiles/6.6/tools/vm/typec.py) memasang dan mencabut kabel tiruan. Image lama gagal dengan gejala yang sama seperti di HP, image baru lulus |
+
+Hasil perbaikannya belum diuji di HP.
 
 ### Layar macet saat serah terima
 

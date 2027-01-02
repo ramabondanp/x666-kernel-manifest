@@ -71,6 +71,8 @@ Di varian `-ksu`, KernelSU dimuat paling akhir.
 Modul dipilih dari kebutuhan DTB. Tambahan dan pengecualiannya ada di
 [`modules.add`](../../profiles/6.6/devices/modules.add) dan
 [`modules.skip`](../../profiles/6.6/devices/modules.skip).
+[`modules.order`](../../profiles/6.6/devices/modules.order) mengatur urutan
+modul yang saling mencari lewat nama.
 
 ## Menguji di VM
 
@@ -98,6 +100,15 @@ python3 "$P/tools/vm/recovery.py" $O/image/boot-x666-6.6-recovery.img $O/vm-modu
 
 `--normal` memastikan boot biasa dialihkan ke mode recovery. Tambahkan
 `--finished` untuk memastikan uji yang sudah selesai berakhir di fastboot.
+
+Kabel Type-C dipasang dan dicabut dengan port dan charger tiruan. Uji ini
+memastikan urutan muat modul meneruskan jenis charger ke driver USB dan PD:
+
+```bash
+"$P/tools/vm/typec.sh" $O/lab $O/typec
+python3 "$P/tools/vm/typec.py" $O/lab/kernel/arch/arm64/boot/Image $O/image/init \
+    $O/image/vm-end $O/image/modules/x666 $O/typec --log typec.log
+```
 
 Uji umum memakai kernel VM dan alat yang sama dengan
 [4.19](../4.19/TESTING.md#lapis-4-qemu):
