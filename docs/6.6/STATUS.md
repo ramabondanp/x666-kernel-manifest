@@ -6,10 +6,8 @@
 tombol, USB, adb, [GPU](#gpu) dan [kunci enkripsi](#kunci-enkripsi) terbukti
 bekerja di HP. **[Android berjalan penuh](#boot-android-keempat)** dengan tulisan
 langsung ke eMMC: layar, sentuh, Wi-Fi, suara, sinyal, sensor cahaya, persen baterai
-dan pola kunci bekerja, begitu juga getar, ketuk dua kali, kamera, foto, senter dan
-video TikTok. Kernel panic saat [merekam video](#boot-android-kedelapan), dan image
-perbaikan pertamanya [gagal boot](#boot-android-kesembilan). Perbaikan keduanya belum
-diuji di HP.
+dan pola kunci bekerja, begitu juga getar, ketuk dua kali, kamera, foto, senter,
+video TikTok dan [merekam video](#boot-android-kesepuluh).
 Diperbarui 2 Januari 2027.
 
 ## Ringkasan
@@ -22,7 +20,7 @@ Diperbarui 2 Januari 2027.
 | Audit | Semua simbol dan CRC modul cocok dengan kernel dan modul build yang sama |
 | DTB | Overlay stock dapat digabung |
 | Batas pengisian dan data baterai | Sama dengan stock, diperiksa pada setiap build |
-| Driver yang sudah diport | Panel, sentuh, sidik jari, flash, amplifier speaker, batas pengisian, codec video (pemutaran bekerja di HP, perekaman belum), `/dev/ion` untuk pustaka vendor, tiga sensor kamera, lensa dan driver ISP (foto bekerja di HP) |
+| Driver yang sudah diport | Panel, sentuh, sidik jari, flash, amplifier speaker, batas pengisian, codec video (pemutaran dan perekaman bekerja di HP), `/dev/ion` untuk pustaka vendor, tiga sensor kamera, lensa dan driver ISP (foto bekerja di HP) |
 | Driver yang belum diport | HVDCP, TC30 |
 
 ## Pin
@@ -308,6 +306,18 @@ dimuat, sebelum Android berjalan.
 Uji VM codec tidak menangkapnya karena mailbox aman dibuang dari DTB uji, sehingga
 VCU selalu siap lebih dulu. Sekarang mailbox itu ditiru dan baru siap setelah semua
 modul dimuat. Dengan urutan itu image lama panic di alamat yang sama seperti di HP.
+
+### Boot Android kesepuluh
+
+Image `c1e2d418f2a4` (20270102-1543) boot normal dan **merekam video bekerja**. Log
+kernel tidak memuat panic, peringatan atau pelanggaran akses.
+
+Yang tersisa di log:
+
+- `destroying dmabuf with non-zero task refs` muncul 164 kali. Ini penghitung memori
+  per proses di kernel AOSP yang tidak kembali ke nol saat buffer dilepas. Buffernya
+  tetap dilepas. Jalur yang membuat hitungannya meleset belum dicari.
+- Satu aplikasi crash sekali karena zygote gagal membuka APK overlay GSI.
 
 ### Uji recovery pertama
 
@@ -627,7 +637,7 @@ regulator dan firmware MCUPM tiruan. Mali tidak ada di VM. Di HP, program uji di
 - **Firmware lama.** SSPM, MCUPM, SPM dan SCP dibuat untuk kernel 4.19.
 - **Suspend.** Belum pernah terjadi di 6.6, karena SCP yang gagal menahan HP tetap
   bangun. HP bisa macet saat pertama kali tidur.
-- **Kamera.** Rekaman video belum pernah berhasil di 6.6.
+- **Kamera.** Rekaman panjang dan semua resolusi belum diuji.
 - **Layar.** 21 perintah DRM untuk PQ dan AAL tidak ada, jadi HAL warna
   mungkin gagal.
 - **Baterai.** Tiga opsi perkiraan penuaan baterai aktif di stock tetapi mati di
