@@ -22,7 +22,7 @@ mcDrvModule-y += tee_vm.o
 ccflags-y += -include $(src)/smc_vm.h
 EOF
 cat > "$out/Makefile" <<EOF
-obj-m := charger_vm.o typec_vm.o regulator_vm.o gpu_vm.o codec_vm.o camera_vm.o tee/
+obj-m := charger_vm.o typec_vm.o regulator_vm.o gpu_vm.o codec_vm.o late_vm.o camera_vm.o tee/
 ccflags-y += -I$device/include -I$device/include/uapi -I$device/drivers/power/supply
 ccflags-y += -I$device/drivers/misc/mediatek/typec/tcpc -Wno-unused-function
 ccflags-y += -I$device/drivers/pinctrl/mediatek

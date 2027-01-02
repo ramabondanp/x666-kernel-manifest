@@ -36,9 +36,8 @@ def nodes(dtb):
             node = node.replace("<0x7f01>", "<0x7f01 0x7f01>")
             # Register GCE ditaruh di RAM supaya bisa ditiru.
             node = node.replace("reg = <0x00 0x10228000", "reg = <0x00 0x80228000")
-        # Interconnect dan mailbox aman asli memerlukan hardware.
+        # Interconnect asli memerlukan hardware.
         node = re.sub(r"^\t+interconnects.*\n", "", node, flags=re.M)
-        node = node.replace(f" {SEC} 0x0c 0x00 0x01>", ">")
         (soc if node.startswith("\t\t") else root).append(node)
     # Jendela DMA sebuah device ditentukan induknya.
     bus = re.search(r"^\tsoc \{\n.*?^\t\t(dma-ranges = .*?;)", text, re.M | re.S)[1]
@@ -49,6 +48,8 @@ def nodes(dtb):
 	reserved-memory {{
 		soc-vm@80000000 {{ reg = <0 0x80000000 0 0x400000>; no-map; }};
 	}};
+	/* Di HP mailbox aman siap paling akhir dan VCU menunggunya. */
+	late-vm {{ compatible = "x666,late-vm"; #mbox-cells = <3>; phandle = <{SEC}>; }};
 	gce-vm {{ compatible = "x666,codec-vm"; gce; }};
 	iommu-vm {{ compatible = "x666,codec-vm"; #iommu-cells = <1>; phandle = <{IOMMU}>; }};
 	larb4-vm {{ compatible = "x666,codec-vm"; phandle = <{LARB4}>; }};
@@ -100,11 +101,11 @@ def main():
     with tempfile.TemporaryDirectory() as name:
         tmp = Path(name) / "modules"
         shutil.copytree(args.modules, tmp)
-        for module in ("regulator_vm.ko", "codec_vm.ko"):
+        for module in ("regulator_vm.ko", "codec_vm.ko", "late_vm.ko"):
             shutil.copy(args.fake / module, tmp)
         rows = (args.modules / "modules.load").read_text().split()
         (tmp / "modules.load").write_text("\n".join(
-            ["regulator_vm.ko", "codec_vm.ko", *rows, ""]))
+            ["regulator_vm.ko", "codec_vm.ko", *rows, "late_vm.ko", ""]))
         sys.argv = ["load.py", *map(str, (args.image, args.init, args.end, tmp)),
                     "--log", str(args.log), f"--append={args.append}"]
         failed = load.main()
